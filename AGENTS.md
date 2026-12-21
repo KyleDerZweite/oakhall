@@ -1,13 +1,13 @@
 # oakhall
 
-See the [README](README.md) for scope and the first milestone.
+Start with the [docs index](docs/README.md) and [development checks](docs/operations/00_development.md).
 
 Keep combat math in the simulator. Use reviewed data and assets only. Make controls keyboard accessible and label simulated results separately from observed values.
 
 ## Pull requests
 
 - Read [Contributing](CONTRIBUTING.md). Open PRs and post comments only
-  when authorized. Never accept a CLA on someone's behalf.
+  when authorized.
 - Check for an existing PR and inspect the diff against the target branch.
   Default to a ready-for-review PR. Describe the problem, changed behavior
   and observed checks. Inspect text, quotes and attachments for private data.
@@ -20,3 +20,10 @@ Keep combat math in the simulator. Use reviewed data and assets only. Make contr
 
 > [!NOTE]
 > 🤖 **<model> responding on behalf of <GitHub login>**
+
+## Documentation
+
+Keep task instructions in `docs/user/`, cross-component decisions in
+`docs/internals/` and maintainer procedures in `docs/operations/`.
+Update affected guidance with behavior changes. Link new guides from
+the index and keep temporary plans out of permanent docs.
