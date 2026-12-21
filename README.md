@@ -1,4 +1,7 @@
-# Oakhall
+<p align="center"><img src="public/favicon.png" width="144" alt="" /></p>
+<h1 align="center">Oakhall</h1>
+<p align="center">Build explorer and wiki for Oaken Tower</p>
+<p align="center"><a href="LICENSE">AGPL v3</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="CLA.md">Contributor agreement</a></p>
 
 A new web interface for exploring Oakentower builds and browsing a wiki of game mechanics and items.
 
@@ -6,7 +9,7 @@ A new web interface for exploring Oakentower builds and browsing a wiki of game 
 
 Show one example build, run it through the Rust simulator via WebAssembly and link the result to a wiki entry explaining the relevant mechanic.
 
-This repository is a private scaffold. There is no runnable implementation yet.
+The original [Oakhall icon](public/favicon.png) is available for the new UI. The web application is still in development.
 
 ## License
 
@@ -14,4 +17,4 @@ This repository is a private scaffold. There is no runnable implementation yet.
 
 ## Contributions
 
-Read the [individual CLA](CLA.md) and post the acceptance comment on your pull request.
+The maintainer may relicense accepted contributions. Read the [individual CLA](CLA.md) and post the acceptance comment on your pull request.
