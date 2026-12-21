@@ -1,7 +1,7 @@
-# Plot
+# oakhall
 
-This is a product template. Bootstrap starts with the brief and [README](README.md).
-The CI workflow skips setup and checks until a root `justfile` exists.
+See the [README](README.md) for scope and the first milestone.
 
-For a new product, replace this file with its purpose, non-obvious constraints
-and the most useful documentation link. Claude imports this file directly.
+Keep combat math in the simulator. Use reviewed data and assets only. Make controls keyboard accessible and label simulated results separately from observed values.
+
+Document the first runnable check in the README when adding implementation code.
