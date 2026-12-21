@@ -17,4 +17,5 @@ The original [oakhall icon](public/favicon.png) is available for the new UI. The
 
 ## Contributions
 
-The maintainer may relicense accepted contributions. Read the [individual CLA](CLA.md) and post the acceptance comment on your pull request.
+The maintainer may relicense accepted contributions. See the [one-time CLA](CLA.md)
+and [contributor labels](CONTRIBUTING.md#contributor-labels).
