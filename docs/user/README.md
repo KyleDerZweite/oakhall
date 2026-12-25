@@ -33,16 +33,28 @@ the build but do not change the fight.
 
 - **Shop** rolls shops with the odds of your level. Set the Stock perk, the reroll
   price and the packs in play. Click an item to buy it. Pick an item and a number of
-  copies to see how many rerolls and how much gold they take. Changing the level,
-  perk, price or packs resets the visit.
+  copies to see how many rerolls and how much gold they take. Changing
+  anything except the item and the number of copies resets the visit.
+  Luck is the chance that a reroll gives a Lucky Shop. Free rerolls are used first,
+  and half-price ones lower the cost of the next reroll. The chart shows how many
+  rerolls 1,000 simulated searches took.
 - **Chest** and **Present** open one, or 100 at once. The table compares
   the estimated chance of each reward with what you were offered.
 - **Health** shows max HP, XP and income for levels 1 to 15. Add the rewards of
   Priest, Cleric and Bishop, and the level you take them at.
 
 We do not know how likely each reward is, so chests and presents assume equal odds.
-The Shop leaves out Lucky Shops, sales and free rerolls. We do not know when the
-reroll price resets, so it shows the lowest and the highest cost.
+All kinds of Lucky Shops are assumed to be equally likely, and some show normal
+offers because we do not know theirs. We do not know when the reroll price goes back
+down, so the Shop shows the lowest and the highest cost. **Method and limits** lists
+every rule and how sure we are of it.
+
+### Seeds
+
+Shop, Chest, Present and Combat show a seed. Enter the same seed with the same
+settings to get the same results again. The random number generator is the one from the
+game, but we do not know in which order the game uses its numbers. You cannot
+use a seed to predict the shops in your own run.
 
 ## Wiki
 

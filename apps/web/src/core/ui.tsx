@@ -1,7 +1,8 @@
 import { useEffect,useId,useRef,useState,type ReactNode } from 'react'
-import { Check,ChevronDown,Minus,Plus } from 'lucide-react'
+import { Check,ChevronDown,Dices,Minus,Plus } from 'lucide-react'
 import type { Entry } from './data'
 import { Rail } from './scroll'
+import { maxSeed,newSeed } from './run/rng'
 
 export type Option = { value: string; name: string; image?: string | null; note?: string; /** Colors the name. */ rarity?: string; /** Shows the name as a pack tag. */ pack?: string }
 const nameOf = (option?: Option) => option?.pack ? <Tag pack={option.pack} /> : option?.name
@@ -99,6 +100,14 @@ export function Stepper({ label, value, onChange, min = 0, max = 99, step = 1, u
       }} /></label>
     <button type="button" aria-label={`Lower ${label}`} disabled={value <= min} onClick={() => put(value - size)}><Minus /></button>
     <button type="button" aria-label={`Raise ${label}`} disabled={value >= max} onClick={() => put(value + size)}><Plus /></button></div>
+}
+
+/** The number that decides all random results. The same seed gives the same results again. */
+export function SeedBox({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  const [text, setText] = useState<string | null>(null)
+  const commit = () => { const next = text?.trim() ? Math.floor(+text) : NaN; if (next >= 0 && next <= maxSeed && next !== value) onChange(next); setText(null) }
+  return <div className="seed"><input inputMode="numeric" aria-label="Seed" value={text ?? String(value)} onFocus={event => event.currentTarget.select()} onChange={event => setText(event.target.value)} onBlur={commit} onKeyDown={event => event.key === 'Enter' && commit()} />
+    <button type="button" className="quiet" onClick={() => { setText(null); onChange(newSeed()) }}><Dices />New seed</button></div>
 }
 
 /** One choice from a few. Works with the arrow keys like a radio group. */

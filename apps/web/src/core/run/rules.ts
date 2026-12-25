@@ -1,0 +1,23 @@
+/**
+ * Rules we stand in for until oakentower-rs has them. Each one names the file that a crate can replace.
+ * When a rule moves, delete its code here and its entry, and the Method page follows.
+ */
+export type Status = 'checked' | 'older' | 'assumed' | 'missing'
+export const statusText: Record<Status, string> = { checked: 'Checked', older: 'From an older game version', assumed: 'Our assumption', missing: 'Not simulated' }
+export type Rule = { name: string; page: string; path: string; status: Status; text: string; file?: string }
+const [shop, chest, present, health, combat] = ['Shop', 'Chest', 'Present', 'Health', 'Combat'].map(page => ({ page, path: `/sim/${page.toLowerCase()}/` }))
+export const rules: Rule[] = [
+  { ...shop, name: 'Random numbers', status: 'checked', file: 'rng.ts', text: 'Same generator as in the game. It gives the same numbers as the one in oakentower-rs.' },
+  { ...shop, name: 'Order of the rolls', status: 'assumed', file: 'shop.ts', text: 'We do not know in which order a reroll uses its random numbers. The game also takes some of them for visual effects. So a seed repeats a result here, but cannot predict your game.' },
+  { ...shop, name: 'Reroll price', status: 'checked', file: 'shop.ts', text: 'It rises after 15 paid rerolls. When it goes back down is unknown.' },
+  { ...shop, name: 'Luck', status: 'older', file: 'shop.ts', text: 'Luck is the chance that a reroll gives a Lucky Shop. 1 in 1,000 Lucky Shops is the hidden one.' },
+  { ...shop, name: 'Kinds of Lucky Shops', status: 'assumed', file: 'shop.ts', text: 'All 35 are equally likely, and so is every item that fits the text. We do not know the real odds.' },
+  { ...shop, name: 'Unknown Lucky Shops', status: 'missing', file: 'shop.ts', text: 'For 8 of them we do not know the offers or prices. They show normal offers and say so.' },
+  { ...shop, name: 'Copies per star', status: 'older', file: 'shop.ts', text: 'Three copies make 1 star, six make 2 stars.' },
+  { ...chest, name: 'Odds inside chests', status: 'assumed', file: 'loot.ts', text: 'Every reward of a chest is equally likely.' },
+  { ...present, name: 'Odds inside presents', status: 'assumed', file: 'loot.ts', text: 'Every reward of a present is equally likely. The Leftover Package picks one of four rarities first.' },
+  { ...health, name: 'Max HP per level', status: 'checked', file: 'health.ts', text: 'Compared with the start HP of the recorded fights. The Health page shows the result.' },
+  { ...health, name: 'Income', status: 'older', file: 'health.ts', text: '45 gold at level 1, and 5 more for each level.' },
+  { ...combat, name: 'Perks', status: 'missing', text: 'Only healing and shield crits work.' },
+  { ...combat, name: 'Encounters', status: 'missing', text: 'They are saved with a build, but do not change the fight.' },
+]

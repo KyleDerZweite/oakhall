@@ -388,7 +388,7 @@
 .sheet .sim .inputs dl>div {grid-template-columns:128px 1fr}
 .sheet .sim .inputs .pick-label {display:none}
 .sheet main>.notes {display:block;max-width:none}
-.sheet main>.cells+.title {border-top:16px solid var(--gap);background-clip:padding-box}
+.sheet main>.cells+.title {min-height:54px;border-top:16px solid var(--gap);background-clip:padding-box}
 .sheet main>.cells .name img {width:35px;height:35px;object-fit:contain}
 .sheet .sim .columns {height:300px}
 .sheet .sim .columns i {height:calc(var(--share)*260px)}
@@ -431,6 +431,27 @@
 .sheet .more-sims li {display:grid}
 .sheet .more-sims li+li {border-left:1px solid var(--line)}
 .sheet .more-sims img {width:44px;object-fit:contain}
+
+.sheet #rules {scroll-margin-top:40px}
+.sheet .stack {width:100%}
+.sheet .stack .stepper {display:flex;width:100%}
+.sheet .stack .stepper label {flex:1}
+.sheet .stack .stepper input {margin-left:auto}
+.sheet .stack .stepper+.stepper {border-top:0}
+.sheet .seed {display:flex;align-items:center;gap:4px}
+.sheet .seed input {width:120px;min-height:38px;padding:0 12px;background:var(--field);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.sheet .seed svg {width:18px;height:18px}
+.sheet .seed-row {display:flex;align-items:center;gap:16px;padding:0 16px 16px calc(var(--axis) + 8px)}
+.sheet .title .lucky {font:16px var(--body);color:var(--accent)}
+.sheet .title .gold img {width:18px;height:18px}
+.sheet .title small .gold {vertical-align:bottom}
+.sheet .offer {position:relative}
+.sheet .offer .badge {position:absolute;top:66px;width:46px;height:18px}
+.sheet [data-status=checked] {--verdict:var(--exact)}
+.sheet [data-status=older] {--verdict:var(--inside)}
+.sheet [data-status=assumed] {--verdict:var(--outside)}
+.sheet [data-status=missing] {--verdict:var(--wrong)}
+.sheet .notes a {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
 /* Search over everything */
 .sheet .command {margin:12vh auto auto;padding:0;width:min(720px,92vw);max-width:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 24px 72px #000b}
