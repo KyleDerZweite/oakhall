@@ -155,8 +155,8 @@ export function siblings(entry: Entry) {
 export const holders = (entry: Entry) => entry.kind !== 'item' && entry.kind !== 'potion' ? [] : entries.filter(other => isLoot(other) && other.links.includes(entry.ref))
 
 export type Sort = 'name' | 'cost' | 'rarity' | (string & {})
-export type Query = { text: string; kind: Kind | null; rarity: string | null; pack: string | null; tag: string | null; stat: string | null; type: string | null; sort: Sort }
-export const emptyQuery: Query = { text: '', kind: 'item', rarity: null, pack: null, tag: null, stat: null, type: null, sort: 'name' }
+export type Query = { text: string; kind: Kind | null; rarity: string | null; pack: string | null; tag: string | null; stat: string | null; type: string | null; sort: Sort; /** What the list is grouped by. */ group: string | null }
+export const emptyQuery: Query = { text: '', kind: 'item', rarity: null, pack: null, tag: null, stat: null, type: null, sort: 'name', group: null }
 export const tags = [...new Set(items.flatMap(entry => entry.tags))].sort()
 
 export function search(query: Query) {

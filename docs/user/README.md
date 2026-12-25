@@ -32,7 +32,10 @@ the build but do not change the fight. Shop, Chest and Present are planned.
 ## Wiki
 
 The start page lists all kinds of entries, the items of each pack and encounters by day. Each kind has its own
-index with filters. Filter items by a stat to get a sortable column for it. An item page compares all star levels, shows where the item comes from
+index with filters. Filter items by a stat to get a sortable column for it.
+**Group by** splits a list, for example by rarity or pack. Each group row shows the
+average of its number columns and folds with a click. An item with two tags is in
+both groups. An item page compares all star levels, shows where the item comes from
 and links to items that work with it.
 
 ## Stats

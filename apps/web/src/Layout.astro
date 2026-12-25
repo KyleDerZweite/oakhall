@@ -1,6 +1,7 @@
 ---
 import icon from '../../../public/favicon.png?url'
 import App from './App'
+import { tabTitle } from './core/site'
 import './base.css'
 const { title, description = 'Fight simulator, wiki and odds for Oaken Tower.' } = Astro.props
 ---
@@ -9,7 +10,7 @@ const { title, description = 'Fight simulator, wiki and odds for Oaken Tower.' }
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width" />
-  <title>{title} · Oakhall</title>
+  <title>{tabTitle(title)}</title>
   <meta name="description" content={description} />
   <link rel="icon" href={icon} />
 </head>

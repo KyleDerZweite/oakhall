@@ -1,6 +1,6 @@
 /* A spreadsheet on a dark desk. Pixel art, star badges, slot frames and the brown button come from the game. */
 .sheet {--display:"Jersey 15","Carlito",sans-serif;--body:"Carlito","Calibri",sans-serif;--back:#17181a;--ink:#eceae4;--dim:#aeaca4;--line:#34363b;--accent:#8fd14f;--on:#11200a;--panel:#212326;--field:#212326;--round:0px;--fast:.12s;--hover:#2d3035;--bronze:#a9764a;--head:#26282c;--you:#7fc04a;--them:#e4715a;--bar:#3f5a2c;
-  --side:var(--you);--hot:#7fc04a;--exact:#8fd14f;--inside:#5f93c9;--outside:#e6b04a;--wrong:#e4715a;--thumb:0;--edge:24px;--bottom:38px;font-size:17px;line-height:1.4;padding-bottom:var(--bottom)}
+  --side:var(--you);--hot:#7fc04a;--exact:#8fd14f;--inside:#5f93c9;--outside:#e6b04a;--wrong:#e4715a;--thumb:0;--edge:24px;--axis:40px;--gap:#101113;--bar-row:#1b1c1f;--bottom:38px;font-size:17px;line-height:1.4;padding-bottom:var(--bottom)}
 .sheet :is(h1,h2,h3) {font-family:var(--body);font-weight:700}
 .sheet h1 {font-size:30px;line-height:1.1}
 .sheet img {image-rendering:pixelated}
@@ -19,7 +19,7 @@
 .sheet .top[data-bare] {height:56px}
 .sheet .ribbon {position:fixed;z-index:25;inset:0 0 auto;display:grid;grid-template:56px 36px/auto auto 1fr auto;align-items:center;gap:0 16px;padding:0 var(--edge);background:linear-gradient(var(--head) 56px,#1b1c1f 0);border-bottom:1px solid var(--line)}
 .sheet [data-bare] .ribbon {grid-template-rows:56px}
-.sheet .logo {display:flex;align-items:center;gap:8px;font:30px/1 var(--display);text-transform:uppercase}
+.sheet .logo {display:flex;align-items:center;gap:8px;margin-left:-8px;padding:0 8px;font:30px/1 var(--display);text-transform:uppercase}
 .sheet .logo img {width:40px;height:40px;image-rendering:auto}
 .sheet .menu-top {font-weight:400;font-size:18px}
 .sheet .formula {grid-area:2/1/3/-1;display:flex;align-items:center;height:36px;min-width:0;margin:0 calc(var(--edge)*-1);border-top:1px solid var(--line)}
@@ -178,10 +178,12 @@
 .sheet .cells th[data-type=range] button {justify-content:center}
 /* Home sheet */
 .sheet main:has(>.home) {padding:0;max-width:none}
-.sheet .home {display:grid;grid-template-columns:40px repeat(18,minmax(0,1fr));grid-template-rows:22px repeat(var(--rows),minmax(34px,1fr));height:calc(100dvh - 92px - var(--bottom));min-height:max-content;font-variant-numeric:tabular-nums}
+.sheet .home {display:grid;grid-template-columns:40px repeat(9,minmax(0,1fr)) 24px repeat(9,minmax(0,1fr));grid-template-rows:22px repeat(3,minmax(34px,1fr)) 16px repeat(8,minmax(34px,1fr)) 16px repeat(calc(var(--rows) - 13),minmax(34px,1fr));height:calc(100dvh - 92px - var(--bottom));min-height:max-content;font-variant-numeric:tabular-nums}
 .sheet .home>* {min-width:0;min-height:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .sheet .axis {display:grid;place-items:center;font-style:normal;font-size:14px;line-height:1;background:var(--head);color:var(--dim)}
 .sheet .empty {border-color:#26282c!important}
+.sheet .empty[data-gap] {background:var(--gap);border-color:var(--gap)!important}
+.sheet .axis[data-gap] {font-size:12px}
 .sheet .block {position:relative;display:flex;align-items:center;gap:8px;padding:0 8px;background-color:var(--back);white-space:nowrap}
 .sheet .block[data-type=heading] {gap:16px;background:#1b1c1f}
 .sheet .block h1,.sheet .block h2 {font-size:20px;line-height:1}
@@ -189,8 +191,6 @@
 .sheet .block[data-type=heading] svg {width:15px;height:15px}
 .sheet .block .choice {border-block:0}
 .sheet .block .choice button {min-height:32px}
-.sheet .block[data-type=search] {padding:0}
-.sheet .block .search-button {width:100%;height:100%;min-height:0;border:0}
 .sheet .block[data-type=kind] {display:grid;grid-template-columns:40px 1fr;gap:0 8px;align-content:center;padding:0 12px}
 .sheet .block[data-type=kind] img {width:40px;height:40px;grid-row:1/3}
 .sheet .block[data-type=kind] b {line-height:1.1;align-self:end}
@@ -198,7 +198,7 @@
 .sheet .block:is([data-type=head],[data-type=label]) {color:var(--rare,var(--ink))}
 .sheet .block[data-type=head] {background:var(--head);color:var(--dim)}
 .sheet .block[data-type=label] img {width:32px;height:32px;image-rendering:auto}
-.sheet .block[data-type=number],.sheet .block[data-type=head]:not([data-at^=A],[data-at^="J5:"]) {justify-content:flex-end}
+.sheet .block[data-type=number],.sheet .block[data-type=head]:not([data-at^=A],[data-at^="K6:"]) {justify-content:flex-end}
 .sheet .block[data-bar] {--bar:color-mix(in srgb,var(--rare,#7fc04a) 38%,var(--back));background-image:linear-gradient(var(--bar),var(--bar));background-size:calc(var(--share)*100%) 72%;background-position:0 50%;background-repeat:no-repeat}
 .sheet .block:is([data-type=player],[data-type=opponent]) {justify-content:center;font:22px/1 var(--display);background:color-mix(in srgb,var(--you) 34%,var(--back))}
 .sheet .block[data-type=opponent] {--you:var(--them)}
@@ -347,6 +347,49 @@
 .sheet .bars i {background:#567a39}
 .sheet #credits a {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
+.sheet .gold {display:inline-flex;align-items:center;gap:4px}
+.sheet .gold img {width:20px;height:20px;image-rendering:auto}
+.sheet .cells .group td {background:var(--head);color:var(--dim)}
+.sheet .cells .group button {display:flex;align-items:center;gap:8px;min-height:34px;padding:0 8px 0 0;font-weight:700;color:var(--ink)}
+.sheet .cells .group button svg {width:16px;height:16px;transition:rotate var(--fast)}
+.sheet .cells .group [aria-expanded=false] svg {rotate:-90deg}
+.sheet .cells .group small {font-weight:400;font-size:15px;color:var(--dim)}
+
+/* Every page is laid out like the home sheet: blocks run to the edges, titles are rows with the row number strip, dark gaps separate the blocks. */
+.sheet main {padding:0;max-width:none;background:var(--gap)}
+.sheet main :is(.head,.toolbar,.title,.record-main>section>h2) {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 16px;min-height:38px;margin:0;padding:0 8px 0 calc(var(--axis) + 8px);font-size:20px;line-height:1.1;background:linear-gradient(90deg,var(--head) calc(var(--axis) - 1px),var(--line) 0 var(--axis),var(--bar-row) 0);border-bottom:1px solid var(--line)}
+.sheet:has(>.rail:not([hidden])) main {padding-right:14px}
+.sheet main .head:has(.verdicts) {padding-block:4px}
+.sheet main .toolbar {gap:8px;padding-block:4px;font-size:inherit}
+.sheet main .head>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px}
+.sheet main :is(.head,.toolbar) h1 {font-size:20px;margin-right:8px}
+.sheet main .head p {margin:0;font-size:16px}
+.sheet main .head .verdicts {display:flex;margin:0 0 0 auto;gap:4px 16px;font-size:16px}
+.sheet main .cells {border-left:0;border-top:0}
+.sheet main :is(.two,.after,.soon,.rolls) {gap:16px 24px;margin:0;align-items:stretch}
+.sheet main :is(.two,.after,.soon,.rolls)>section {min-width:0;background:var(--back)}
+.sheet main>:is(.start-row,.kind-links,.rolls,.arena) {margin:0 0 16px;border:solid var(--line);border-width:0 0 1px}
+.sheet main>.kind-links a {min-height:72px;background:var(--back)}
+.sheet main .start-row a {background:var(--back)}
+.sheet main section>:is(.shop-bars,.squares,.verdicts,.columns,.ending,.notes,.links,p),.sheet main>:is(.shop-bars,.notes,.bars,.none) {margin:0;padding:16px 16px 16px calc(var(--axis) + 8px);background:var(--back)}
+.sheet main section>.squares {padding-bottom:0}
+.sheet main section>:is(.columns,.ending) {width:auto;padding:0;margin:16px 16px 40px calc(var(--axis) + 8px)}
+.sheet main section>.ending {margin-bottom:16px;width:calc(100% - var(--axis) - 24px)}
+.sheet main .two>section>*+.title,.sheet main .rolls>section>*+.title {min-height:54px;border-top:16px solid var(--gap);background-clip:padding-box}
+.sheet main .soon>section:first-child {padding:16px 24px 24px calc(var(--axis) + 8px)}
+.sheet main .soon>section:first-child>* {padding:0;margin:0 0 8px}
+.sheet main .rolls>.inputs {padding:16px}
+.sheet main .rolls>.inputs>.answer {margin:16px 0}
+.sheet main .rolls>.inputs>dl {margin:0}
+.sheet .rolls .answer>p {padding:0;margin:8px 0 0}
+.sheet main .record {gap:0 24px;align-items:stretch;min-height:calc(100dvh - 92px - var(--bottom))}
+.sheet main .record>aside {padding:16px;background:var(--back)}
+.sheet main .record-main {gap:16px}
+.sheet main .record-main>section {background:var(--back)}
+.sheet main .arena {padding:16px;background:var(--back);border-bottom:1px solid var(--line)}
+.sheet main .arena .cells {border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.sheet main .arena .title {min-height:0;padding:0;border:0;background:none;align-items:baseline;margin-bottom:8px}
+
 /* Search over everything */
 .sheet .command {margin:12vh auto auto;padding:0;width:min(720px,92vw);max-width:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 24px 72px #000b}
 .command::backdrop {background:#0009}
@@ -368,7 +411,7 @@
 
 /* States. The same for every control: a lighter surface under the pointer, a green line around the selection. */
 .sheet :is(a,button,.cells td,.block,.pick-button,.pick-list [role=option],.command [role=option],.stepper,.field) {transition:background-color var(--fast),border-color var(--fast),color var(--fast)}
-.sheet :is(.menu-top,.menu-arrow,.menu-button,.menu-links a,.menu-build>a,.menu-find li a,.pick-button,.choice button,.stepper button,.quiet,.search-button,.tabs a,.kind-links a,.start-row a,.links a,.faces a,.icons a,.slot,.palette-grid button,.cells th button,.stop-empty,a.block:not([data-type=fight])):hover:enabled,
+.sheet :is(.menu-top,.menu-arrow,.menu-button,.menu-links a,.menu-build>a,.menu-find li a,.pick-button,.choice button,.stepper button,.quiet,.search-button,.tabs a,.kind-links a,.start-row a,.links a,.faces a,.icons a,.slot,.palette-grid button,.cells :is(th,.group) button,.stop-empty,a.block:not([data-type=fight])):hover:enabled,
 .sheet :is(.menu-top,.menu-links a,.menu-build>a,.menu-find li a,.tabs a,.kind-links a,.start-row a,.links a,.faces a,.icons a,a.block:not([data-type=fight])):hover {background-color:var(--hover)}
 .sheet :is(.pick-list,.command) [data-at] {background:var(--hover);color:inherit;box-shadow:inset 2px 0 var(--accent)}
 .sheet .pick-list [data-at] small {color:var(--dim)}
@@ -388,7 +431,8 @@
 }
 @media (max-width:900px) {
   .sheet {--edge:12px;--bottom:46px}
-  .sheet main {padding:16px 12px 70px}
+  .sheet {--axis:0px}
+  .sheet main {padding-bottom:70px}
   .sheet .tabs>span {display:none}
   .sheet .tabs {padding-left:0}
   .sheet :is(.two,.after,.bench,.soon,.rolls,.record,.start-row) {grid-template-columns:minmax(0,1fr)}

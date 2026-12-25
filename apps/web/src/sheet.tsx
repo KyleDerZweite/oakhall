@@ -2,16 +2,16 @@ import '@fontsource/jersey-15/400.css'
 import '@fontsource/carlito/400.css'
 import '@fontsource/carlito/700.css'
 import './sheet.css'
-import { useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode } from 'react'
-import { ArrowRight,Pause,Play } from 'lucide-react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { ChevronDown, ArrowRight, Pause, Play } from 'lucide-react'
 import { actions,sideName,team,type Result } from './core/combat'
-import { ability,chance,entries,fights,find,holders,items,kinds,label,number,packs,pathOf,rarities,rollChance,seenChance,shopOdds,shopRarities,shopSize,sourceUrl,stars,statIcon,statKeys,unit,upper,verdictText,version,type Entry,type Item,type Kind } from './core/data'
+import { kindName, tags, ability, chance, entries, fights, find, holders, items, kinds, label, number, packs, pathOf, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, sourceUrl, stars, statIcon, statKeys, unit, upper, verdictText, version, type Entry, type Item, type Kind } from './core/data'
 import type { Design } from './core/design'
 import {
 abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,FightLink,fightCards,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Notes,OddsNote,Palette,RunButton,
 ShopSlider,SlotButton,soon,StartLink,starts,starOptions,Tools,TowerStats,useAccuracy,useFirstRun,useOdds,useResult,useRewards,useStar,useWiki,verdictShort,Verdicts,vitals,waitText,type Accuracy as Checked,type LootRow,type Row,
 } from './core/parts'
-import { Choice,Face,Tag } from './core/ui'
+import { Picker, Choice, Face, Tag } from './core/ui'
 import { Team } from './core/blocks'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
@@ -28,25 +28,47 @@ type Col<T> = {
   /** Numbers can be sorted and get a bar inside the cell. */
   value?: (row: T) => number | undefined; low?: boolean; bar?: boolean
   fx?: (row: T) => string; type?: string
+  /** Group rows show the average of this column, with this unit. */
+  average?: string
 }
+/** Splits a table into groups. A row can be in several, such as an item with two tags. */
+type Grouping<T> = { name: string; order: string[]; keys: (row: T) => string[]; head: (key: string) => ReactNode }
 /** A spreadsheet with column letters, row numbers, sortable numbers and bars inside the cells. */
-function Cells<T>({ name, cols, rows, id, mark, first = null, rare }: { name: string; cols: Col<T>[]; rows: T[]; id: (row: T) => string; mark?: (row: T) => boolean; first?: string | null; rare?: (row: T) => string | undefined }) {
+function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group }: { group?: Grouping<T>; name: string; cols: Col<T>[]; rows: T[]; id: (row: T) => string; mark?: (row: T) => boolean; first?: string | null; rare?: (row: T) => string | undefined }) {
   const [sort, setSort] = useState<{ key: string; up: boolean } | null>(first ? { key: first, up: false } : null)
   const by = cols.find(col => col.key === sort?.key)
   const list = useMemo(() => !by?.value ? rows : [...rows].sort((a, b) => {
     const [x, y] = [by.value!(a), by.value!(b)]
     return x === undefined ? (y === undefined ? 0 : 1) : y === undefined ? -1 : sort!.up ? x - y : y - x
   }), [rows, cols, sort])
+  const [closed, close] = useState<ReadonlySet<string>>(new Set())
+  const fold = (key: string) => close(now => { const next = new Set(now); if (!next.delete(key)) next.add(key); return next })
+  // Row numbers count the group rows too, and folded rows keep theirs, so formulas can name real cells.
+  let line = 1
+  const parts: { key: string | null; list: T[]; at: number }[] = !group ? [{ key: null, list, at: 1 }] : group.order.flatMap(key => {
+    const own = list.filter(row => group.keys(row).includes(key))
+    const at = line
+    line += own.length ? own.length + 1 : 0
+    return own.length ? [{ key, list: own, at }] : []
+  })
+  // The first number is the way into the table with Tab.
+  let entry = true
+  const spot = (ref: string, text: string) => { const tabIndex = entry ? 0 : -1; entry = false; return { ...fx(ref, text), tabIndex } }
   const top = cols.map(col => col.bar ? Math.max(...rows.map(row => col.value!(row) ?? 0), 1e-9) : 0)
   const press = ({ key, low }: Col<T>) => setSort(sort?.key !== key ? { key, up: !!low } : sort.up === !!low ? { key, up: !low } : null)
   return <table className="cells" aria-label={name}><thead><tr className="letters" aria-hidden><td />{cols.map((col, n) => <td key={col.key} data-type={col.type} data-on={sort?.key === col.key || undefined}>{letter(n)}</td>)}</tr>
     <tr><td className="corner" />{cols.map(col => <th key={col.key} scope="col" {...(col.value && col.title ? fx(`${name}!${letter(cols.indexOf(col))}`, `${col.title}. Click to sort.`) : {})} data-type={col.type} data-num={col.value ? true : undefined} aria-sort={sort?.key === col.key ? (sort.up ? 'ascending' : 'descending') : undefined}>
       {col.value ? <button type="button" title={col.title} aria-label={col.title} onClick={() => press(col)}>{col.head}</button> : col.head}</th>)}</tr></thead>
-    <tbody>{list.map((row, r) => <tr key={id(row)} data-mark={mark?.(row) || undefined} data-rarity={rare?.(row)}><td className="row-number" aria-hidden>{r + 1}</td>{cols.map((col, n) => {
+    <tbody>{parts.map(({ key, list, at }) => <Fragment key={key ?? ''}>{key !== null && <tr className="group"><td className="row-number" aria-hidden>{at}</td>{cols.map((col, n) => {
+      if (!n) return <td key={col.key}><button type="button" aria-expanded={!closed.has(key)} onClick={() => fold(key)}><ChevronDown />{group!.head(key)}<small>{list.length}</small></button></td>
+      const values = col.average !== undefined ? list.flatMap(row => col.value!(row) ?? []) : []
+      const mean = values.reduce((sum, value) => sum + value, 0) / values.length
+      return <td key={col.key} data-type={col.type} data-num={col.value ? true : undefined} {...(values.length ? spot(`${name}!${letter(n)}${at}`, `= AVERAGE(${letter(n)}${at + 1}:${letter(n)}${at + list.length}) = ${number(mean, 2)}${col.average}`) : {})}>{values.length > 0 && (col.average === ' gold' ? <Gold value={mean} /> : <>{number(mean, 1)}{col.average}</>)}</td>
+    })}</tr>}{(key === null || !closed.has(key)) && list.map((row, r) => <tr key={id(row)} data-mark={mark?.(row) || undefined} data-rarity={rare?.(row)}><td className="row-number" aria-hidden>{at + r + (key === null ? 0 : 1)}</td>{cols.map((col, n) => {
       const value = col.value?.(row)
       return <td key={col.key} data-type={col.type} data-num={col.value ? true : undefined} data-bar={col.bar && value ? true : undefined} style={col.bar && value ? share(value / top[n]) : undefined}
-        {...(col.fx && (!col.value || value !== undefined) ? { ...fx(`${name}!${letter(n)}${r + 1}`, col.fx(row)), tabIndex: r || n > cols.findIndex(each => each.fx) ? -1 : 0 } : {})}>{col.cell(row)}</td>
-    })}</tr>)}</tbody></table>
+        {...(col.fx && (!col.value || value !== undefined) ? spot(`${name}!${letter(n)}${at + r + (key === null ? 0 : 1)}`, col.fx(row)) : {})}>{col.cell(row)}</td>
+    })}</tr>)}</Fragment>)}</tbody></table>
 }
 
 /** Moves between cells with the arrow keys, like any spreadsheet. */
@@ -104,7 +126,7 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
   const tabs = group ? [{ name: 'Overview', path: group.path }, ...group.links] : [{ name: 'Home', path: '/' }, ...sections]
   return <>
     <div className="top" data-small={scrolled || undefined} data-bare={!now || undefined}><header className="ribbon"><a className="logo" href="/"><img src="/logo.webp" alt="" /><span>Oakhall</span></a><Menu page={page} path={path} />
-      {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}{page !== 'home' && <SearchButton />}</header></div>
+      {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}<SearchButton /></header></div>
     <main ref={main} onPointerOver={event => event.pointerType === 'mouse' && point(cellOf(event.target))} onPointerLeave={() => point(null)} onFocus={event => { const cell = cellOf(event.target); if (cell) { hold(cell); point(null) } }}
       onClick={event => { const cell = cellOf(event.target); if (cell) { hold(cell); if (!(event.target as Element).closest('a,button') && cell.tabIndex < 0) cell.focus({ preventScroll: true }) } }} onKeyDown={walk}>{children}</main>
     <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}{'soon' in tab && tab.soon && <small>soon</small>}</a>)}</div><a href="/about/#credits">Game {version}, © Bocary</a></nav>
@@ -160,7 +182,9 @@ const Squares = ({ data }: { data: Checked }) => <div className="squares">{data.
 const KindLinks = () => <ul className="kind-links">{section('wiki').links.map(link => <li key={link.path}><a href={link.path}><img src={link.image} alt="" /><b>{link.name}</b><small>{link.count}</small></a></li>)}</ul>
 
 /* The home page is one sheet. Every block sits on cells, given as a range such as A2:B3. */
-const wide = 18
+const wide = 19
+/** Narrow empty cells separate the blocks: column J, rows 4 and 13. */
+const gaps = { column: 10, rows: [4, 13] }
 const parse = (range: string) => {
   const [from, to = from] = range.split(':').map(ref => [ref.charCodeAt(0) - 64, +ref.slice(1)])
   return { x: from[0], y: from[1], w: to[0] - from[0] + 1, h: to[1] - from[1] + 1 }
@@ -190,10 +214,10 @@ function jump(event: React.KeyboardEvent) {
     if (next) return next.cell.focus()
   }
 }
-const used = 20
+const used = 22
 /** As many rows as fit on the screen, so the sheet ends at the tabs. */
 function useRows() {
-  const count = () => Math.max(used, Math.floor((innerHeight - 152) / 42))
+  const count = () => Math.max(used, Math.floor((innerHeight - 184) / 42) + gaps.rows.length)
   const [rows, set] = useState(count)
   useEffect(() => {
     const read = () => set(count())
@@ -208,18 +232,18 @@ function SheetTower({ side, from }: { side: 'player' | 'opponent'; from: number 
   const name = sideName(side, state.mode)
   const hp = state[side].hp
   const members = team(state).filter(each => each.side === side)
-  return <><At at={`${letter(from)}5:${letter(from + 1)}5`} type={side} say={side === 'opponent' && state.mode === 'oak' ? 'The Oak never falls.' : `${name} starts with ${number(hp)} HP.`}><img src="/sprites/ui/health.webp" alt="HP" />{side === 'opponent' && state.mode === 'oak' ? 'Never falls' : number(hp)}</At>
+  return <><At at={`${letter(from)}6:${letter(from + 1)}6`} type={side} say={side === 'opponent' && state.mode === 'oak' ? 'The Oak never falls.' : `${name} starts with ${number(hp)} HP.`}><img src="/sprites/ui/health.webp" alt="HP" />{side === 'opponent' && state.mode === 'oak' ? 'Never falls' : number(hp)}</At>
     {[0, 1, 2, 3, 4, 5].map(slot => {
       const own = members.find(each => each.slot === slot)
-      const [x, y] = [letter(from + slot % 2), 6 + (slot >> 1) * 2]
+      const [x, y] = [letter(from + slot % 2), 7 + (slot >> 1) * 2]
       const damage = own && result?.trace.damage[side].find(each => each.id === own.id)?.total
       return <At key={slot} at={`${x}${y}:${x}${y + 1}`} type="slot" href={own && pathOf(own.item)} say={own ? `${own.item.display_name} at ${stars(own.star)}.${damage === undefined ? '' : ` ${number(damage)} damage in this simulated fight.`}` : `Slot ${slot + 1} of ${name.toLowerCase()} is empty.`}>{own && <><img src={own.item.image} alt={own.item.display_name} /><Stars star={own.star} /></>}</At>
     })}</>
 }
 const homeOdds = [
   ...shopRarities.map((rarity, k) => ({ name: rarity, rarity, value: (n: number) => shopOdds[n][k] / 100, say: (n: number) => `${shopOdds[n][k]}% of the items in a level ${n + 1} shop are ${rarity}. Read from the game.` })),
-  { name: 'Epic or better', rarity: undefined, value: (n: number) => (shopOdds[n][2] + shopOdds[n][3]) / 100, say: (n: number) => `= ${letter(n + 11)}8 + ${letter(n + 11)}9 = ${shopOdds[n][2]}% + ${shopOdds[n][3]}%` },
-  { name: 'See a Legendary', rarity: undefined, value: (n: number) => seenChance(shopOdds[n][3] / 100, 1), say: (n: number) => `= 1 - (1 - ${letter(n + 11)}9) ^ ${shopSize} = ${chance(seenChance(shopOdds[n][3] / 100, 1))}. Estimated chance for at least one Legendary in a shop with ${shopSize} items.` },
+  { name: 'Epic or better', rarity: undefined, value: (n: number) => (shopOdds[n][2] + shopOdds[n][3]) / 100, say: (n: number) => `= ${letter(n + 12)}9 + ${letter(n + 12)}10 = ${shopOdds[n][2]}% + ${shopOdds[n][3]}%` },
+  { name: 'See a Legendary', rarity: undefined, value: (n: number) => seenChance(shopOdds[n][3] / 100, 1), say: (n: number) => `= 1 - (1 - ${letter(n + 12)}10) ^ ${shopSize} = ${chance(seenChance(shopOdds[n][3] / 100, 1))}. Estimated chance for at least one Legendary in a shop with ${shopSize} items.` },
 ]
 const verdicts = ['exact', 'inside', 'outside', 'winner'] as const
 function Home() {
@@ -232,25 +256,25 @@ function Home() {
   const best = useMemo(() => items.filter(item => rate(item, star)).sort((a, b) => rate(b, star)! - rate(a, star)!).slice(0, 7), [star])
   const checked = data.done >= data.total
   return <div className="home" style={{ '--rows': rows } as CSSProperties}>
-    <i className="axis" />{Array.from({ length: wide }, (_, n) => <i key={n} className="axis" aria-hidden style={{ gridArea: `1/${n + 2}` }}>{letter(n)}</i>)}
-    {Array.from({ length: rows }, (_, n) => <i key={n} className="axis" aria-hidden style={{ gridArea: `${n + 2}/1` }}>{n + 1}</i>)}
-    {Array.from({ length: rows * wide }, (_, n) => <i key={n} className="empty" aria-hidden style={{ gridArea: `${Math.floor(n / wide) + 2}/${n % wide + 2}` }} />)}
-    <At at="A1:E1" type="heading"><h1>Look something up</h1></At><At at="F1:R1" type="search"><SearchButton>Item, perk, encounter, tag or effect</SearchButton></At>
-    {section('wiki').links.map((link, n) => <At key={link.path} at={`${letter(n * 2)}2:${letter(n * 2 + 1)}3`} type="kind" href={link.path} say={`= COUNT(${link.name}) = ${link.count}. ${link.text}.`}><img src={link.image} alt="" /><b>{link.name}</b><small>{link.count}</small></At>)}
+    <i className="axis" />{Array.from({ length: wide }, (_, n) => <i key={n} className="axis" aria-hidden data-gap={n + 1 === gaps.column || undefined} style={{ gridArea: `1/${n + 2}` }}>{letter(n)}</i>)}
+    {Array.from({ length: rows }, (_, n) => <i key={n} className="axis" aria-hidden data-gap={gaps.rows.includes(n + 1) || undefined} style={{ gridArea: `${n + 2}/1` }}>{n + 1}</i>)}
+    {Array.from({ length: rows * wide }, (_, n) => <i key={n} className="empty" aria-hidden data-gap={n >= wide * 3 && (n % wide + 1 === gaps.column && Math.floor(n / wide) < used || gaps.rows.includes(Math.floor(n / wide) + 1)) || undefined} style={{ gridArea: `${Math.floor(n / wide) + 2}/${n % wide + 2}` }} />)}
+    <At at="A1:S1" type="heading"><h1>Look something up</h1></At>
+    {section('wiki').links.map((link, n) => <At key={link.path} at={`${letter(n * 2 + (n > 4 ? 1 : 0))}2:${letter(n * 2 + (n > 3 ? 2 : 1))}3`} type="kind" href={link.path} say={`= COUNT(${link.name}) = ${link.count}. ${link.text}.`}><img src={link.image} alt="" /><b>{link.name}</b><small>{link.count}</small></At>)}
 
-    <At at="A4:I4" type="heading"><h2>Test your build</h2><More href="/sim/combat/">Open the simulator</More></At>
+    <At at="A5:I5" type="heading"><h2>Test your build</h2><More href="/sim/combat/">Open the simulator</More></At>
     <SheetTower side="player" from={0} /><SheetTower side="opponent" from={7} />
-    <At at="C5:G6" type="outcome" say={state.error || (sum ? `${sum.note} You see the fight in the middle, sorted by ${state.mode === 'oak' ? 'length' : 'HP lead'}.` : undefined)}><strong>{state.error ? 'No result' : sum?.headline ?? 'Fighting'}</strong><small>{state.error || sum?.note}</small></At>
-    <At at="C7:G11" type="chart">{result && <Life result={result} at={at} onAt={setAt} />}</At>
+    <At at="C6:G7" type="outcome" say={state.error || (sum ? `${sum.note} You see the fight in the middle, sorted by ${state.mode === 'oak' ? 'length' : 'HP lead'}.` : undefined)}><strong>{state.error ? 'No result' : sum?.headline ?? 'Fighting'}</strong><small>{state.error || sum?.note}</small></At>
+    <At at="C8:G12" type="chart">{result && <Life result={result} at={at} onAt={setAt} />}</At>
 
-    <At at="J4:R4" type="heading"><h2>Rarities by shop level</h2><More href="/stats/rolls/">Odds for one item</More></At>
-    <At at="J5:K5" type="head">Shop level</At>{shopOdds.map((_, n) => <At key={n} at={`${letter(n + 11)}5`} type="head">{n + 1}</At>)}
-    {homeOdds.map((row, k) => [<At key={k} at={`J${k + 6}:K${k + 6}`} type="label" rarity={row.rarity}>{row.name}</At>, ...shopOdds.map((_, n) => <At key={k + '-' + n} at={`${letter(n + 11)}${k + 6}`} type="number" rarity={row.rarity} bar={row.value(n)} first={!k && !n} say={row.say(n)}>{number(row.value(n) * 100)}%</At>)])}
+    <At at="K5:S5" type="heading"><h2>Rarities by shop level</h2><More href="/stats/rolls/">Odds for one item</More></At>
+    <At at="K6:L6" type="head">Shop level</At>{shopOdds.map((_, n) => <At key={n} at={`${letter(n + 12)}6`} type="head">{n + 1}</At>)}
+    {homeOdds.map((row, k) => [<At key={k} at={`K${k + 7}:L${k + 7}`} type="label" rarity={row.rarity}>{row.name}</At>, ...shopOdds.map((_, n) => <At key={k + '-' + n} at={`${letter(n + 12)}${k + 7}`} type="number" rarity={row.rarity} bar={row.value(n)} first={!k && !n} say={row.say(n)}>{number(row.value(n) * 100)}%</At>)])}
 
-    <At at="A12:I12" type="heading"><h2>Most damage per second</h2><Choice label="Star level" className="stars" value={star} options={starOptions} onChange={setStar} /><More href="/stats/items/">Compare items</More></At>
-    <At at="A13:C13" type="head">Item</At><At at="D13" type="head">Damage</At><At at="E13" type="head">Cooldown</At><At at="F13:I13" type="head">Damage / s</At>
+    <At at="A14:I14" type="heading"><h2>Most damage per second</h2><Choice label="Star level" className="stars" value={star} options={starOptions} onChange={setStar} /><More href="/stats/items/">Compare items</More></At>
+    <At at="A15:C15" type="head">Item</At><At at="D15" type="head">Damage</At><At at="E15" type="head">Cooldown</At><At at="F15:I15" type="head">Damage / s</At>
     {best.map((item, n) => {
-      const y = n + 14
+      const y = n + 16
       const { damage, cooldown } = item.star_stats[star]
       return [<At key={item.id} at={`A${y}:C${y}`} type="label" href={pathOf(item)} rarity={item.rarity}><img src={item.image} alt="" />{item.display_name}</At>,
         <At key={item.id + 'd'} at={`D${y}`} type="number" say={`Damage of ${item.display_name} at ${stars(star)}. Read from the game.`}>{number(damage!, 1)}</At>,
@@ -258,10 +282,10 @@ function Home() {
         <At key={item.id + 'r'} at={`F${y}:I${y}`} type="number" bar={rate(item, star)! / rate(best[0], star)!} say={`= D${y} / E${y} = ${number(damage!, 1)} / ${number(cooldown!, 2)} s. Without crits, multicast and effects.`}>{number(rate(item, star)!, 1)}</At>]
     })}
 
-    <At at="J12:R12" type="heading"><h2>Can you trust the simulator?</h2><More href="/stats/accuracy/">Every fight</More></At>
-    <At at="J13:R13" type="text">{checked ? <span>It picks the right winner in <b>{data.winners} of {data.total}</b> fights recorded in the game.</span> : `Checking recorded fight ${data.done + 1} of ${data.total}.`}</At>
-    {data.rows.map(({ id, result: check }, n) => <At key={id} at={`${letter(9 + n % 9)}${14 + Math.floor(n / 9)}`} type="fight" href="/sim/combat/" act={() => actions.load(id)} verdict={check?.verdict ?? 'none'} say={`Recorded fight ${id}. ${check ? verdictText[check.verdict] + '.' : 'Still running.'}`}>{id}</At>)}
-    {verdicts.map((verdict, n) => <At key={verdict} at={`${n % 2 ? 'O' : 'J'}${18 + (n >> 1)}:${n % 2 ? 'R' : 'N'}${18 + (n >> 1)}`} type="verdict" verdict={verdict} say={`= COUNTIF(J14:R17, "${verdictShort[verdict]}") = ${data.count(verdict)}`}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</At>)}
+    <At at="K14:S14" type="heading"><h2>Can you trust the simulator?</h2><More href="/stats/accuracy/">Every fight</More></At>
+    <At at="K15:S15" type="text">{checked ? <span>It picks the right winner in <b>{data.winners} of {data.total}</b> fights recorded in the game.</span> : `Checking recorded fight ${data.done + 1} of ${data.total}.`}</At>
+    {data.rows.map(({ id, result: check }, n) => <At key={id} at={`${letter(10 + n % 9)}${16 + Math.floor(n / 9)}`} type="fight" href="/sim/combat/" act={() => actions.load(id)} verdict={check?.verdict ?? 'none'} say={`Recorded fight ${id}. ${check ? verdictText[check.verdict] + '.' : 'Still running.'}`}>{id}</At>)}
+    {verdicts.map((verdict, n) => <At key={verdict} at={`${n % 2 ? 'P' : 'K'}${20 + (n >> 1)}:${n % 2 ? 'S' : 'O'}${20 + (n >> 1)}`} type="verdict" verdict={verdict} say={`= COUNTIF(K16:S19, "${verdictShort[verdict]}") = ${data.count(verdict)}`}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</At>)}
   </div>
 }
 const OddsLine = () => <p className="dim">Share of each rarity in percent, by shop level.</p>
@@ -384,16 +408,17 @@ function WikiHome() {
 const shownStats = statKeys.filter(key => key !== 'cost')
 const effectKeys = shownStats.filter(key => !['damage', 'cooldown'].includes(key))
 const effectsOf = (item: Item, star: number) => effectKeys.flatMap(key => { const value = item.star_stats[star][key]; return value ? [[key, value] as const] : [] })
+const Gold = ({ value }: { value: number }) => <span className="gold">{number(value, 1)}<img src="/sprites/ui/gold.webp" alt="gold" /></span>
 const statCol = (key: string, star: number, bar?: boolean): Col<Entry> => ({
-  key, head: upper(label(key)), type: 'main', low: key === 'cooldown', bar, value: entry => entry.item!.star_stats[star][key] || undefined,
-  cell: entry => { const value = entry.item!.star_stats[star][key]; return value ? number(value, 2) + unit(key) : '' }, fx: entry => `${upper(label(key))} of ${entry.name} at ${stars(star)}. Read from the game.`,
+  key, head: upper(label(key)), type: 'main', low: key === 'cooldown', bar, average: key === 'cost' ? ' gold' : unit(key), value: entry => entry.item!.star_stats[star][key] || undefined,
+  cell: entry => { const value = entry.item!.star_stats[star][key]; return value ? key === 'cost' ? <Gold value={value} /> : number(value, 2) + unit(key) : '' }, fx: entry => `${upper(label(key))} of ${entry.name} at ${stars(star)}. Read from the game.`,
 })
 /** `stat` is the one the reader filters by. It gets a column of its own. */
 const itemCols = (star: number, stat: string | null): Col<Entry>[] => [
   { key: 'name', head: 'Item', cell: entry => <Name entry={entry} /> },
   { key: 'rarity', head: 'Rarity', type: 'rarity', value: entry => -rarities.indexOf(entry.rarity!), cell: entry => entry.rarity },
   { key: 'pack', head: 'Pack', type: 'extra', cell: entry => <span className="tags">{entry.packs.map(pack => <Tag key={pack} pack={pack} />)}</span> },
-  { key: 'rate', head: 'Dmg / s', title: 'Damage per second', type: 'main', value: entry => rate(entry.item!, star), bar: true, cell: entry => { const value = rate(entry.item!, star); return value ? number(value, 1) : '' }, fx: entry => rateText(entry.item!, star) },
+  { key: 'rate', head: 'Dmg / s', title: 'Damage per second', type: 'main', average: '', value: entry => rate(entry.item!, star), bar: true, cell: entry => { const value = rate(entry.item!, star); return value ? number(value, 1) : '' }, fx: entry => rateText(entry.item!, star) },
   statCol('damage', star), statCol('cooldown', star), ...(stat && effectKeys.includes(stat) ? [statCol(stat, star, true)] : []),
   { key: 'effects', head: 'Effects', type: 'effects', cell: entry => <span className="effects">{effectsOf(entry.item!, star).map(([key, value]) => <span key={key} title={upper(label(key))}><Icon stat={key} />{number(value, 1) + unit(key)}</span>)}</span>,
     fx: entry => effectsOf(entry.item!, star).map(([key, value]) => `${upper(label(key))} ${number(value, 2)}${unit(key)}`).join(', ') || `${entry.name} has no effects at ${stars(star)}.` },
@@ -404,14 +429,25 @@ const packCols = (star: number) => itemCols(star, null).filter(col => col.key !=
 const plainCols = (kind: Kind): Col<Entry>[] => {
   const own = entries.filter(entry => entry.kind === kind)
   const facts = [...new Set(own.flatMap(entry => entry.facts.map(([name]) => name)))].filter(name => new Set(own.map(entry => entry.facts.find(([key]) => key === name)?.[1])).size > 1)
-  return [{ key: 'name', head: 'Name', cell: entry => <Name entry={entry} /> }, ...facts.map((name): Col<Entry> => ({ key: name, head: name, type: 'extra', cell: entry => entry.facts.find(([key]) => key === name)?.[1] ?? '' })), { key: 'text', head: 'What it does', type: 'wrap', cell: entry => entry.text }]
+  return [{ key: 'name', head: 'Name', cell: entry => <Name entry={entry} /> }, ...facts.map((name): Col<Entry> => name === 'Cost' ? { key: name, head: name, type: 'extra', average: ' gold', value: entry => entry.cost, cell: entry => entry.cost !== undefined && <Gold value={entry.cost} />, fx: entry => `Cost of ${entry.name}. Read from the game.` } : ({ key: name, head: name, type: 'extra', cell: entry => name === 'Packs' && entry.packs.length ? <span className="tags">{entry.packs.map(pack => <Tag key={pack} pack={pack} />)}</span> : entry.facts.find(([key]) => key === name)?.[1] ?? '' })), { key: 'text', head: 'What it does', type: 'wrap', cell: entry => entry.text }]
+}
+/** What a list can be grouped by: rarity, pack, tag and type for items, the facts that repeat for everything else. */
+function groupings(kind: Kind): Grouping<Entry>[] {
+  const own = entries.filter(entry => entry.kind === kind)
+  const keep = (name: string, order: string[], read: (entry: Entry) => string[], head: Grouping<Entry>['head'] = key => key): Grouping<Entry> => ({ name, order: [...order, 'None'], keys: entry => { const found = read(entry); return found.length ? found : ['None'] }, head })
+  const byPack = keep('Pack', packs.map(pack => pack.display_name), entry => entry.packs, key => key === 'None' ? key : <Tag pack={key} />)
+  if (kind === 'item') return [keep('Rarity', rarities, entry => entry.rarity ? [entry.rarity] : [], key => <span data-rarity={key} className="rare">{key}</span>), byPack, keep('Tag', tags, entry => entry.tags), keep('Type', ['Melee', 'Ranged'], entry => entry.item!.damage_type ? [entry.item!.damage_type] : [])]
+  const read = (entry: Entry, name: string) => entry.facts.flatMap(([key, value]) => key === name ? [value] : [])
+  const facts = [...new Set(own.flatMap(entry => entry.facts.map(([name]) => name)))].filter(name => !['Cost', 'Packs'].includes(name)).map(name => ({ name, order: [...new Set(own.flatMap(entry => read(entry, name)))] })).filter(({ order }) => order.length > 1 && order.length < own.length / 2)
+  return [...(own.some(entry => entry.packs.length) ? [byPack] : []), ...facts.map(({ name, order }) => keep(name, order, entry => read(entry, name)))]
 }
 const Index: Design['Index'] = ({ kind }) => {
   const { query, found, put, setText } = useWiki(kind)
   const { star, picker } = useStar()
   const cols = useMemo(() => kind === 'item' ? itemCols(star, query.stat) : plainCols(kind), [kind, star, query.stat])
-  return <><div className="toolbar"><h1>{kinds[kind]}</h1><Field value={query.text} onChange={setText} placeholder={`Filter ${kinds[kind].toLowerCase()}`} />{(kind === 'item' || kind === 'potion') && <Filters bare query={query} onChange={put} />}{kind === 'item' && picker}<small>{found.length} rows</small></div>
-    <div className={`index index-${kind}`}><Cells name={kinds[kind]} cols={cols} rows={found} id={entry => entry.id} rare={entry => entry.rarity} /></div>{!found.length && <p className="none">Nothing matches. Remove a filter or try a tag like Bow.</p>}</>
+  const ways = useMemo(() => groupings(kind), [kind])
+  return <><div className="toolbar"><h1>{kinds[kind]}</h1><Field value={query.text} onChange={setText} placeholder={`Filter ${kinds[kind].toLowerCase()}`} />{(kind === 'item' || kind === 'potion') && <Filters bare query={query} onChange={put} />}{ways.length > 0 && <Picker label="Group by" none="None" value={query.group} options={ways.map(({ name }) => ({ value: name, name }))} onChange={group => put({ ...query, group })} />}{kind === 'item' && picker}<small>{found.length} {found.length === 1 ? kindName[kind].toLowerCase() : kinds[kind].toLowerCase()}</small></div>
+    <div className={`index index-${kind}`}><Cells name={kinds[kind]} cols={cols} rows={found} id={entry => entry.id} rare={entry => entry.rarity} group={ways.find(({ name }) => name === query.group)} /></div>{!found.length && <p className="none">Nothing matches. Remove a filter or try a tag like Bow.</p>}</>
 }
 
 /** One row per stat, one column per star level, and the place among all items that have the stat. */

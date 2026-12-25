@@ -120,7 +120,7 @@ export function Filters({ query, onChange, bare }: { query: Query; onChange: (qu
   const active = query.rarity || query.pack || query.tag || query.stat || query.type
   const itemsOnly = query.kind === 'item' || query.kind === null
   return <div className="filters">
-    <Picker label="Rarity" none="Any" value={query.rarity} options={rarityOptions} onChange={rarity => put({ rarity })} />
+    {itemsOnly && <Picker label="Rarity" none="Any" value={query.rarity} options={rarityOptions} onChange={rarity => put({ rarity })} />}
     <Picker label="Pack" none="Any" value={query.pack} options={packOptions} onChange={pack => put({ pack })} />
     {itemsOnly && <><Picker label="Tag" none="Any" value={query.tag} options={tagOptions} onChange={tag => put({ tag })} />
       <Picker label="Stat" none="Any" value={query.stat} options={statOptions} onChange={stat => put({ stat })} />
