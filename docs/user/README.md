@@ -1,18 +1,21 @@
 # Explore Oakhall
 
-Oakhall works like a spreadsheet. Point at a number or select its cell to see in
+Oakhall works like a spreadsheet, and one cell is always selected. Point at a number or select its cell to see in
 the formula bar where it comes from. The arrow keys move between cells. Click a
 column head to sort, and use the tabs at the bottom to change pages.
 
 The menu has three sections. Click a name to open the start page of the section.
-Hover over it or use the arrow next to it to see all pages. Press `/` to jump to
-the search field of a page.
+Hover over it or use the arrow next to it to see all pages. Press `Ctrl+K` (`Cmd+K` on a
+Mac) to search every wiki entry, page and recorded fight. `/` does the same, but
+jumps to the filter on pages that have one.
 
 ## Combat simulator
 
 The start page under **Simulator** opens your last build, empty towers, the Oak or
 a recorded fight. Under **Combat** you build two towers, or fight the Oak to measure damage. Every click on Fight
-simulates 40 fights with new seeds.
+simulates 40 fights with new seeds and shows the one in the middle, sorted by HP
+lead. Against the Oak, it is sorted by length. In a duel, the
+line below the result says how many of the 40 you win.
 
 - **Result** shows who wins and which item did the work. **Change items** opens the
   item list. A click on a slot opens it too, and a new fight brings the result back.
@@ -28,8 +31,7 @@ the build but do not change the fight. Shop, Chest and Present are planned.
 
 ## Wiki
 
-The start page searches items, potions, perks, encounters, slots, effects, packs,
-chests and presents at once and lists encounters by day. Each kind has its own
+The start page lists all kinds of entries, the items of each pack and encounters by day. Each kind has its own
 index with filters. Filter items by a stat to get a sortable column for it. An item page compares all star levels, shows where the item comes from
 and links to items that work with it.
 

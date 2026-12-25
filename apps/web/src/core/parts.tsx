@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { ArrowLeftRight, ArrowRight, Check, Link2, Search, Trash2, X } from 'lucide-react'
-import { batch as runBatch, type Batch, type Side } from '@oakhall/simulator'
+import { useEffect,useMemo,useState,useSyncExternalStore,type ReactNode } from 'react'
+import { ArrowLeftRight,ArrowRight,Check,Link2,Search,Trash2,X } from 'lucide-react'
+import { batch as runBatch,type Batch,type Side } from '@oakhall/simulator'
 import {
-  ability, chance, compare, emptyQuery, entries, fights, find, isLoot, items, kindName, kinds, kindPath, label, mentions, named, number, packs, pathOf, perks, pool, rarities, related, rollChance, search, seenChance, siblings, stars, version,
-  shopOdds, shopRarities, shopSize, slots, statIcon, statKeys, statsOf, tags, unit, upper, type Entry, type Item, type Kind, type Query, type Verdict
+ability,chance,compare,emptyQuery,entries,fights,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,perks,pool,rarities,related,rollChance,search,seenChance,siblings,stars,version,
+shopOdds,shopRarities,shopSize,slots,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query,type Verdict
 } from './data'
-import { actions, keyOf, meetDays, recorded, rival, runs, shareLink, sideName, slotName, summary, useCombat, type Result, type Spot, type Tower } from './combat'
+import { actions,keyOf,meetDays,recorded,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
 import { Scroll } from './scroll'
-import { Choice, Picker, Slider, Stepper } from './ui'
+import { Choice,Face,Picker,Slider,Stepper } from './ui'
 
 export const Pips = ({ star }: { star: number }) => <span className="pips" aria-label={stars(star)}>{[1, 2, 3].map(n => <i key={n} data-on={n <= star || undefined} />)}</span>
 export const starOptions = [0, 1, 2, 3].map(value => ({ value, name: <>{value}<i className="star" /></>, title: stars(value) }))
@@ -110,8 +110,8 @@ export function Inspector() {
   </section>
 }
 
-const rarityOptions = rarities.map(value => ({ value, name: value }))
-const packOptions = packs.map(pack => ({ value: pack.display_name, name: pack.display_name, image: pack.image, note: `${pack.items.length} items` }))
+const rarityOptions = rarities.map(value => ({ value, name: value, rarity: value }))
+const packOptions = packs.map(pack => ({ value: pack.display_name, name: pack.display_name, pack: pack.display_name, note: `${pack.items.length} items` }))
 const tagOptions = tags.map(value => ({ value, name: value, note: `${items.filter(entry => entry.tags.includes(value)).length} items` }))
 const statOptions = statKeys.filter(key => key !== 'cost').map(value => ({ value, name: upper(label(value)), image: statIcon(value) }))
 const typeOptions = ['Melee', 'Ranged'].map(value => ({ value, name: value }))
@@ -205,7 +205,7 @@ export function Ending({ result }: { result: Result }) {
         <tr><th>Length</th><td>{number(batch.seconds.mean, 1)} s</td>{real && <td>{real.duration_sec ? number(real.duration_sec, 1) + ' s' : 'Unknown'}</td>}</tr></>}
   </tbody></table>
 }
-export const Notes = () => <small className="notes">Averages come from {runs} simulated fights, damage per item from one of them. In the simulator, perks only affect healing and shield crits. Encounters are saved with your build but have no effect.</small>
+export const Notes = () => <small className="notes">You see one simulated fight, the one in the middle of {runs}. Averages come from all of them. In the simulator, perks only affect healing and shield crits. Encounters are saved with your build but have no effect.</small>
 
 /* Wiki */
 const kept = new Map<Kind | null, Query>()
@@ -218,17 +218,11 @@ export function useWiki(kind: Kind | null) {
 }
 /** The way back from an entry: wiki, then its kind. */
 export const Crumbs = ({ entry }: { entry: Entry }) => <nav className="crumbs" aria-label="Breadcrumb"><a href="/wiki/">Wiki</a><a href={kindPath(entry.kind)}>{kinds[entry.kind]}</a></nav>
-/** Every match in the whole wiki, grouped by kind. `counts` also covers groups cut to `limit`. */
-export function useEverything(limit = 6) {
-  const wiki = useWiki(null)
-  const groups = (Object.keys(kinds) as Kind[]).map(kind => { const all = wiki.found.filter(entry => entry.kind === kind); return { kind, name: kinds[kind], path: kindPath(kind), count: all.length, list: all.slice(0, limit) } }).filter(group => group.count)
-  return { ...wiki, groups, active: !!wiki.query.text.trim() }
-}
 /** Encounters by the day they first appear. Day 0 stands for the ones after the first death. */
 export const encounterDays = [...new Set(entries.filter(entry => entry.kind === 'encounter').map(entry => entry.day ?? 0))].sort((a, b) => (a || 99) - (b || 99))
 /** Ability texts per star level, without levels that repeat the one before. */
 export const abilities = (entry: Item) => [0, 1, 2, 3].flatMap(star => entry.abilities[star] && entry.abilities[star] !== entry.abilities[star - 1] ? [{ star, text: entry.abilities[star]! }] : [])
-export const Links = ({ list }: { list: Entry[] }) => <ul className="links">{list.map(entry => <li key={entry.id}><a href={pathOf(entry)} data-rarity={entry.rarity}>{entry.image && <img src={entry.image} alt="" loading="lazy" />}<span>{entry.name}</span></a></li>)}</ul>
+export const Links = ({ list }: { list: Entry[] }) => <ul className="links">{list.map(entry => <li key={entry.id}><a href={pathOf(entry)} data-rarity={entry.rarity}><Face entry={entry} /><span>{entry.name}</span></a></li>)}</ul>
 export function Connections({ entry }: { entry: Entry }) {
   const members = entry.links.map(id => find(id)).filter(found => !!found)
   const near = related(entry)
@@ -302,7 +296,6 @@ export const fightCards = fights.map(({ id, fixture }) => {
   const left = winner === 'opponent' ? opponent : player
   return { id, winner, seconds, hp: [player.start_hp, opponent.start_hp] as const, end: [player.end_hp, opponent.end_hp] as const, player: team('player'), opponent: team('opponent'), margin: left.end_hp / left.start_hp }
 })
-export type FightCard = typeof fightCards[number]
 /** Ways to start a fight. Each one prepares the towers, then the link opens the simulator. */
 export const starts = [
   { id: 'keep', name: 'Continue your build', text: 'Both towers are still as you left them.', act: () => {} },
@@ -327,7 +320,7 @@ export const findings = (() => {
 /** Method and limits of the site, for the about page. */
 export const about = [
   { title: 'Where the data comes from', text: `Items, sprites, shop odds and recorded fights come from oakentower-rs, for game version ${version}. The simulator is the combat code of the same project, compiled for the browser.` },
-  { title: 'How a fight is simulated', text: `Every click on Fight runs ${runs} fights with new seeds. Win counts and HP are averages over all of them. Damage per item and the HP chart come from one of these fights.` },
+  { title: 'How a fight is simulated', text: `Every click on Fight runs ${runs} fights with new seeds. The page shows the one with the median HP lead: its winner, its HP chart and its damage per item. Win counts and averages cover all of them.` },
   { title: 'How we check it', text: `We replay ${fights.length} fights that were recorded in the game and compare the HP at the end. The accuracy page shows every one of them, including those the simulator gets wrong.` },
   { title: 'What the simulator leaves out', text: 'Perks only affect healing and shield crits. Encounters are saved with a build but do not change the fight. How fast Shards grow is missing from our data.' },
   { title: 'What we estimate', text: `Rarity chances per shop level come from the game. The chance of one item assumes ${shopSize} items per shop, every pack in play and equal odds within a rarity.` },
@@ -341,7 +334,7 @@ export const soon = {
   present: { name: 'Present', path: '/sim/present/', text: 'Unwrap the presents of Nicholas and find out which color suits your build.', points: ['All eight presents with their real pools', 'Gold cost against expected value', 'Only the rewards your build can use'], image: '/sprites/presents/red_present.webp' },
 } as const
 export type SoonId = keyof typeof soon
-const verdictShort: Record<Verdict, string> = { exact: 'exact', inside: 'within the simulated range', outside: 'outside the simulated range', winner: 'wrong winner' }
+export const verdictShort: Record<Verdict, string> = { exact: 'exact', inside: 'within the simulated range', outside: 'outside the simulated range', winner: 'wrong winner' }
 export const Verdicts = ({ data }: { data: Accuracy }) => <ul className="verdicts">{(['exact', 'inside', 'outside', 'winner'] as const).map(verdict => <li key={verdict} data-verdict={verdict}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</li>)}</ul>
 /** The towers as plain pictures, for previews. */
 export function MiniTower({ side }: { side: Side }) {

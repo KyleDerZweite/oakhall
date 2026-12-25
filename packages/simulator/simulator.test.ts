@@ -27,6 +27,14 @@ test('a batch reproduces the CLI averages for fight 03', () => {
   assert.equal(batch.playerWinRate, 1)
 })
 
+test('sample n of a batch is the fight with seed start + n', () => {
+  const json = JSON.stringify(fixture('03'))
+  JSON.parse(simulator.batch(json, 7, 5, [])).samples.forEach(([player, opponent]: number[], n: number) => {
+    const last = JSON.parse(simulator.trace(json, 7 + n, [])).vitals.at(-1)[1]
+    assert.deepEqual([last[0], last[2]].map(value => Math.max(0, value)), [player, opponent].map(value => Math.max(0, value)))
+  })
+})
+
 test('unknown quirks are rejected', () => {
   assert.ok(JSON.parse(quirks()).length)
   assert.throws(() => simulator.trace(JSON.stringify(fixture('03')), 0, ['nope']), /unknown quirk/)

@@ -2,7 +2,7 @@ import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import { emptyQuery, entries, find, item, pool, revision, rollChance, search, seenChance, shopOdds } from './data'
+import { emptyQuery, entries, find, item, packs, pool, revision, rollChance, search, seenChance, shopOdds } from './data'
 
 test('every wiki page has its own ID and links to pages that exist', () => {
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length)
@@ -30,4 +30,9 @@ test('search puts name matches first and applies filters', () => {
   assert.equal(search({ ...emptyQuery, pack: 'Storm' }).length, 9)
   const fast = search({ ...emptyQuery, stat: 'damage', sort: 'cooldown' })
   assert.ok(fast[0].item!.star_stats[0].cooldown! <= fast[5].item!.star_stats[0].cooldown!)
+})
+
+test('every pack of an item or potion has a wiki page', () => {
+  const names = new Set(packs.map(pack => pack.display_name))
+  for (const entry of entries) for (const pack of entry.packs) assert.ok(names.has(pack), `${entry.id}: ${pack}`)
 })

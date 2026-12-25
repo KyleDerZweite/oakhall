@@ -1,5 +1,5 @@
-import catalog from '@oakhall/data'
-import type { Batch,Side } from '@oakhall/simulator'
+import catalog from '@oakhall/data';
+import type { Batch,Side } from '@oakhall/simulator';
 
 export type Stats = Record<string, number | undefined>
 export type Item = {
@@ -19,6 +19,9 @@ export const sourceUrl = 'https://github.com/KyleDerZweite/oakentower-rs/tree/' 
 export const items = catalog.items as unknown as Item[]
 // Shards give an amount the catalog does not know. Their text has a placeholder for it.
 for (const { abilities } of items) for (const star in abilities) abilities[star] = abilities[star]?.replace('+{stat} ', '')
+// Items and potions call the Frost pack Frosty. The site uses the name of the pack itself.
+const packNames: Record<string, string> = { Frosty: 'Frost' }
+for (const entry of [...items, ...catalog.potions]) entry.packs = entry.packs.map(pack => packNames[pack] ?? pack)
 export const fights = catalog.fights as unknown as Fight[]
 export const packs = catalog.packs as { id: string; display_name: string; image: string | null; items: string[] }[]
 export const perks = catalog.perks

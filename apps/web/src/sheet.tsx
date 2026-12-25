@@ -2,19 +2,20 @@ import '@fontsource/jersey-15/400.css'
 import '@fontsource/carlito/400.css'
 import '@fontsource/carlito/700.css'
 import './sheet.css'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowRight, Pause, Play } from 'lucide-react'
-import { sideName, type Result } from './core/combat'
-import { ability, chance, entries, fights, find, holders, items, kinds, label, number, packs, pathOf, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, stars, statIcon, statKeys, unit, upper, verdictText, version, type Entry, type Item, type Kind } from './core/data'
+import { useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode } from 'react'
+import { ArrowRight,Pause,Play } from 'lucide-react'
+import { actions,sideName,team,type Result } from './core/combat'
+import { ability,chance,entries,fights,find,holders,items,kinds,label,number,packs,pathOf,rarities,rollChance,seenChance,shopOdds,shopRarities,shopSize,sourceUrl,stars,statIcon,statKeys,unit,upper,verdictText,version,type Entry,type Item,type Kind } from './core/data'
 import type { Design } from './core/design'
 import {
-  abilities, about, AddButton, Connections, Crumbs, encounterDays, Ending, Field, Filters, FightLink, fightCards, findings, Inspector, ItemPicker, Journey, LevelPicker, lootRows, MiniTower, ModeSwitch, Notes, OddsNote, Palette, RunButton,
-  ShopSlider, SlotButton, soon, StartLink, starts, starOptions, Tools, TowerStats, useAccuracy, useFirstRun, useOdds, useResult, useRewards, useStar, useWiki, Verdicts, vitals, waitText, type Accuracy as Checked, type LootRow, type Row,
+abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,FightLink,fightCards,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Notes,OddsNote,Palette,RunButton,
+ShopSlider,SlotButton,soon,StartLink,starts,starOptions,Tools,TowerStats,useAccuracy,useFirstRun,useOdds,useResult,useRewards,useStar,useWiki,verdictShort,Verdicts,vitals,waitText,type Accuracy as Checked,type LootRow,type Row,
 } from './core/parts'
-import { Choice, Finder } from './core/ui'
-import { Everything, Team } from './core/blocks'
+import { Choice,Face,Tag } from './core/ui'
+import { Team } from './core/blocks'
+import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
-import { section, sections } from './core/site'
+import { section,sections } from './core/site'
 
 /* Every number on the site can explain itself: `fx` marks it, the formula bar in the frame shows the text. */
 const fx = (ref: string, text: string) => ({ 'data-ref': ref, 'data-fx': text })
@@ -50,6 +51,7 @@ function Cells<T>({ name, cols, rows, id, mark, first = null, rare }: { name: st
 
 /** Moves between cells with the arrow keys, like any spreadsheet. */
 function walk(event: React.KeyboardEvent) {
+  if ((event.target as HTMLElement).dataset.at) return jump(event)
   const cell = event.target as HTMLTableCellElement
   if (cell.tagName !== 'TD') return
   const [x, y] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key] ?? [0, 0]
@@ -63,21 +65,49 @@ function walk(event: React.KeyboardEvent) {
   next?.focus()
 }
 
+/** True once the page has scrolled past the first line of the header. */
+function useScrolled() {
+  const [on, set] = useState(false)
+  useEffect(() => {
+    const read = () => set(scrollY > 48)
+    addEventListener('scroll', read, { passive: true })
+    return () => removeEventListener('scroll', read)
+  }, [])
+  return on
+}
+const cellOf = (target: EventTarget) => (target as Element).closest<HTMLElement>('[data-fx]')
 const Frame: Design['Frame'] = ({ page, path, children }) => {
-  const [held, hold] = useState<{ ref: string; text: string } | null>(null)
-  const [over, point] = useState<{ ref: string; text: string } | null>(null)
-  useEffect(() => { hold(null); point(null) }, [path])
-  const read = (target: EventTarget) => { const cell = (target as Element).closest<HTMLElement>('[data-fx]'); return cell && { ref: cell.dataset.ref!, text: cell.dataset.fx! } }
-  const now = over ?? held
+  const main = useRef<HTMLElement>(null)
+  const [held, hold] = useState<HTMLElement | null>(null)
+  const [over, point] = useState<HTMLElement | null>(null)
+  const [, renew] = useState(0)
+  const scrolled = useScrolled()
+  // Like in a spreadsheet, one cell is always selected. It is the first number until the reader picks another one.
+  useLayoutEffect(() => {
+    const box = main.current!
+    let frame = 0
+    const look = () => {
+      frame = 0
+      const still = (cell: HTMLElement | null) => cell?.isConnected && cell.dataset.fx ? cell : null
+      hold(cell => still(cell) ?? [...box.querySelectorAll<HTMLElement>('[data-fx]:not(th)')].find(each => each.offsetWidth) ?? null)
+      point(still)
+      renew(n => n + 1)
+    }
+    const watch = new MutationObserver(() => { frame ||= requestAnimationFrame(look) })
+    watch.observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-fx', 'data-ref'] })
+    look()
+    return () => { cancelAnimationFrame(frame); watch.disconnect() }
+  }, [])
+  useLayoutEffect(() => { held?.setAttribute('data-active', ''); return () => held?.removeAttribute('data-active') }, [held])
+  const now = (over ?? held)?.dataset
   const group = page === 'home' ? null : section(page === 'about' ? 'stats' : page)
   const tabs = group ? [{ name: 'Overview', path: group.path }, ...group.links] : [{ name: 'Home', path: '/' }, ...sections]
-  const ownSearch = page === 'wiki' && path.split('/').length < 5
   return <>
-    <header className="ribbon"><a className="logo" href="/"><img src="/logo.webp" alt="" />Oakhall</a><Menu page={page} path={path} />{!ownSearch && page !== 'home' && <Finder placeholder="Find an item, perk or encounter" />}</header>
-    <div className="formula" aria-live="polite"><b>{now?.ref ?? 'A1'}</b><i aria-hidden>fx</i><span>{now?.text ?? 'Select a number to see where it comes from.'}</span></div>
-    <main onPointerOver={event => event.pointerType === 'mouse' && point(read(event.target))} onPointerLeave={() => point(null)} onFocus={event => hold(read(event.target))}
-      onClick={event => { const cell = read(event.target); if (cell) { hold(cell); const td = (event.target as Element).closest<HTMLElement>('td[data-fx]'); if (!(event.target as Element).closest('a,button')) td?.focus() } }} onKeyDown={walk}>{children}</main>
-    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}{'soon' in tab && tab.soon && <small>soon</small>}</a>)}</div><span>Game {version}</span></nav>
+    <div className="top" data-small={scrolled || undefined} data-bare={!now || undefined}><header className="ribbon"><a className="logo" href="/"><img src="/logo.webp" alt="" /><span>Oakhall</span></a><Menu page={page} path={path} />
+      {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}{page !== 'home' && <SearchButton />}</header></div>
+    <main ref={main} onPointerOver={event => event.pointerType === 'mouse' && point(cellOf(event.target))} onPointerLeave={() => point(null)} onFocus={event => { const cell = cellOf(event.target); if (cell) { hold(cell); point(null) } }}
+      onClick={event => { const cell = cellOf(event.target); if (cell) { hold(cell); if (!(event.target as Element).closest('a,button') && cell.tabIndex < 0) cell.focus({ preventScroll: true }) } }} onKeyDown={walk}>{children}</main>
+    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}{'soon' in tab && tab.soon && <small>soon</small>}</a>)}</div><a href="/about/#credits">Game {version}, © Bocary</a></nav>
   </>
 }
 
@@ -86,7 +116,7 @@ const rate = (item: Item, star: number) => { const { damage, cooldown } = item.s
 const rateText = (item: Item, star: number) => { const { damage, cooldown } = item.star_stats[star]; return `= damage / cooldown = ${number(damage!, 1)} / ${number(cooldown!, 2)} s. Without crits, multicast and effects.` }
 const Stars = ({ star }: { star: number }) => <img className="badge" src={`/sprites/ui/star_tier_${star}.webp`} alt={stars(star)} />
 const Icon = ({ stat, type }: { stat: string; type?: string }) => <img src={statIcon(stat, type)} alt="" />
-const Name = ({ entry }: { entry: Entry }) => <a className="name" href={pathOf(entry)}>{entry.image && <img src={entry.image} alt="" loading="lazy" />}<span>{entry.name}</span></a>
+const Name = ({ entry }: { entry: Entry }) => <a className="name" href={pathOf(entry)}>{entry.kind === 'pack' ? <Tag pack={entry.name} /> : <><Face entry={entry} /><span>{entry.name}</span></>}</a>
 
 /* Charts. All of them are plain bars or lines on a zero line. */
 type Bar = { id: string; name: string; image?: string; href?: string; value: number; text: string; fx: string }
@@ -108,13 +138,6 @@ const ShopBars = ({ level, onPick }: { level?: number; onPick?: (level: number) 
   {shopOdds.map((odds, n) => <button type="button" key={n} disabled={!onPick} aria-pressed={onPick ? level === n + 1 : undefined} onClick={() => onPick?.(n + 1)}><small>Level {n + 1}</small><span>{odds.map((value, k) => value > 0 &&
     <i key={k} data-rarity={shopRarities[k]} style={{ flexGrow: value }} {...fx(`Shop!${letter(k + 1)}${n + 1}`, `${value}% of the items in a level ${n + 1} shop are ${shopRarities[k]}. Read from the game.`)}>{value >= 5 ? value : ''}</i>)}</span></button>)}</div>
 
-/** The HP lead at the end of every simulated fight, best run first. The zero line moves to where the data needs it. */
-function Runs({ result }: { result: Result }) {
-  const list = result.batch.samples.map(([player, rival]) => Math.max(0, player) - Math.max(0, rival)).sort((a, b) => b - a)
-  const [up, down] = [Math.max(0, list[0]), Math.max(0, -list[list.length - 1])]
-  const all = up + down || 1
-  return <div className="runs" style={{ '--zero': down / all * 100 + '%' } as CSSProperties} role="img" aria-label="HP lead at the end of every simulated fight">{list.map((lead, n) => <span key={n} data-side={lead > 0 ? 'player' : lead < 0 ? 'opponent' : undefined} {...fx(`Runs!A${n + 1}`, `= your HP - rival HP = ${signed(lead)} at the end of this simulated fight.`)}><i style={{ height: Math.abs(lead) / all * 100 + '%' }} /></span>)}</div>
-}
 /** HP of both towers over one simulated fight. */
 function Life({ result, at, onAt }: { result: Result; at: number | null; onAt: (at: number | null) => void }) {
   const { peak, last, list } = vitals(result)
@@ -128,7 +151,6 @@ function Life({ result, at, onAt }: { result: Result; at: number | null; onAt: (
     {at !== null && <u style={{ left: at / last * 100 + '%' }} />}</div></div>
 }
 
-const Panel = ({ title, href, more, children, className = '', side }: { title: ReactNode; href?: string; more?: string; children: ReactNode; className?: string; side?: ReactNode }) => <section className={`panel ${className}`}><header><h2>{title}</h2>{side}{href && <a href={href}>{more} <ArrowRight /></a>}</header>{children}</section>
 const Head = ({ title, text, children }: { title: string; text?: ReactNode; children?: ReactNode }) => <header className="head"><div><h1>{title}</h1>{text && <p>{text}</p>}</div>{children}</header>
 
 /** One square for every recorded fight, colored by how well the simulator does. */
@@ -136,21 +158,111 @@ const Squares = ({ data }: { data: Checked }) => <div className="squares">{data.
 
 /** Every kind of entry as a picture. */
 const KindLinks = () => <ul className="kind-links">{section('wiki').links.map(link => <li key={link.path}><a href={link.path}><img src={link.image} alt="" /><b>{link.name}</b><small>{link.count}</small></a></li>)}</ul>
+
+/* The home page is one sheet. Every block sits on cells, given as a range such as A2:B3. */
+const wide = 18
+const parse = (range: string) => {
+  const [from, to = from] = range.split(':').map(ref => [ref.charCodeAt(0) - 64, +ref.slice(1)])
+  return { x: from[0], y: from[1], w: to[0] - from[0] + 1, h: to[1] - from[1] + 1 }
+}
+type CellProps = { at: string; say?: string; href?: string; type?: string; rarity?: string; verdict?: string; bar?: number; first?: boolean; act?: () => void; children?: ReactNode }
+/** One block of the home sheet. `say` is what the formula bar shows for it. */
+function At({ at, say, href, type, rarity, verdict, bar, first, act, children }: CellProps) {
+  const { x, y, w, h } = parse(at)
+  const own = {
+    className: 'block', 'data-at': at, 'data-type': type, 'data-rarity': rarity, 'data-verdict': verdict, 'data-bar': bar === undefined ? undefined : true, ...(say ? fx('Home!' + at.split(':')[0], say) : {}),
+    style: { gridArea: `${y + 1}/${x + 1}/span ${h}/span ${w}`, '--w': w, ...(bar === undefined ? {} : share(bar)) } as CSSProperties,
+  }
+  return href ? <a href={href} onClick={act} {...own}>{children}</a> : <div tabIndex={say ? first ? 0 : -1 : undefined} {...own}>{children}</div>
+}
+/** Arrow keys on the home sheet. Skips empty cells. */
+function jump(event: React.KeyboardEvent) {
+  const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key] ?? [0, 0]
+  if (!dx && !dy) return
+  event.preventDefault()
+  const own = event.target as HTMLElement
+  const from = parse(own.dataset.at!)
+  const blocks = [...own.parentElement!.querySelectorAll<HTMLElement>('.block:is([data-fx],a)')].map(cell => ({ cell, ...parse(cell.dataset.at!) }))
+  let [x, y] = [dx > 0 ? from.x + from.w - 1 : from.x, dy > 0 ? from.y + from.h - 1 : from.y]
+  while (x > 0 && y > 0 && x <= wide && y < 100) {
+    x += dx; y += dy
+    const next = blocks.find(block => block.cell !== own && x >= block.x && x < block.x + block.w && y >= block.y && y < block.y + block.h)
+    if (next) return next.cell.focus()
+  }
+}
+const used = 20
+/** As many rows as fit on the screen, so the sheet ends at the tabs. */
+function useRows() {
+  const count = () => Math.max(used, Math.floor((innerHeight - 152) / 42))
+  const [rows, set] = useState(count)
+  useEffect(() => {
+    const read = () => set(count())
+    addEventListener('resize', read)
+    return () => removeEventListener('resize', read)
+  }, [])
+  return rows
+}
+/** A tower on the sheet: its name, its HP and six slots. */
+function SheetTower({ side, from }: { side: 'player' | 'opponent'; from: number }) {
+  const { state, result } = useResult()
+  const name = sideName(side, state.mode)
+  const hp = state[side].hp
+  const members = team(state).filter(each => each.side === side)
+  return <><At at={`${letter(from)}5:${letter(from + 1)}5`} type={side} say={side === 'opponent' && state.mode === 'oak' ? 'The Oak never falls.' : `${name} starts with ${number(hp)} HP.`}><img src="/sprites/ui/health.webp" alt="HP" />{side === 'opponent' && state.mode === 'oak' ? 'Never falls' : number(hp)}</At>
+    {[0, 1, 2, 3, 4, 5].map(slot => {
+      const own = members.find(each => each.slot === slot)
+      const [x, y] = [letter(from + slot % 2), 6 + (slot >> 1) * 2]
+      const damage = own && result?.trace.damage[side].find(each => each.id === own.id)?.total
+      return <At key={slot} at={`${x}${y}:${x}${y + 1}`} type="slot" href={own && pathOf(own.item)} say={own ? `${own.item.display_name} at ${stars(own.star)}.${damage === undefined ? '' : ` ${number(damage)} damage in this simulated fight.`}` : `Slot ${slot + 1} of ${name.toLowerCase()} is empty.`}>{own && <><img src={own.item.image} alt={own.item.display_name} /><Stars star={own.star} /></>}</At>
+    })}</>
+}
+const homeOdds = [
+  ...shopRarities.map((rarity, k) => ({ name: rarity, rarity, value: (n: number) => shopOdds[n][k] / 100, say: (n: number) => `${shopOdds[n][k]}% of the items in a level ${n + 1} shop are ${rarity}. Read from the game.` })),
+  { name: 'Epic or better', rarity: undefined, value: (n: number) => (shopOdds[n][2] + shopOdds[n][3]) / 100, say: (n: number) => `= ${letter(n + 11)}8 + ${letter(n + 11)}9 = ${shopOdds[n][2]}% + ${shopOdds[n][3]}%` },
+  { name: 'See a Legendary', rarity: undefined, value: (n: number) => seenChance(shopOdds[n][3] / 100, 1), say: (n: number) => `= 1 - (1 - ${letter(n + 11)}9) ^ ${shopSize} = ${chance(seenChance(shopOdds[n][3] / 100, 1))}. Estimated chance for at least one Legendary in a shop with ${shopSize} items.` },
+]
+const verdicts = ['exact', 'inside', 'outside', 'winner'] as const
 function Home() {
   const [star, setStar] = useState(0)
-  const { result, sum } = useResult()
+  const [at, setAt] = useState<number | null>(null)
+  const { state, result, sum } = useResult()
   const data = useAccuracy()
+  const rows = useRows()
   useFirstRun()
-  const best = useMemo(() => items.filter(item => rate(item, star)).sort((a, b) => rate(b, star)! - rate(a, star)!).slice(0, 8), [star])
-  return <><div className="lead"><h1>Look something up</h1><Finder placeholder="Item, perk, encounter, tag or effect" /><KindLinks /></div>
-    <div className="board">
-      <Panel className="wide" title="Test your build" href="/sim/combat/" more="Open the simulator"><div className="versus"><MiniTower side="player" />
-        <div><strong>{sum?.headline ?? 'Running 40 fights'}</strong>{result?.mode === 'duel' && <><Runs result={result} /><small>HP lead at the end of {result.batch.fights} simulated fights</small></>}</div><MiniTower side="opponent" /></div></Panel>
-      <Panel title="Rarities by shop level" href="/stats/rolls/" more="Odds for one item"><ShopBars /></Panel>
-      <Panel className="wide" title="Most damage per second" href="/stats/items/" more="Compare items" side={<Choice label="Star level" className="stars" value={star} options={starOptions} onChange={setStar} />}>
-        <Bars name="Items" list={best.map(item => ({ id: item.id, name: item.display_name, image: item.image, href: pathOf(item), value: rate(item, star)!, text: number(rate(item, star)!, 1), fx: rateText(item, star) }))} /></Panel>
-      <Panel title="Can you trust the simulator?" href="/stats/accuracy/" more="Every fight"><p>{data.done < data.total ? `Checking recorded fight ${data.done + 1} of ${data.total}.` : <>It picks the right winner in <b>{data.winners} of {data.total}</b> fights recorded in the game.</>}</p><Squares data={data} /><Verdicts data={data} /></Panel>
-    </div></>
+  const best = useMemo(() => items.filter(item => rate(item, star)).sort((a, b) => rate(b, star)! - rate(a, star)!).slice(0, 7), [star])
+  const checked = data.done >= data.total
+  return <div className="home" style={{ '--rows': rows } as CSSProperties}>
+    <i className="axis" />{Array.from({ length: wide }, (_, n) => <i key={n} className="axis" aria-hidden style={{ gridArea: `1/${n + 2}` }}>{letter(n)}</i>)}
+    {Array.from({ length: rows }, (_, n) => <i key={n} className="axis" aria-hidden style={{ gridArea: `${n + 2}/1` }}>{n + 1}</i>)}
+    {Array.from({ length: rows * wide }, (_, n) => <i key={n} className="empty" aria-hidden style={{ gridArea: `${Math.floor(n / wide) + 2}/${n % wide + 2}` }} />)}
+    <At at="A1:E1" type="heading"><h1>Look something up</h1></At><At at="F1:R1" type="search"><SearchButton>Item, perk, encounter, tag or effect</SearchButton></At>
+    {section('wiki').links.map((link, n) => <At key={link.path} at={`${letter(n * 2)}2:${letter(n * 2 + 1)}3`} type="kind" href={link.path} say={`= COUNT(${link.name}) = ${link.count}. ${link.text}.`}><img src={link.image} alt="" /><b>{link.name}</b><small>{link.count}</small></At>)}
+
+    <At at="A4:I4" type="heading"><h2>Test your build</h2><More href="/sim/combat/">Open the simulator</More></At>
+    <SheetTower side="player" from={0} /><SheetTower side="opponent" from={7} />
+    <At at="C5:G6" type="outcome" say={state.error || (sum ? `${sum.note} You see the fight in the middle, sorted by ${state.mode === 'oak' ? 'length' : 'HP lead'}.` : undefined)}><strong>{state.error ? 'No result' : sum?.headline ?? 'Fighting'}</strong><small>{state.error || sum?.note}</small></At>
+    <At at="C7:G11" type="chart">{result && <Life result={result} at={at} onAt={setAt} />}</At>
+
+    <At at="J4:R4" type="heading"><h2>Rarities by shop level</h2><More href="/stats/rolls/">Odds for one item</More></At>
+    <At at="J5:K5" type="head">Shop level</At>{shopOdds.map((_, n) => <At key={n} at={`${letter(n + 11)}5`} type="head">{n + 1}</At>)}
+    {homeOdds.map((row, k) => [<At key={k} at={`J${k + 6}:K${k + 6}`} type="label" rarity={row.rarity}>{row.name}</At>, ...shopOdds.map((_, n) => <At key={k + '-' + n} at={`${letter(n + 11)}${k + 6}`} type="number" rarity={row.rarity} bar={row.value(n)} first={!k && !n} say={row.say(n)}>{number(row.value(n) * 100)}%</At>)])}
+
+    <At at="A12:I12" type="heading"><h2>Most damage per second</h2><Choice label="Star level" className="stars" value={star} options={starOptions} onChange={setStar} /><More href="/stats/items/">Compare items</More></At>
+    <At at="A13:C13" type="head">Item</At><At at="D13" type="head">Damage</At><At at="E13" type="head">Cooldown</At><At at="F13:I13" type="head">Damage / s</At>
+    {best.map((item, n) => {
+      const y = n + 14
+      const { damage, cooldown } = item.star_stats[star]
+      return [<At key={item.id} at={`A${y}:C${y}`} type="label" href={pathOf(item)} rarity={item.rarity}><img src={item.image} alt="" />{item.display_name}</At>,
+        <At key={item.id + 'd'} at={`D${y}`} type="number" say={`Damage of ${item.display_name} at ${stars(star)}. Read from the game.`}>{number(damage!, 1)}</At>,
+        <At key={item.id + 'c'} at={`E${y}`} type="number" say={`Cooldown of ${item.display_name} at ${stars(star)}. Read from the game.`}>{number(cooldown!, 2)} s</At>,
+        <At key={item.id + 'r'} at={`F${y}:I${y}`} type="number" bar={rate(item, star)! / rate(best[0], star)!} say={`= D${y} / E${y} = ${number(damage!, 1)} / ${number(cooldown!, 2)} s. Without crits, multicast and effects.`}>{number(rate(item, star)!, 1)}</At>]
+    })}
+
+    <At at="J12:R12" type="heading"><h2>Can you trust the simulator?</h2><More href="/stats/accuracy/">Every fight</More></At>
+    <At at="J13:R13" type="text">{checked ? <span>It picks the right winner in <b>{data.winners} of {data.total}</b> fights recorded in the game.</span> : `Checking recorded fight ${data.done + 1} of ${data.total}.`}</At>
+    {data.rows.map(({ id, result: check }, n) => <At key={id} at={`${letter(9 + n % 9)}${14 + Math.floor(n / 9)}`} type="fight" href="/sim/combat/" act={() => actions.load(id)} verdict={check?.verdict ?? 'none'} say={`Recorded fight ${id}. ${check ? verdictText[check.verdict] + '.' : 'Still running.'}`}>{id}</At>)}
+    {verdicts.map((verdict, n) => <At key={verdict} at={`${n % 2 ? 'O' : 'J'}${18 + (n >> 1)}:${n % 2 ? 'R' : 'N'}${18 + (n >> 1)}`} type="verdict" verdict={verdict} say={`= COUNTIF(J14:R17, "${verdictShort[verdict]}") = ${data.count(verdict)}`}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</At>)}
+  </div>
 }
 const OddsLine = () => <p className="dim">Share of each rarity in percent, by shop level.</p>
 
@@ -215,7 +327,7 @@ function Tower({ side, result, at }: { side: 'player' | 'opponent'; result: Resu
   const hp = now ? Math.max(0, now[1][side === 'player' ? 0 : 2]) : oak ? full : state[side].hp
   const fired = (slot: number) => at !== null && !!result?.team.some(member => member.side === side && member.slot === slot && result.trace.events.some(event => event.kind === 'trigger' && event.source === member.id && event.tick <= at && event.tick > at - 9))
   return <section className="tower" data-side={side} aria-label={sideName(side, state.mode)}><h2>{sideName(side, state.mode)}</h2>
-    <div className="hp" style={share(now ? hp / full : 1)}><i /><span><img src="/sprites/ui/health.webp" alt="" />{oak ? 'Never falls' : number(hp)}</span></div>
+    <div className="hp" style={share(now ? hp / full : 1)} {...fx(`${side === 'player' ? 'You' : 'Rival'}!HP`, oak ? 'The Oak never falls.' : `${sideName(side, state.mode)} starts with ${number(state[side].hp)} HP.`)}><i /><span><img src="/sprites/ui/health.webp" alt="" />{oak ? 'Never falls' : number(hp)}</span></div>
     <div className="slots">{[0, 1, 2, 3, 4, 5].map(slot => <div key={slot} data-fired={fired(slot) || undefined}><SlotButton side={side} slot={slot} /></div>)}</div>
     {oak ? <p className="dim">Six Logs that never fall. The fight lasts until your tower does.</p> : <><TowerStats side={side} /><Journey side={side} /></>}</section>
 }
@@ -230,11 +342,10 @@ function Combat() {
   return <><div className="toolbar"><h1>Combat</h1><ModeSwitch /><Tools /></div>
     <div className="arena" onClick={event => (event.target as Element).closest('.slot') && show('build')}><Tower side="player" result={old ? null : result} at={at} />
       <div className="middle" data-old={old || undefined}><div className="outcome" aria-live="polite">{state.error ? <p role="alert">{state.error}</p> : <><strong>{sum?.headline ?? 'Running the first fight'}</strong>
-        <p>{!result || !sum ? '' : old ? 'Your towers changed since this fight. Fight again.' : result.mode === 'oak' ? `Simulated: you last ${number(sum.seconds, 1)} s at ${number(sum.dps)} damage per second. Average of ${result.batch.fights} fights.` : `${number(sum.seconds, 1)} s on average in ${result.batch.fights} simulated fights.`}</p></>}<Choice<View> label="View" className="views" value={view} onChange={show} options={[{ value: 'result', name: 'Result' }, { value: 'build', name: 'Change items' }]} /><RunButton /></div>
+        <p>{!result || !sum ? '' : old ? 'Your towers changed since this fight. Fight again.' : sum.note}</p></>}<Choice<View> label="View" className="views" value={view} onChange={show} options={[{ value: 'result', name: 'Result' }, { value: 'build', name: 'Change items' }]} /><RunButton /></div>
         {view === 'build' ? <div className="bench"><Inspector /><Palette /></div> : result && <div className="report">
-          {result.mode === 'duel' && <div className="plot"><h3>HP lead at the end of each simulated fight</h3><Runs result={result} /></div>}
-          <div className="loadouts"><Loadout result={result} side="player" />{result.mode === 'duel' && <Loadout result={result} side="opponent" />}</div>
-          <div className="plot"><h3>HP over one simulated fight<button type="button" className="quiet" onClick={toggle}>{playing ? <Pause /> : <Play />}{playing ? 'Stop' : 'Replay'}</button></h3><Life result={result} at={at} onAt={point} /></div></div>}</div>
+          <div className="plot"><h3>HP over one simulated fight<button type="button" className="quiet" onClick={toggle}>{playing ? <Pause /> : <Play />}{playing ? 'Stop' : 'Replay'}</button></h3><Life result={result} at={at} onAt={point} /></div>
+          <div className="loadouts"><Loadout result={result} side="player" />{result.mode === 'duel' && <Loadout result={result} side="opponent" />}</div></div>}</div>
       <Tower side="opponent" result={old ? null : result} at={at} /></div>
     {result && <div className="after" data-old={old || undefined}><section><h2 className="title">How it ended</h2><Ending result={result} /></section><section className="after-notes"><h2 className="title">What to keep in mind</h2><Notes /></section></div>}</>
 }
@@ -261,13 +372,13 @@ const Days = ({ now }: { now?: Entry }) => <Cells name="Days" rows={days} mark={
     ]} />
 const packRows = packs.map(pack => ({ ...pack, list: pack.items.flatMap(id => find(id) ?? []) }))
 function WikiHome() {
-  return <><Head title="Wiki" /><div className="lookup"><Everything><KindLinks /><div className="two">
+  return <><Head title="Wiki" /><KindLinks /><div className="two">
     <section><h2 className="title">Items by pack</h2><Cells name="Packs" rows={packRows} id={row => row.id} cols={[
-      { key: 'name', head: 'Pack', cell: row => <a className="name" href={`/wiki/pack/${row.id}/`}>{row.image && <img src={row.image} alt="" />}<span>{row.display_name}</span></a> },
+      { key: 'name', head: 'Pack', cell: row => <a className="name" href={`/wiki/pack/${row.id}/`}><Tag pack={row.display_name} /></a> },
       { key: 'count', head: 'Items', value: row => row.list.length, cell: row => row.list.length, fx: row => `${row.list.length} items belong to the ${row.display_name} pack.` },
       { key: 'list', head: 'What is in it', type: 'wrap', cell: row => <span className="icons">{row.list.slice(0, row.list.length > 10 ? 9 : 10).map(entry => <a key={entry.id} href={pathOf(entry)} title={entry.name} aria-label={entry.name}><img src={entry.image!} alt="" loading="lazy" /></a>)}{row.list.length > 10 && <a className="more" href={`/wiki/pack/${row.id}/`}>+{row.list.length - 9}</a>}</span> },
     ]} /></section>
-    <section><h2 className="title">Encounters by day</h2><Days /></section></div></Everything></div></>
+    <section><h2 className="title">Encounters by day</h2><Days /></section></div></>
 }
 
 const shownStats = statKeys.filter(key => key !== 'cost')
@@ -281,7 +392,7 @@ const statCol = (key: string, star: number, bar?: boolean): Col<Entry> => ({
 const itemCols = (star: number, stat: string | null): Col<Entry>[] => [
   { key: 'name', head: 'Item', cell: entry => <Name entry={entry} /> },
   { key: 'rarity', head: 'Rarity', type: 'rarity', value: entry => -rarities.indexOf(entry.rarity!), cell: entry => entry.rarity },
-  { key: 'pack', head: 'Pack', type: 'extra', cell: entry => entry.packs.join(', ') },
+  { key: 'pack', head: 'Pack', type: 'extra', cell: entry => <span className="tags">{entry.packs.map(pack => <Tag key={pack} pack={pack} />)}</span> },
   { key: 'rate', head: 'Dmg / s', title: 'Damage per second', type: 'main', value: entry => rate(entry.item!, star), bar: true, cell: entry => { const value = rate(entry.item!, star); return value ? number(value, 1) : '' }, fx: entry => rateText(entry.item!, star) },
   statCol('damage', star), statCol('cooldown', star), ...(stat && effectKeys.includes(stat) ? [statCol(stat, star, true)] : []),
   { key: 'effects', head: 'Effects', type: 'effects', cell: entry => <span className="effects">{effectsOf(entry.item!, star).map(([key, value]) => <span key={key} title={upper(label(key))}><Icon stat={key} />{number(value, 1) + unit(key)}</span>)}</span>,
@@ -331,9 +442,9 @@ const Record: Design['Record'] = ({ entry }) => {
   const texts = own ? abilities(own) : []
   const inside = useMemo(() => { const own = holders(entry); return lootRows().filter(row => own.includes(row.entry)) }, [entry])
   const sold = own && rollChance(own, 7) > 0
-  return <article className="record" data-kind={entry.kind} data-rarity={entry.rarity}><aside><Crumbs entry={entry} /><div className="portrait">{entry.image && <img src={entry.image} alt="" />}{own && <Stars star={star} />}</div>
+  return <article className="record" data-kind={entry.kind} data-rarity={entry.rarity}><aside><Crumbs entry={entry} /><div className="portrait">{entry.kind === 'pack' ? <Tag pack={entry.name} /> : entry.image && <img src={entry.image} alt="" />}{own && <Stars star={star} />}</div>
     <h1>{entry.name}</h1>{own ? <>{picker}<p>{ability(own, star) ?? entry.text}</p></> : <p>{entry.text}</p>}
-    <dl>{entry.facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>{own && <AddButton entry={own} />}</aside>
+    <dl>{entry.facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{name === 'Packs' && entry.packs.length ? <span className="tags">{entry.packs.map(pack => <a key={pack} href={pathOf({ id: packs.find(each => each.display_name === pack)!.id + '-pack' })}><Tag pack={pack} /></a>)}</span> : name === 'Rarity' ? <b className="rare">{value}</b> : value}</dd></div>)}</dl>{own && <AddButton entry={own} />}</aside>
     <div className="record-main">{own && texts.length > 1 && <section><h2 className="title">What it does</h2><Cells name="Ability" rows={texts} id={row => String(row.star)} mark={row => row === texts.findLast(each => each.star <= star)} cols={[{ key: 'star', head: 'From', type: 'day', cell: row => <Stars star={row.star} /> }, { key: 'text', head: 'Ability', type: 'wrap', cell: row => row.text }]} /></section>}
       {own && <section><h2 className="title">Star by star</h2><StarCells item={own} star={star} /></section>}
       {own && (sold ? <section><h2 className="title">Estimated chance to see it in one shop<a href={`/stats/rolls/?item=${entry.id}`}>Several shops <ArrowRight /></a></h2><LevelColumns item={own} /></section> : <section><h2 className="title">Where to get it</h2><p>Not part of the regular shop. Source on record: {label(own.availability)}.</p></section>)}
@@ -371,7 +482,7 @@ function Compare() {
   const list = items.filter(item => read(item) && (rarity === 'All' || item.rarity === rarity)).sort((a, b) => (key === 'cooldown' ? -1 : 1) * (read(b)! - read(a)!)).slice(0, 30)
   return <><Head title="Item comparison" text={`${key === 'cooldown' ? 'Fastest' : 'Highest'} ${list.length} by ${key === 'rate' ? 'damage per second' : label(key)}, at ${stars(star)}.`} />
     <div className="toolbar"><Choice label="Stat" className="stats" value={key} onChange={setKey} options={ranked.map(value => ({ value, title: value === 'rate' ? 'Damage per second' : upper(label(value)), name: <>{value !== 'rate' && <Icon stat={value} />}{value === 'rate' ? 'Dmg / s' : upper(label(value))}</> }))} /></div>
-    <div className="toolbar">{picker}<Choice label="Rarity" value={rarity} onChange={setRarity} options={['All', ...rarities.slice(0, 7)].map(value => ({ value, name: value }))} /></div>
+    <div className="toolbar">{picker}<Choice label="Rarity" value={rarity} onChange={setRarity} options={['All', ...rarities.slice(0, 7)].map(value => ({ value, name: <span data-rarity={value}>{value}</span>, title: value }))} /></div>
     {list.length ? <Bars name="Compare" list={list.map(item => ({ id: item.id, name: item.display_name, image: item.image, href: pathOf(item), value: read(item)!, text: number(read(item)!, 2) + unit(key), fx: key === 'rate' ? rateText(item, star) : `${upper(label(key))} of ${item.display_name} at ${stars(star)}. Read from the game.` }))} /> : <p className="none">No {rarity} item has this stat.</p>}</>
 }
 function Rewards() {
@@ -391,6 +502,7 @@ function Accuracy() {
       { key: 'verdict', head: 'Result', type: 'extra', cell: row => <span className="verdict" data-verdict={row.result?.verdict}><i />{row.result ? verdictText[row.result.verdict] : 'Running'}</span> },
     ]} /></>
 }
-const About = () => <><Head title="Method and limits" text="Where our numbers come from, and when you should doubt them." /><Cells name="Method" rows={about} id={row => row.title} cols={[{ key: 'title', head: 'Question', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Answer', type: 'wrap', cell: row => row.text }]} /></>
+const credits = <span id="credits">Data and simulator come from <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>, game version {version}. Catalog contributions are licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
+const About = () => <><Head title="Method and limits" text="Where our numbers come from, and when you should doubt them." /><Cells name="Method" rows={[...about, { title: 'Credits', text: credits }]} id={row => row.title} cols={[{ key: 'title', head: 'Question', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Answer', type: 'wrap', cell: row => row.text }]} /></>
 
 export const design: Design = { Frame, Home, SimHome, Combat, Soon, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, About }
