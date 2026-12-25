@@ -1,0 +1,10 @@
+---
+import Layout from '../../../Layout.astro'
+import { entries } from '../../../core/data'
+export const getStaticPaths = () => entries.map(entry => ({ params: { kind: entry.kind, ref: entry.ref }, props: { entry } }))
+const { entry } = Astro.props
+---
+<Layout title={entry.name} description={entry.text}>
+  <h1>{entry.name}</h1><p>{entry.text}</p>
+  <dl>{entry.facts.map(([name, value]) => <><dt>{name}</dt><dd>{value}</dd></>)}</dl>
+</Layout>

@@ -10,6 +10,8 @@
     "data": "bun packages/data/import.ts",
     "sim": "bun run --filter @oakhall/simulator build",
     "generate": "bun run data && bun run sim",
+    "dev": "bun run generate && bun run --filter @oakhall/web dev",
+    "build": "bun run generate && bun run --filter @oakhall/web build",
     "check": "bun run generate && bun run --filter @oakhall/web check",
     "test": "bun run generate && bun test"
   }

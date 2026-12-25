@@ -1,0 +1,6 @@
+---
+import Layout from '../../Layout.astro'
+import { section } from '../../core/site'
+const { name, text, links } = section('sim')
+---
+<Layout title={name} description={text}><h1>{name}</h1><p>{text}</p><ul>{links.map(link => <li><a href={link.path}>{link.name}</a> {link.text}</li>)}</ul></Layout>

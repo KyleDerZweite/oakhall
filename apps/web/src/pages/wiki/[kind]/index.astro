@@ -1,0 +1,7 @@
+---
+import Layout from '../../../Layout.astro'
+import { entries, kinds, pathOf, type Kind } from '../../../core/data'
+export const getStaticPaths = () => (Object.keys(kinds) as Kind[]).map(kind => ({ params: { kind } }))
+const kind = Astro.params.kind as Kind
+---
+<Layout title={kinds[kind]}><h1>{kinds[kind]}</h1><ul>{entries.filter(entry => entry.kind === kind).map(entry => <li><a href={pathOf(entry)}>{entry.name}</a></li>)}</ul></Layout>

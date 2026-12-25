@@ -2,12 +2,13 @@
 
 ## Using oakhall
 
-[Check the current website preview assets](user/README.md)
+[Browse the wiki](user/README.md)
 
 ## Working on oakhall
 
 - [Development and verification](operations/00_development.md)
 - [00 · Glossary](internals/00_glossary.md)
 - [01 · Architecture](internals/01_architecture.md)
+- [02 · Site design](internals/02_site_design.md)
 
 [Project overview](../README.md)

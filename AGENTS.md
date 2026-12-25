@@ -2,24 +2,22 @@
 
 Start with the [docs index](docs/README.md) and [development checks](docs/operations/00_development.md).
 
-Keep combat math in the simulator. Use reviewed data and assets only. Make controls keyboard accessible and label simulated results separately from observed values.
+Oakhall is a research project. Show how the simulator compares with recorded
+fights, including where it is wrong.
+
+Keep combat math in [oakentower-rs](https://github.com/KyleDerZweite/oakentower-rs). Use reviewed data and assets only. Make controls keyboard accessible and label simulated results separately from observed values.
+
+## Terminology
+
+- **You** are the agent reading this file.
+- **We**, **us** and **maintainers** mean Kyle and the people maintaining oakhall.
+- **User** means the person directing the agent. **Player** means someone playing Oaken Tower.
+- **Agent** means a coding agent working on this repository.
 
 ## Pull requests
 
-- Read [Contributing](CONTRIBUTING.md). Open PRs and post comments only
-  when authorized.
-- Check for an existing PR and inspect the diff against the target branch.
-  Default to a ready-for-review PR. Describe the problem, changed behavior
-  and observed checks. Inspect text, quotes and attachments for private data.
-- End agent-assisted PRs with `Created with <model> in <harness>.` Include
-  all contributing models. Use the harness name alone if model names
-  cannot be verified.
-- Unless asked for verbatim text, start review replies and comments with
-  the block below. Follow it with the conclusion and supporting evidence.
-  Verify the posted URL before resolving a thread.
-
-> [!NOTE]
-> 🤖 **<model> responding on behalf of <GitHub login>**
+Read [CONTRIBUTING.md § AGENTS](CONTRIBUTING.md#agents) before opening a PR
+or replying to a review. Open PRs and post comments only when authorized.
 
 ## Documentation
 
