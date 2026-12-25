@@ -128,6 +128,11 @@ export const statsOf = (entry: Item, star: number) => statKeys.flatMap(key => {
 export function stars(star: number) { return `${star} ${star === 1 ? 'star' : 'stars'}` }
 export const unit = (key: string) => key === 'cooldown' ? ' s' : key === 'crit' ? '%' : ''
 
+/** Damage per second. Items with charges stop after a few triggers, so they have a burst instead. */
+export const rate = (item: Item, star: number) => { const { damage, cooldown, charges } = item.star_stats[star]; return damage && cooldown && !charges ? damage / cooldown : undefined }
+/** All the damage an item with charges deals before they run out. */
+export const burst = (item: Item, star: number) => { const { damage, charges } = item.star_stats[star]; return damage && charges ? damage * charges : undefined }
+
 /** Items that share the most with this one: packs first, then tags. */
 export function related(entry: Entry, count = 8) {
   if (!entry.item) return []
@@ -196,7 +201,7 @@ export const seenChance = (roll: number, shops: number, size = shopSize) => 1 - 
 /* Simulator accuracy */
 export type Verdict = 'exact' | 'inside' | 'outside' | 'winner'
 export const verdictText: Record<Verdict, string> = {
-  exact: 'Same HP in every simulated fight', inside: 'Recording lies within the simulated range', outside: 'Recording lies outside the simulated range', winner: 'Simulator picks the other winner',
+  exact: 'Exact HP in every simulated fight', inside: 'Recorded HP is within the simulated range', outside: 'Right winner, but the HP is off', winner: 'Wrong winner',
 }
 /** Compares the HP lead of the player with the recording, as a share of the larger tower. */
 export function compare({ fixture }: Fight, batch: Batch) {

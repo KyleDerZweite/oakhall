@@ -334,7 +334,7 @@ export const soon = {
   present: { name: 'Present', path: '/sim/present/', text: 'Unwrap the presents of Nicholas and find out which color suits your build.', points: ['All eight presents with their real pools', 'Gold cost against expected value', 'Only the rewards your build can use'], image: '/sprites/presents/red_present.webp' },
 } as const
 export type SoonId = keyof typeof soon
-export const verdictShort: Record<Verdict, string> = { exact: 'exact', inside: 'within the simulated range', outside: 'outside the simulated range', winner: 'wrong winner' }
+export const verdictShort: Record<Verdict, string> = { exact: 'Exact HP', inside: 'HP in range', outside: 'HP off', winner: 'Wrong winner' }
 export const Verdicts = ({ data }: { data: Accuracy }) => <ul className="verdicts">{(['exact', 'inside', 'outside', 'winner'] as const).map(verdict => <li key={verdict} data-verdict={verdict}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</li>)}</ul>
 /** The towers as plain pictures, for previews. */
 export function MiniTower({ side }: { side: Side }) {

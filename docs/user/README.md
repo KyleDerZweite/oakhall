@@ -41,7 +41,8 @@ and links to items that work with it.
 ## Stats
 
 - **Item rolls**: estimated chance to see an item by shop level and number of shops.
-- **Item comparison**: top items by one stat.
+- **Item comparison**: top items by one stat. Items with charges stop when the
+  charges run out, so they are listed under Burst instead of damage per second.
 - **Rewards**: which chests and presents can offer a reward, and how often.
 - **Simulator accuracy**: every recorded fight next to its simulation.
 - **Method and limits**: where the numbers come from and what is missing.
