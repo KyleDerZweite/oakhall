@@ -1,0 +1,36 @@
+import { entries, fights, kindPath, kinds, type Kind } from './data'
+
+export type SectionId = 'sim' | 'wiki' | 'stats'
+export type Link = { name: string; path: string; text: string; image: string; soon?: boolean; count?: number }
+/** A section of the site. Its path is a start page of its own, the links are the pages below it. */
+export type Section = { id: SectionId; name: string; path: string; text: string; links: Link[] }
+
+const kindInfo: Record<Kind, [text: string, image: string]> = {
+  item: ['Abilities and numbers at every star level', '/sprites/ui/melee_damage.webp'],
+  potion: ['What each one does and costs', entries.find(entry => entry.kind === 'potion')!.image!],
+  perk: ['Your choice on day 1', entries.find(entry => entry.kind === 'perk')!.image!],
+  encounter: ['Who appears on which day', entries.find(entry => entry.kind === 'encounter')!.image!],
+  slot: ['Special places in the tower', entries.find(entry => entry.kind === 'slot' && entry.ref === 'frog')!.image!],
+  effect: ['Burn, Bleed, Poison and more', '/sprites/ui/burn.webp'],
+  pack: ['Items that belong together', entries.find(entry => entry.kind === 'pack' && entry.image)!.image!],
+  chest: ['What can be inside', '/sprites/chest/legendary.webp'],
+  present: ['Rewards for each color', '/sprites/presents/red_present.webp'],
+}
+export const sections: Section[] = [
+  { id: 'sim', name: 'Simulator', path: '/sim/', text: 'Try it here before you try it in a run.', links: [
+    { name: 'Combat', path: '/sim/combat/', text: 'Two towers, 40 simulated fights', image: '/sprites/ui/melee_damage.webp' },
+    { name: 'Shop', path: '/sim/shop/', text: 'Reroll and count the gold', image: '/sprites/ui/gold.webp', soon: true },
+    { name: 'Chest', path: '/sim/chest/', text: 'Open chests by merge level', image: '/sprites/chest/legendary.webp', soon: true },
+    { name: 'Present', path: '/sim/present/', text: 'Unwrap all eight presents', image: '/sprites/presents/red_present.webp', soon: true },
+  ] },
+  { id: 'wiki', name: 'Wiki', path: '/wiki/', text: 'Everything in the game, with its numbers.', links:
+    (Object.keys(kinds) as Kind[]).map(kind => ({ name: kinds[kind], path: kindPath(kind), text: kindInfo[kind][0], image: kindInfo[kind][1], count: entries.filter(entry => entry.kind === kind).length })) },
+  { id: 'stats', name: 'Stats', path: '/stats/', text: 'Odds, comparisons and how far to trust them.', links: [
+    { name: 'Item rolls', path: '/stats/rolls/', text: 'Estimated chance to see an item', image: '/sprites/ui/gold.webp' },
+    { name: 'Item comparison', path: '/stats/items/', text: `Top items by any stat`, image: '/sprites/ui/cooldown.webp' },
+    { name: 'Rewards', path: '/stats/rewards/', text: 'Which chest or present holds it', image: '/sprites/presents/red_present.webp' },
+    { name: 'Simulator accuracy', path: '/stats/accuracy/', text: `Checked against ${fights.length} recorded fights`, image: '/sprites/ui/crit.webp' },
+    { name: 'Method and limits', path: '/about/', text: 'Where the numbers come from', image: '/sprites/ui/level.webp' },
+  ] },
+]
+export const section = (id: SectionId) => sections.find(each => each.id === id)!
