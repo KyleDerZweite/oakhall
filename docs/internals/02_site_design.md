@@ -35,6 +35,10 @@ themselves in the formula bar.
 The home page takes this literally. Every block sits on cells with an address,
 and formulas refer to real cells of the sheet. Give a block its place as a range,
 such as `at="A2:B3"`. The rest of the grid stays empty.
+A narrow column and two narrow rows separate the blocks.
+
+Every other page uses the same blocks: they run to the edges, titles are rows with
+the row number strip on the left, and dark gaps separate the blocks.
 
 - One cell is always selected, so the formula bar never shows a placeholder.
   Pages without numbers have no formula bar.

@@ -1,7 +1,7 @@
 import { entries,fights,kindPath,kinds,type Kind } from './data';
 
 export type SectionId = 'sim' | 'wiki' | 'stats'
-export type Link = { name: string; path: string; text: string; image: string; soon?: boolean; count?: number }
+export type Link = { name: string; path: string; text: string; image: string; soon?: boolean; count?: number; /** A shorter name for the browser tab. */ tab?: string }
 /** A section of the site. Its path is a start page of its own, the links are the pages below it. */
 export type Section = { id: SectionId; name: string; path: string; text: string; links: Link[] }
 
@@ -26,11 +26,12 @@ export const sections: Section[] = [
   { id: 'wiki', name: 'Wiki', path: '/wiki/', text: 'Everything in the game, with its numbers.', links:
     (Object.keys(kinds) as Kind[]).map(kind => ({ name: kinds[kind], path: kindPath(kind), text: kindInfo[kind][0], image: kindInfo[kind][1], count: entries.filter(entry => entry.kind === kind).length })) },
   { id: 'stats', name: 'Stats', path: '/stats/', text: 'Odds, comparisons and how far to trust them.', links: [
-    { name: 'Item rolls', path: '/stats/rolls/', text: 'Estimated chance to see an item', image: '/sprites/ui/gold.webp' },
-    { name: 'Item comparison', path: '/stats/items/', text: `Top items by any stat`, image: '/sprites/ui/cooldown.webp' },
+    { name: 'Item rolls', tab: 'Rolls', path: '/stats/rolls/', text: 'Estimated chance to see an item', image: '/sprites/ui/gold.webp' },
+    { name: 'Item comparison', tab: 'Compare', path: '/stats/items/', text: `Top items by any stat`, image: '/sprites/ui/cooldown.webp' },
     { name: 'Rewards', path: '/stats/rewards/', text: 'Which chest or present holds it', image: '/sprites/presents/red_present.webp' },
-    { name: 'Simulator accuracy', path: '/stats/accuracy/', text: `Checked against ${fights.length} recorded fights`, image: '/sprites/ui/crit.webp' },
-    { name: 'Method and limits', path: '/about/', text: 'Where the numbers come from', image: '/sprites/ui/level.webp' },
+    { name: 'Simulator accuracy', tab: 'Accuracy', path: '/stats/accuracy/', text: `Checked against ${fights.length} recorded fights`, image: '/sprites/ui/crit.webp' },
+    { name: 'Method and limits', tab: 'Method', path: '/about/', text: 'Where the numbers come from', image: '/sprites/ui/level.webp' },
   ] },
 ]
+export const tabTitle = (name: string) => name === 'Oakhall' ? name : name + ' · Oakhall'
 export const section = (id: SectionId) => sections.find(each => each.id === id)!
