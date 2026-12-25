@@ -9,7 +9,7 @@ import { burst, rate, kindName, tags, ability, chance, entries, fights, find, ho
 import type { Design } from './core/design'
 import {
 abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,FightLink,fightCards,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Notes,OddsNote,Palette,RunButton,
-ShopSlider,SlotButton,soon,StartLink,starts,starOptions,Tools,TowerStats,useAccuracy,useFirstRun,useOdds,useResult,useRewards,useStar,useWiki,verdictShort,Verdicts,vitals,waitText,type Accuracy as Checked,type LootRow,type Row,
+ShopSlider,SlotButton,StartLink,starts,starOptions,Tools,TowerStats,useAccuracy,useFirstRun,useOdds,useResult,useRewards,useStar,useWiki,verdictShort,Verdicts,vitals,waitText,type Accuracy as Checked,type LootRow,type Row,
 } from './core/parts'
 import { Picker, Choice, Face, Tag } from './core/ui'
 import { Team } from './core/blocks'
@@ -18,12 +18,12 @@ import { Menu } from './core/menu'
 import { section,sections } from './core/site'
 
 /* Every number on the site can explain itself: `fx` marks it, the formula bar in the frame shows the text. */
-const fx = (ref: string, text: string) => ({ 'data-ref': ref, 'data-fx': text })
+export const fx = (ref: string, text: string) => ({ 'data-ref': ref, 'data-fx': text })
 const share = (value: number) => ({ '--share': Math.max(0, Math.min(1, value)) }) as CSSProperties
 const letter = (n: number) => String.fromCharCode(65 + n)
 const signed = (value: number) => (value > 0 ? '+' : '') + number(value)
 
-type Col<T> = {
+export type Col<T> = {
   key: string; head: ReactNode; title?: string; cell: (row: T) => ReactNode
   /** Numbers can be sorted and get a bar inside the cell. */
   value?: (row: T) => number | undefined; low?: boolean; bar?: boolean
@@ -34,7 +34,7 @@ type Col<T> = {
 /** Splits a table into groups. A row can be in several, such as an item with two tags. */
 type Grouping<T> = { name: string; order: string[]; keys: (row: T) => string[]; head: (key: string) => ReactNode }
 /** A spreadsheet with column letters, row numbers, sortable numbers and bars inside the cells. */
-function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group }: { group?: Grouping<T>; name: string; cols: Col<T>[]; rows: T[]; id: (row: T) => string; mark?: (row: T) => boolean; first?: string | null; rare?: (row: T) => string | undefined }) {
+export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group }: { group?: Grouping<T>; name: string; cols: Col<T>[]; rows: T[]; id: (row: T) => string; mark?: (row: T) => boolean; first?: string | null; rare?: (row: T) => string | undefined }) {
   const [sort, setSort] = useState<{ key: string; up: boolean } | null>(first ? { key: first, up: false } : null)
   const by = cols.find(col => col.key === sort?.key)
   const list = useMemo(() => !by?.value ? rows : [...rows].sort((a, b) => {
@@ -129,7 +129,7 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
       {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}<SearchButton /></header></div>
     <main ref={main} onPointerOver={event => event.pointerType === 'mouse' && point(cellOf(event.target))} onPointerLeave={() => point(null)} onFocus={event => { const cell = cellOf(event.target); if (cell) { hold(cell); point(null) } }}
       onClick={event => { const cell = cellOf(event.target); if (cell) { hold(cell); if (!(event.target as Element).closest('a,button') && cell.tabIndex < 0) cell.focus({ preventScroll: true }) } }} onKeyDown={walk}>{children}</main>
-    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}{'soon' in tab && tab.soon && <small>soon</small>}</a>)}</div><a href="/about/#credits">Game {version}, © Bocary</a></nav>
+    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div><a href="/about/#credits">Game {version}, © Bocary</a></nav>
   </>
 }
 
@@ -154,7 +154,7 @@ const Bars = ({ list, name }: { list: Bar[]; name: string }) => {
   return <ol className="bars">{list.map((bar, n) => <li key={bar.id} style={share(bar.value / top)} {...fx(`${name}!B${n + 1}`, bar.fx)}><a href={bar.href}>{bar.image && <img src={bar.image} alt="" loading="lazy" />}<span>{bar.name}</span></a><i /><b>{bar.text}</b></li>)}</ol>
 }
 type Column = { id: number; value: number; name: string; text?: string; fx: string; on?: boolean }
-const Columns = ({ list, name, onPick, unit: what }: { list: Column[]; name: string; onPick?: (id: number) => void; unit: string }) => {
+export const Columns = ({ list, name, onPick, unit: what }: { list: Column[]; name: string; onPick?: (id: number) => void; unit: string }) => {
   const top = Math.max(...list.map(each => each.value)) || 1
   return <div className="columns" data-many={list.length > 20 || undefined}>{list.map((each, n) => {
     const own = { style: share(each.value / top), 'data-on': each.on || undefined, ...fx(`${name}!B${n + 1}`, each.fx) }
@@ -180,7 +180,7 @@ function Life({ result, at, onAt }: { result: Result; at: number | null; onAt: (
     {at !== null && <u style={{ left: at / last * 100 + '%' }} />}</div></div>
 }
 
-const Head = ({ title, text, children }: { title: string; text?: ReactNode; children?: ReactNode }) => <header className="head"><div><h1>{title}</h1>{text && <p>{text}</p>}</div>{children}</header>
+export const Head = ({ title, text, children }: { title: string; text?: ReactNode; children?: ReactNode }) => <header className="head"><div><h1>{title}</h1>{text && <p>{text}</p>}</div>{children}</header>
 
 /** One square for every recorded fight, colored by how well the simulator does. */
 const Squares = ({ data }: { data: Checked }) => <div className="squares">{data.rows.map(({ id, result }) => <FightLink key={id} id={id}><i data-verdict={result?.verdict} {...fx(`Accuracy!A${id}`, `Fight ${id}. ${result ? verdictText[result.verdict] + '.' : 'Running.'}`)}>{id}</i></FightLink>)}</div>
@@ -295,7 +295,6 @@ function Home() {
     {verdicts.map((verdict, n) => <At key={verdict} at={`${n % 2 ? 'P' : 'K'}${20 + (n >> 1)}:${n % 2 ? 'S' : 'O'}${20 + (n >> 1)}`} type="verdict" verdict={verdict} say={`= COUNTIF(K16:S19, "${verdictShort[verdict]}") = ${data.count(verdict)}`}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</At>)}
   </div>
 }
-const OddsLine = () => <p className="dim">Share of each rarity in percent, by shop level.</p>
 
 const fightCols = (data: Checked): Col<typeof fightCards[number] & { check?: Row }>[] => [
   { key: 'id', head: 'Fight', cell: fight => <FightLink id={fight.id}><b className="open">{fight.id}</b></FightLink> },
@@ -313,6 +312,7 @@ function SimHome() {
   const cols = useMemo(() => fightCols(data), [data.done])
   return <><Head title="Simulator" text="Continue your build, start fresh, or open a fight that was recorded in the game." />
     <div className="start-row">{starts.map((start, n) => <StartLink key={start.id} start={start}><img src={['/sprites/items/log.webp', '/sprites/ui/star_tier_0.webp', '/sprites/ui/melee_damage.webp'][n]} alt="" /><b>{start.name}</b><span>{start.text}</span></StartLink>)}</div>
+    <h2 className="title">Outside of fights</h2><ul className="start-row more-sims">{section('sim').links.slice(1).map(link => <li key={link.path}><a href={link.path}><img src={link.image} alt="" /><b>{link.name}</b><span>{link.text}</span></a></li>)}</ul>
     <h2 className="title">Recorded fights</h2><Cells name="Fights" cols={cols} rows={fightCards} id={fight => fight.id} /></>
 }
 
@@ -387,14 +387,6 @@ const lootCols: Col<LootRow>[] = [
   { key: 'size', head: 'Pool', value: row => row.size, cell: row => row.size, fx: row => `${row.size} different rewards can be inside.` },
   { key: 'each', head: 'Chance for one reward', value: row => row.each, bar: true, cell: row => number(row.each * 100, 1) + '%', fx: row => `= offers / pool = ${row.offers} / ${row.size}. Assumes that every reward is equally likely.` },
 ]
-const Soon: Design['Soon'] = ({ id }) => {
-  const page = soon[id]
-  const rows = useMemo(() => lootRows().filter(row => row.entry.kind === id), [id])
-  return <><Head title={`${page.name} simulator`} text={page.text} />
-    <div className="soon"><section><code>#SOON!</code><p>This simulator is not built yet. It will let you:</p><ul>{page.points.map(point => <li key={point}>{point}</li>)}</ul></section>
-      <section><h2 className="title">What we already know</h2>{id === 'shop' ? <><ShopBars /><OddsLine /></> : <Cells name={page.name} cols={lootCols} rows={rows} id={row => row.entry.id} />}</section></div></>
-}
-
 const days = encounterDays.map(day => ({ day, list: entries.filter(entry => entry.kind === 'encounter' && (entry.day ?? 0) === day) }))
 /** Every encounter on the day it first appears. `now` marks the row of one of them. */
 const Days = ({ now }: { now?: Entry }) => <Cells name="Days" rows={days} mark={row => !!now && row.list.includes(now)} id={row => String(row.day)} cols={[
@@ -415,7 +407,7 @@ function WikiHome() {
 const shownStats = statKeys.filter(key => key !== 'cost')
 const effectKeys = shownStats.filter(key => !['damage', 'cooldown'].includes(key))
 const effectsOf = (item: Item, star: number) => effectKeys.flatMap(key => { const value = item.star_stats[star][key]; return value ? [[key, value] as const] : [] })
-const Gold = ({ value }: { value: number }) => <span className="gold">{number(value, 1)}<img src="/sprites/ui/gold.webp" alt="gold" /></span>
+export const Gold = ({ value }: { value: number }) => <span className="gold">{number(value, 1)}<img src="/sprites/ui/gold.webp" alt="gold" /></span>
 const statCol = (key: string, star: number, bar?: boolean): Col<Entry> => ({
   key, head: upper(label(key)), type: 'main', low: key === 'cooldown', bar, average: key === 'cost' ? ' gold' : unit(key), value: entry => entry.item!.star_stats[star][key] || undefined,
   cell: entry => { const value = entry.item!.star_stats[star][key]; return value ? key === 'cost' ? <Gold value={value} /> : number(value, 2) + unit(key) : '' }, fx: entry => `${upper(label(key))} of ${entry.name} at ${stars(star)}. Read from the game.`,
@@ -548,4 +540,4 @@ function Accuracy() {
 const credits = <span id="credits">Data and simulator come from <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>, game version {version}. Catalog contributions are licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
 const About = () => <><Head title="Method and limits" text="Where our numbers come from, and when you should doubt them." /><Cells name="Method" rows={[...about, { title: 'Credits', text: credits }]} id={row => row.title} cols={[{ key: 'title', head: 'Question', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Answer', type: 'wrap', cell: row => row.text }]} /></>
 
-export const design: Design = { Frame, Home, SimHome, Combat, Soon, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, About }
+export const design: Design = { Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, About }

@@ -1,7 +1,7 @@
 import { entries,fights,kindPath,kinds,type Kind } from './data';
 
 export type SectionId = 'sim' | 'wiki' | 'stats'
-export type Link = { name: string; path: string; text: string; image: string; soon?: boolean; count?: number; /** A shorter name for the browser tab. */ tab?: string }
+export type Link = { name: string; path: string; text: string; image: string; count?: number; /** A shorter name for the browser tab. */ tab?: string }
 /** A section of the site. Its path is a start page of its own, the links are the pages below it. */
 export type Section = { id: SectionId; name: string; path: string; text: string; links: Link[] }
 
@@ -19,9 +19,10 @@ const kindInfo: Record<Kind, [text: string, image: string]> = {
 export const sections: Section[] = [
   { id: 'sim', name: 'Simulator', path: '/sim/', text: 'Try it here before you try it in a run.', links: [
     { name: 'Combat', path: '/sim/combat/', text: 'Two towers, one fight', image: '/sprites/ui/melee_damage.webp' },
-    { name: 'Shop', path: '/sim/shop/', text: 'Reroll and count the gold', image: '/sprites/ui/gold.webp', soon: true },
-    { name: 'Chest', path: '/sim/chest/', text: 'Open chests by merge level', image: '/sprites/chest/legendary.webp', soon: true },
-    { name: 'Present', path: '/sim/present/', text: 'Unwrap all eight presents', image: '/sprites/presents/red_present.webp', soon: true },
+    { name: 'Shop', path: '/sim/shop/', text: 'Reroll and count the gold', image: '/sprites/ui/gold.webp' },
+    { name: 'Chest', path: '/sim/chest/', text: 'What a merge can give you', image: '/sprites/chest/legendary.webp' },
+    { name: 'Present', path: '/sim/present/', text: 'Unwrap all eight presents', image: '/sprites/presents/red_present.webp' },
+    { name: 'Health', path: '/sim/health/', text: 'Max HP at every level', image: '/sprites/ui/health.webp' },
   ] },
   { id: 'wiki', name: 'Wiki', path: '/wiki/', text: 'Everything in the game, with its numbers.', links:
     (Object.keys(kinds) as Kind[]).map(kind => ({ name: kinds[kind], path: kindPath(kind), text: kindInfo[kind][0], image: kindInfo[kind][1], count: entries.filter(entry => entry.kind === kind).length })) },

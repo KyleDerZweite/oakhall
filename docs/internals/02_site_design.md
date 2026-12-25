@@ -8,9 +8,11 @@ comes second, checking a number third.
 | Page | Question it answers |
 | --- | --- |
 | `/` | What can I look up or test right now? One sheet that fits on the screen. |
-| `/sim/` | Which fight do I want to try? Own build, empty towers, the Oak or a recorded fight. |
+| `/sim/` | What do I want to try? A fight, or one of the other simulators. |
 | `/sim/combat/` | Who wins, and which item did the work? |
-| `/sim/shop/`, `/sim/chest/`, `/sim/present/` | What is planned, and what helps until then? |
+| `/sim/shop/` | How much gold does it take to find this item? |
+| `/sim/chest/`, `/sim/present/` | What do I get when I open it, and how often? |
+| `/sim/health/` | How much max HP do I have at a level, and when is a reward worth the most? |
 | `/wiki/` | Which kinds of entries are there? What is in each pack? Who appears on which day? |
 | `/wiki/<kind>/` | Which entries of this kind fit my criteria? |
 | `/wiki/<kind>/<id>/` | What does it do, how does it scale, where do I get it, what works with it? In this order. |
@@ -25,6 +27,11 @@ Every section has a start page that does something its dropdown cannot do. A
 dropdown holds links and one live element, such as the current build. Do not
 repeat the page list there. Add new
 pages to `core/site.ts`, so menus and tabs pick them up.
+
+The rules of the shop, chests, presents and max HP are in `core/roll.ts`, without
+any interface. They take their random numbers as an argument, so tests can repeat
+them. A rule that we assume is labeled as such on the page. The Health page
+compares its formula with the start HP of the recorded fights.
 
 ## Look
 

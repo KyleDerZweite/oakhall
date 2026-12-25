@@ -323,17 +323,10 @@ export const about = [
   { title: 'How a fight is simulated', text: `Every click on Fight runs ${runs} fights with new seeds. The page shows the one with the median HP lead: its winner, its HP chart and its damage per item. Win counts and averages cover all of them.` },
   { title: 'How we check it', text: `We replay ${fights.length} fights that were recorded in the game and compare the HP at the end. The accuracy page shows every one of them, including those the simulator gets wrong.` },
   { title: 'What the simulator leaves out', text: 'Perks only affect healing and shield crits. Encounters are saved with a build but do not change the fight. How fast Shards grow is missing from our data.' },
-  { title: 'What we estimate', text: `Rarity chances per shop level come from the game. The chance of one item assumes ${shopSize} items per shop, every pack in play and equal odds within a rarity.` },
+  { title: 'What we estimate', text: `Rarity chances per shop level come from the game. The chance of one item assumes ${shopSize} items per shop, every pack in play and equal odds within a rarity. Chests and presents assume equal odds for every reward in a pool.` },
   { title: 'What you will not find here', text: 'No tier lists, no win rates and no player statistics. We have no data on what other players do.' },
 ]
 
-/* Coming soon */
-export const soon = {
-  shop: { name: 'Shop', path: '/sim/shop/', text: 'Reroll a shop at your level and see how much gold it takes to finish a build.', points: ['Set shop level, Luck and the packs in play', 'Lock items and reroll', 'Track gold spent per copy'], image: '/sprites/ui/gold.webp' },
-  chest: { name: 'Chest', path: '/sim/chest/', text: 'Open chests by merge level and compare the offers you would get.', points: ['Rare, Epic, Legendary, Cursed and Essence Chests', 'Four offers with the Treasure perk', 'Your picks go straight into a tower'], image: '/sprites/chest/legendary.webp' },
-  present: { name: 'Present', path: '/sim/present/', text: 'Unwrap the presents of Nicholas and find out which color suits your build.', points: ['All eight presents with their real pools', 'Gold cost against expected value', 'Only the rewards your build can use'], image: '/sprites/presents/red_present.webp' },
-} as const
-export type SoonId = keyof typeof soon
 export const verdictShort: Record<Verdict, string> = { exact: 'Exact HP', inside: 'HP in range', outside: 'HP off', winner: 'Wrong winner' }
 export const Verdicts = ({ data }: { data: Accuracy }) => <ul className="verdicts">{(['exact', 'inside', 'outside', 'winner'] as const).map(verdict => <li key={verdict} data-verdict={verdict}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</li>)}</ul>
 /** The towers as plain pictures, for previews. */

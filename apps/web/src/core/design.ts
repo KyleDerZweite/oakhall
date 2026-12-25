@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { Entry,Kind } from './data'
-import type { SoonId } from './parts'
 
 export type Page = 'home' | 'sim' | 'wiki' | 'stats' | 'about'
 /** The frame and every page of the site. */
@@ -13,8 +12,6 @@ export type Design = {
   SimHome: () => ReactNode
   /** /sim/combat/ */
   Combat: () => ReactNode
-  /** /sim/shop/, /sim/chest/ and /sim/present/ */
-  Soon: (props: { id: SoonId }) => ReactNode
   /** /wiki/ */
   WikiHome: () => ReactNode
   /** /wiki/item/ and the index of every other kind */

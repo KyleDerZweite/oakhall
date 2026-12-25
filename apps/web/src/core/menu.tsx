@@ -15,7 +15,7 @@ export function remember(id: string) {
 }
 
 export const MenuLinks = ({ section, active }: { section: Section; active: string }) => <ul className="menu-links">{section.links.map(link =>
-  <li key={link.path}><a href={link.path} aria-current={link.path === active ? 'page' : undefined}><img src={link.image} alt="" /><span><b>{link.name}{link.soon ? <em>Soon</em> : link.count ? <em>{link.count}</em> : null}</b><small>{link.text}</small></span></a></li>)}</ul>
+  <li key={link.path}><a href={link.path} aria-current={link.path === active ? 'page' : undefined}><img src={link.image} alt="" /><span><b>{link.name}{link.count ? <em>{link.count}</em> : null}</b><small>{link.text}</small></span></a></li>)}</ul>
 
 function SimExtra() {
   const { state, sum, old } = useResult()
