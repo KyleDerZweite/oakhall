@@ -2,7 +2,7 @@ import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import { emptyQuery, entries, find, item, packs, pool, revision, rollChance, search, seenChance, shopOdds } from './data'
+import { burst, emptyQuery, entries, find, item, packs, pool, rate, revision, rollChance, search, seenChance, shopOdds } from './data'
 
 test('every wiki page has its own ID and links to pages that exist', () => {
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length)
@@ -35,4 +35,12 @@ test('search puts name matches first and applies filters', () => {
 test('every pack of an item or potion has a wiki page', () => {
   const names = new Set(packs.map(pack => pack.display_name))
   for (const entry of entries) for (const pack of entry.packs) assert.ok(names.has(pack), `${entry.id}: ${pack}`)
+})
+
+test('items with charges have a burst and no damage per second', () => {
+  assert.equal(rate(item('cannon'), 0), undefined)
+  assert.equal(burst(item('cannon'), 0), 250)
+  assert.equal(burst(item('dragons_call'), 0), 210)
+  assert.ok(rate(item('doom_guide'), 0))
+  assert.equal(burst(item('doom_guide'), 0), undefined)
 })

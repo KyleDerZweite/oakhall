@@ -5,7 +5,7 @@ import './sheet.css'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, ArrowRight, Pause, Play } from 'lucide-react'
 import { actions,sideName,team,type Result } from './core/combat'
-import { kindName, tags, ability, chance, entries, fights, find, holders, items, kinds, label, number, packs, pathOf, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, sourceUrl, stars, statIcon, statKeys, unit, upper, verdictText, version, type Entry, type Item, type Kind } from './core/data'
+import { burst, rate, kindName, tags, ability, chance, entries, fights, find, holders, items, kinds, label, number, packs, pathOf, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, sourceUrl, stars, statIcon, statKeys, unit, upper, verdictText, version, type Entry, type Item, type Kind } from './core/data'
 import type { Design } from './core/design'
 import {
 abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,FightLink,fightCards,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Notes,OddsNote,Palette,RunButton,
@@ -134,8 +134,15 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
 }
 
 /* Numbers derived from the catalog */
-const rate = (item: Item, star: number) => { const { damage, cooldown } = item.star_stats[star]; return damage && cooldown ? damage / cooldown : undefined }
 const rateText = (item: Item, star: number) => { const { damage, cooldown } = item.star_stats[star]; return `= damage / cooldown = ${number(damage!, 1)} / ${number(cooldown!, 2)} s. Without crits, multicast and effects.` }
+const burstText = (item: Item, star: number) => { const { damage, charges } = item.star_stats[star]; return `= damage * charges = ${number(damage!, 1)} * ${charges}. Total damage until the charges run out. Without crits, multicast and effects.` }
+/** Numbers we work out from the stats in the game. */
+const derived: Record<string, { name: string; short: string; of: (item: Item, star: number) => number | undefined; text: (item: Item, star: number) => string }> = {
+  rate: { name: 'Damage per second', short: 'Dmg / s', of: rate, text: rateText },
+  burst: { name: 'Burst damage', short: 'Burst', of: burst, text: burstText },
+}
+const statOf = (item: Item, key: string, star: number) => derived[key] ? derived[key].of(item, star) : item.star_stats[star]?.[key]
+const statName = (key: string) => derived[key]?.name ?? upper(label(key))
 const Stars = ({ star }: { star: number }) => <img className="badge" src={`/sprites/ui/star_tier_${star}.webp`} alt={stars(star)} />
 const Icon = ({ stat, type }: { stat: string; type?: string }) => <img src={statIcon(stat, type)} alt="" />
 const Name = ({ entry }: { entry: Entry }) => <a className="name" href={pathOf(entry)}>{entry.kind === 'pack' ? <Tag pack={entry.name} /> : <><Face entry={entry} /><span>{entry.name}</span></>}</a>
@@ -282,8 +289,8 @@ function Home() {
         <At key={item.id + 'r'} at={`F${y}:I${y}`} type="number" bar={rate(item, star)! / rate(best[0], star)!} say={`= D${y} / E${y} = ${number(damage!, 1)} / ${number(cooldown!, 2)} s. Without crits, multicast and effects.`}>{number(rate(item, star)!, 1)}</At>]
     })}
 
-    <At at="K14:S14" type="heading"><h2>Can you trust the simulator?</h2><More href="/stats/accuracy/">Every fight</More></At>
-    <At at="K15:S15" type="text">{checked ? <span>It picks the right winner in <b>{data.winners} of {data.total}</b> fights recorded in the game.</span> : `Checking recorded fight ${data.done + 1} of ${data.total}.`}</At>
+    <At at="K14:S14" type="heading"><h2>Simulator vs. real fights</h2><More href="/stats/accuracy/">Every fight</More></At>
+    <At at="K15:S15" type="text">{checked ? <span>Right winner in <b>{data.winners} of {data.total}</b> fights recorded in the game. Exact HP in <b>{data.count('exact')}</b>.</span> : `Checking recorded fight ${data.done + 1} of ${data.total}.`}</At>
     {data.rows.map(({ id, result: check }, n) => <At key={id} at={`${letter(10 + n % 9)}${16 + Math.floor(n / 9)}`} type="fight" href="/sim/combat/" act={() => actions.load(id)} verdict={check?.verdict ?? 'none'} say={`Recorded fight ${id}. ${check ? verdictText[check.verdict] + '.' : 'Still running.'}`}>{id}</At>)}
     {verdicts.map((verdict, n) => <At key={verdict} at={`${n % 2 ? 'P' : 'K'}${20 + (n >> 1)}:${n % 2 ? 'S' : 'O'}${20 + (n >> 1)}`} type="verdict" verdict={verdict} say={`= COUNTIF(K16:S19, "${verdictShort[verdict]}") = ${data.count(verdict)}`}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</At>)}
   </div>
@@ -299,7 +306,7 @@ const fightCols = (data: Checked): Col<typeof fightCards[number] & { check?: Row
   { key: 'rhp', head: 'HP', type: 'rival', value: fight => fight.hp[1], cell: fight => number(fight.hp[1]), fx: fight => `Rival HP at the start of fight ${fight.id}. Recorded in the game.` },
   { key: 'rend', head: 'HP left', type: 'extra', value: fight => fight.end[1], cell: fight => number(fight.end[1]), fx: fight => `Rival HP at the end of fight ${fight.id}. Recorded in the game.` },
   { key: 'time', head: 'Length', type: 'extra', value: fight => fight.seconds, cell: fight => fight.seconds ? number(fight.seconds, 1) + ' s' : '', fx: fight => `Length of fight ${fight.id}. Recorded in the game.` },
-  { key: 'check', head: 'Simulator', type: 'extra', cell: fight => { const verdict = data.rows.find(row => row.id === fight.id)?.result?.verdict; return <span className="verdict" data-verdict={verdict}><i />{verdict ? { exact: 'Exact', inside: 'In range', outside: 'Off', winner: 'Wrong winner' }[verdict] : 'Running'}</span> } },
+  { key: 'check', head: 'Simulator', type: 'extra', cell: fight => { const verdict = data.rows.find(row => row.id === fight.id)?.result?.verdict; return <span className="verdict" data-verdict={verdict}><i />{verdict ? verdictShort[verdict] : 'Running'}</span> } },
 ]
 function SimHome() {
   const data = useAccuracy()
@@ -418,7 +425,7 @@ const itemCols = (star: number, stat: string | null): Col<Entry>[] => [
   { key: 'name', head: 'Item', cell: entry => <Name entry={entry} /> },
   { key: 'rarity', head: 'Rarity', type: 'rarity', value: entry => -rarities.indexOf(entry.rarity!), cell: entry => entry.rarity },
   { key: 'pack', head: 'Pack', type: 'extra', cell: entry => <span className="tags">{entry.packs.map(pack => <Tag key={pack} pack={pack} />)}</span> },
-  { key: 'rate', head: 'Dmg / s', title: 'Damage per second', type: 'main', average: '', value: entry => rate(entry.item!, star), bar: true, cell: entry => { const value = rate(entry.item!, star); return value ? number(value, 1) : '' }, fx: entry => rateText(entry.item!, star) },
+  { key: 'rate', head: 'Dmg / s', title: 'Damage per second. Blank for items with charges, which stop when the charges run out', type: 'main', average: '', value: entry => rate(entry.item!, star), bar: true, cell: entry => { const value = rate(entry.item!, star); return value ? number(value, 1) : '' }, fx: entry => rateText(entry.item!, star) },
   statCol('damage', star), statCol('cooldown', star), ...(stat && effectKeys.includes(stat) ? [statCol(stat, star, true)] : []),
   { key: 'effects', head: 'Effects', type: 'effects', cell: entry => <span className="effects">{effectsOf(entry.item!, star).map(([key, value]) => <span key={key} title={upper(label(key))}><Icon stat={key} />{number(value, 1) + unit(key)}</span>)}</span>,
     fx: entry => effectsOf(entry.item!, star).map(([key, value]) => `${upper(label(key))} ${number(value, 2)}${unit(key)}`).join(', ') || `${entry.name} has no effects at ${stars(star)}.` },
@@ -452,19 +459,19 @@ const Index: Design['Index'] = ({ kind }) => {
 
 /** One row per stat, one column per star level, and the place among all items that have the stat. */
 function StarCells({ item, star }: { item: Item; star: number }) {
-  const rows = [...shownStats.filter(key => [0, 1, 2, 3].some(level => item.star_stats[level]?.[key])), ...(rate(item, 0) ? ['rate'] : []), ...(item.star_stats[0].cost ? ['cost'] : [])]
-  const read = (from: Item, key: string, level: number) => key === 'rate' ? rate(from, level) : from.star_stats[level]?.[key]
+  const rows = [...shownStats.filter(key => [0, 1, 2, 3].some(level => item.star_stats[level]?.[key])), ...Object.keys(derived).filter(key => statOf(item, key, 0)), ...(item.star_stats[0].cost ? ['cost'] : [])]
+  const read = statOf
   const place = (key: string) => {
     const [own, all] = [read(item, key, star), items.flatMap(other => read(other, key, star) || [])]
     return own ? { at: 1 + all.filter(value => key === 'cooldown' || key === 'cost' ? value < own : value > own).length, of: all.length } : undefined
   }
-  const name = (key: string) => key === 'rate' ? 'Damage per second' : upper(label(key))
+  const name = statName
   return <Cells name={item.display_name} rows={rows} id={key => key} cols={[
-    { key: 'stat', head: 'Stat', cell: key => <span className="name"><Icon stat={key === 'rate' ? 'damage' : key} type={item.damage_type} /><span>{name(key)}</span></span> },
+    { key: 'stat', head: 'Stat', cell: key => <span className="name"><Icon stat={derived[key] ? 'damage' : key} type={item.damage_type} /><span>{name(key)}</span></span> },
     ...[0, 1, 2, 3].map((level): Col<string> => ({
       key: String(level), head: <Stars star={level} />, type: level === star ? 'chosen' : undefined,
       cell: key => { const value = read(item, key, level); const top = Math.max(...[0, 1, 2, 3].map(each => read(item, key, each) ?? 0)); const same = [0, 1, 2, 3].every(each => read(item, key, each) === value); return value === undefined ? '' : <span className="level" style={same ? undefined : share(value / top)}>{number(value, key === 'rate' ? 1 : 2) + unit(key)}</span> },
-      fx: key => read(item, key, level) === undefined ? 'No value at this star level.' : key === 'rate' ? rateText(item, level) : `${name(key)} at ${stars(level)}. Read from the game.`,
+      fx: key => read(item, key, level) === undefined ? 'No value at this star level.' : derived[key] ? derived[key].text(item, level) : `${name(key)} at ${stars(level)}. Read from the game.`,
     })),
     { key: 'place', head: 'Rank', cell: key => { const at = place(key); return at ? <><b>{at.at}</b> <small>of {at.of}</small></> : '' }, fx: key => { const at = place(key); return at ? `= RANK(${name(key).toLowerCase()}). Place ${at.at} among the ${at.of} items with this stat at ${stars(star)}, ${key === 'cooldown' ? 'fastest' : key === 'cost' ? 'cheapest' : 'highest'} first.` : '' } },
   ]} />
@@ -491,9 +498,9 @@ const Record: Design['Record'] = ({ entry }) => {
 const More = ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children} <ArrowRight /></a>
 function StatsHome() {
   const data = useAccuracy()
-  return <><Head title="Stats" text="Odds, comparisons and how far you can trust them." /><div className="two">
+  return <><Head title="Stats" text="Odds, comparisons and simulator accuracy." /><div className="two">
     <section><h2 className="title">Rarities by shop level<More href="/stats/rolls/">Odds for one item</More></h2><ShopBars />
-      <h2 className="title">Simulator against recorded fights<More href="/stats/accuracy/">Every fight</More></h2><Squares data={data} /><Verdicts data={data} /></section>
+      <h2 className="title">Simulator vs. real fights<More href="/stats/accuracy/">Every fight</More></h2><Squares data={data} /><Verdicts data={data} /></section>
     <section><h2 className="title">Extremes<More href="/stats/items/">Compare items</More></h2><Cells name="Extremes" rows={findings} id={row => row.text} cols={[
       { key: 'value', head: 'Number', type: 'big', cell: row => <a href={row.path}>{row.value}</a> }, { key: 'text', head: 'What it is', type: 'wrap', cell: row => <span className="name"><img src={row.image} alt="" /><span>{upper(row.text)}</span></span> }]} />
       <h2 className="title">Best sources for one reward<More href="/stats/rewards/">Find a reward</More></h2><Cells name="Rewards" cols={lootCols} rows={bestLoot} id={row => row.entry.id} /></section></div></>
@@ -509,17 +516,17 @@ function Rolls() {
         <h2 className="title">In one shop, by shop level</h2><LevelColumns item={odds.entry} level={odds.level} onPick={level => odds.put({ level })} /></section></div>
     <h2 className="title">Rarities by shop level</h2><ShopBars level={odds.level} onPick={level => odds.put({ level })} /><OddsNote /></>
 }
-const ranked = ['rate', ...shownStats]
+const ranked = [...Object.keys(derived), ...shownStats]
 function Compare() {
   const [key, setKey] = useState('rate')
   const [rarity, setRarity] = useState('All')
   const { star, picker } = useStar()
-  const read = (item: Item) => key === 'rate' ? rate(item, star) : item.star_stats[star][key]
+  const read = (item: Item) => statOf(item, key, star)
   const list = items.filter(item => read(item) && (rarity === 'All' || item.rarity === rarity)).sort((a, b) => (key === 'cooldown' ? -1 : 1) * (read(b)! - read(a)!)).slice(0, 30)
-  return <><Head title="Item comparison" text={`${key === 'cooldown' ? 'Fastest' : 'Highest'} ${list.length} by ${key === 'rate' ? 'damage per second' : label(key)}, at ${stars(star)}.`} />
-    <div className="toolbar"><Choice label="Stat" className="stats" value={key} onChange={setKey} options={ranked.map(value => ({ value, title: value === 'rate' ? 'Damage per second' : upper(label(value)), name: <>{value !== 'rate' && <Icon stat={value} />}{value === 'rate' ? 'Dmg / s' : upper(label(value))}</> }))} /></div>
+  return <><Head title="Item comparison" text={`${key === 'cooldown' ? 'Fastest' : 'Highest'} ${list.length} by ${statName(key).toLowerCase()}, at ${stars(star)}.${key === 'rate' ? ' Items with charges are under Burst.' : key === 'burst' ? ' Damage until the charges run out.' : ''}`} />
+    <div className="toolbar"><Choice label="Stat" className="stats" value={key} onChange={setKey} options={ranked.map(value => ({ value, title: statName(value), name: <>{!derived[value] && <Icon stat={value} />}{derived[value]?.short ?? statName(value)}</> }))} /></div>
     <div className="toolbar">{picker}<Choice label="Rarity" value={rarity} onChange={setRarity} options={['All', ...rarities.slice(0, 7)].map(value => ({ value, name: <span data-rarity={value}>{value}</span>, title: value }))} /></div>
-    {list.length ? <Bars name="Compare" list={list.map(item => ({ id: item.id, name: item.display_name, image: item.image, href: pathOf(item), value: read(item)!, text: number(read(item)!, 2) + unit(key), fx: key === 'rate' ? rateText(item, star) : `${upper(label(key))} of ${item.display_name} at ${stars(star)}. Read from the game.` }))} /> : <p className="none">No {rarity} item has this stat.</p>}</>
+    {list.length ? <Bars name="Compare" list={list.map(item => ({ id: item.id, name: item.display_name, image: item.image, href: pathOf(item), value: read(item)!, text: number(read(item)!, 2) + unit(key), fx: derived[key] ? derived[key].text(item, star) : `${upper(label(key))} of ${item.display_name} at ${stars(star)}. Read from the game.` }))} /> : <p className="none">No {rarity} item has this stat.</p>}</>
 }
 function Rewards() {
   const { target, rows, picker } = useRewards()
@@ -529,7 +536,7 @@ function Accuracy() {
   const data = useAccuracy()
   const lead = (row: Row) => { const { player, opponent } = fights[row.n].fixture; return player.end_hp - opponent.end_hp }
   const place = (value: number) => 50 + Math.max(-1, Math.min(1, value / .65)) * 50
-  return <><Head title="Simulator accuracy" text={data.error ? `The simulator could not run: ${data.error}` : data.done < data.total ? `Running recorded fight ${data.done + 1} of ${data.total}.` : `The simulator picks the right winner in ${data.winners} of ${data.total} recorded fights. HP lead is your HP minus rival HP at the end.`}><Verdicts data={data} /></Head>
+  return <><Head title="Simulator accuracy" text={data.error ? `The simulator could not run: ${data.error}` : data.done < data.total ? `Running recorded fight ${data.done + 1} of ${data.total}.` : `Right winner in ${data.winners} of ${data.total} fights recorded in the game. HP lead is your HP minus rival HP at the end.`}><Verdicts data={data} /></Head>
     <Cells name="Accuracy" rows={data.rows} id={row => row.id} cols={[
       { key: 'id', head: 'Fight', cell: row => <FightLink id={row.id}><b className="open">{row.id}</b></FightLink> },
       { key: 'real', head: 'HP lead, recorded', value: lead, cell: row => signed(lead(row)), fx: row => `= ${number(fights[row.n].fixture.player.end_hp)} - ${number(fights[row.n].fixture.opponent.end_hp)}. Recorded in the game.` },

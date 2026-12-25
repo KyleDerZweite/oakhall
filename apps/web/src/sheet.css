@@ -411,7 +411,7 @@
 
 /* States. The same for every control: a lighter surface under the pointer, a green line around the selection. */
 .sheet :is(a,button,.cells td,.block,.pick-button,.pick-list [role=option],.command [role=option],.stepper,.field) {transition:background-color var(--fast),border-color var(--fast),color var(--fast)}
-.sheet :is(.menu-top,.menu-arrow,.menu-button,.menu-links a,.menu-build>a,.menu-find li a,.pick-button,.choice button,.stepper button,.quiet,.search-button,.tabs a,.kind-links a,.start-row a,.links a,.faces a,.icons a,.slot,.palette-grid button,.cells :is(th,.group) button,.stop-empty,a.block:not([data-type=fight])):hover:enabled,
+.sheet :is(.menu-top,.menu-arrow,.menu-button,.menu-links a,.menu-build>a,.menu-find li a,.pick-button,.choice button:not([aria-checked=true]),.stepper button,.quiet,.search-button,.tabs a,.kind-links a,.start-row a,.links a,.faces a,.icons a,.slot,.palette-grid button,.cells :is(th,.group) button,.stop-empty,a.block:not([data-type=fight])):hover:enabled,
 .sheet :is(.menu-top,.menu-links a,.menu-build>a,.menu-find li a,.tabs a,.kind-links a,.start-row a,.links a,.faces a,.icons a,a.block:not([data-type=fight])):hover {background-color:var(--hover)}
 .sheet :is(.pick-list,.command) [data-at] {background:var(--hover);color:inherit;box-shadow:inset 2px 0 var(--accent)}
 .sheet .pick-list [data-at] small {color:var(--dim)}
