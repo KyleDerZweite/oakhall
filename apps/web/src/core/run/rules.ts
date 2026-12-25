@@ -14,7 +14,7 @@ export const rules: Rule[] = [
   { ...shop, name: 'Luck', status: 'older', file: 'shop.ts', text: 'Luck is the chance that a reroll gives a Lucky Shop. 1 in 1,000 Lucky Shops is the hidden one.' },
   { ...shop, name: 'Kinds of Lucky Shops', status: 'assumed', file: 'shop.ts', text: 'All 35 are equally likely, and so is every item that fits the text. We do not know the real odds.' },
   { ...shop, name: 'Unknown Lucky Shops', status: 'missing', file: 'shop.ts', text: 'For 8 of them we do not know the offers or prices. They show normal offers and say so.' },
-  { ...shop, name: 'Copies per star', status: 'older', file: 'shop.ts', text: 'Three copies make 1 star, six make 2 stars.' },
+  { ...shop, name: 'Copies per star', status: 'checked', file: 'shop.ts', text: 'Three copies make 1 star, six make 2 stars.' },
   { ...chest, name: 'Odds inside chests', status: 'assumed', file: 'loot.ts', text: 'Every reward of a chest is equally likely.' },
   { ...present, name: 'Odds inside presents', status: 'assumed', file: 'loot.ts', text: 'Every reward of a present is equally likely. The Leftover Package picks one of four rarities first.' },
   { ...health, name: 'Max HP per level', status: 'checked', file: 'health.ts', text: 'Compared with the start HP of the recorded fights. The Health page shows the result.' },
