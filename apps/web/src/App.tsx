@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
-import { findPage, isKind, kinds, sourceUrl, version } from './core/data'
+import { findPage, isKind, kinds } from './core/data'
 import type { Page } from './core/design'
 import { remember } from './core/menu'
 import { soon, type SoonId } from './core/parts'
 import { follow, usePath } from './core/route'
+import { Command } from './core/command'
 import { Rail } from './core/scroll'
-import { section, sections } from './core/site'
-import { useSlash } from './core/ui'
+import { section } from './core/site'
 import { design } from './sheet'
 
 function render(path: string): { page: Page; title: string; view: React.ReactNode; entry?: string } {
@@ -28,15 +28,13 @@ function render(path: string): { page: Page; title: string; view: React.ReactNod
 
 export default function App() {
   const path = usePath()
-  useSlash()
   const now = render(path)
   useEffect(() => { document.title = now.title + ' · Oakhall' }, [now.title])
   useEffect(() => { if (now.entry) remember(now.entry) }, [now.entry])
   const { Frame } = design
   return <div className="site sheet" onClick={follow}>
     <Frame page={now.page} path={path}>{now.view}</Frame>
-    <footer className="credits"><nav aria-label="All sections">{sections.map(each => <a key={each.id} href={each.path}>{each.name}</a>)}<a href="/about/">Method and limits</a></nav>
-      <p>Data and simulator from <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>, game {version}. Catalog contributions <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</p></footer>
+    <Command />
     <Rail />
   </div>
 }

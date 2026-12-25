@@ -1,4 +1,4 @@
-import { entries, fights, kindPath, kinds, type Kind } from './data'
+import { entries,fights,kindPath,kinds,type Kind } from './data';
 
 export type SectionId = 'sim' | 'wiki' | 'stats'
 export type Link = { name: string; path: string; text: string; image: string; soon?: boolean; count?: number }
@@ -7,18 +7,18 @@ export type Section = { id: SectionId; name: string; path: string; text: string;
 
 const kindInfo: Record<Kind, [text: string, image: string]> = {
   item: ['Abilities and numbers at every star level', '/sprites/ui/melee_damage.webp'],
-  potion: ['What each one does and costs', entries.find(entry => entry.kind === 'potion')!.image!],
+  potion: ['What each one does and costs', '/sprites/potions/wrath_potion.webp'],
   perk: ['Your choice on day 1', entries.find(entry => entry.kind === 'perk')!.image!],
   encounter: ['Who appears on which day', entries.find(entry => entry.kind === 'encounter')!.image!],
   slot: ['Special places in the tower', entries.find(entry => entry.kind === 'slot' && entry.ref === 'frog')!.image!],
   effect: ['Burn, Bleed, Poison and more', '/sprites/ui/burn.webp'],
-  pack: ['Items that belong together', entries.find(entry => entry.kind === 'pack' && entry.image)!.image!],
+  pack: ['Items that belong together', '/pack.svg'],
   chest: ['What can be inside', '/sprites/chest/legendary.webp'],
   present: ['Rewards for each color', '/sprites/presents/red_present.webp'],
 }
 export const sections: Section[] = [
   { id: 'sim', name: 'Simulator', path: '/sim/', text: 'Try it here before you try it in a run.', links: [
-    { name: 'Combat', path: '/sim/combat/', text: 'Two towers, 40 simulated fights', image: '/sprites/ui/melee_damage.webp' },
+    { name: 'Combat', path: '/sim/combat/', text: 'Two towers, one fight', image: '/sprites/ui/melee_damage.webp' },
     { name: 'Shop', path: '/sim/shop/', text: 'Reroll and count the gold', image: '/sprites/ui/gold.webp', soon: true },
     { name: 'Chest', path: '/sim/chest/', text: 'Open chests by merge level', image: '/sprites/chest/legendary.webp', soon: true },
     { name: 'Present', path: '/sim/present/', text: 'Unwrap all eight presents', image: '/sprites/presents/red_present.webp', soon: true },

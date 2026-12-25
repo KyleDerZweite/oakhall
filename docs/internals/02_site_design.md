@@ -7,11 +7,11 @@ comes second, checking a number third.
 
 | Page | Question it answers |
 | --- | --- |
-| `/` | What can I look up or test right now? |
+| `/` | What can I look up or test right now? One sheet that fits on the screen. |
 | `/sim/` | Which fight do I want to try? Own build, empty towers, the Oak or a recorded fight. |
 | `/sim/combat/` | Who wins, and which item did the work? |
 | `/sim/shop/`, `/sim/chest/`, `/sim/present/` | What is planned, and what helps until then? |
-| `/wiki/` | Where is the thing I am thinking of? Searches every kind at once. Who appears on which day? |
+| `/wiki/` | Which kinds of entries are there? What is in each pack? Who appears on which day? |
 | `/wiki/<kind>/` | Which entries of this kind fit my criteria? |
 | `/wiki/<kind>/<id>/` | What does it do, how does it scale, where do I get it, what works with it? In this order. |
 | `/stats/` | What are the most useful numbers, and can I trust them? |
@@ -31,6 +31,22 @@ pages to `core/site.ts`, so menus and tabs pick them up.
 The site is a spreadsheet for a pixel art game. Tables, bars and one line chart
 carry the content. Numbers that are derived or read from the game explain
 themselves in the formula bar.
+
+The home page takes this literally. Every block sits on cells with an address,
+and formulas refer to real cells of the sheet. Give a block its place as a range,
+such as `at="A2:B3"`. The rest of the grid stays empty.
+
+- One cell is always selected, so the formula bar never shows a placeholder.
+  Pages without numbers have no formula bar.
+- On scrolling, the header folds into the line of the formula bar.
+- There is no footer. The tabs navigate, and the credits are on `/about/`.
+- There is one search, `core/command.tsx`. Pages add filters, not a second search.
+- Rarities use their color and packs their tag everywhere, also in dropdowns.
+- A fight shows one simulated fight: the one with the median HP lead of 40. Do not
+  chart all of them there. The accuracy page shows the spread.
+
+Spacing uses 4, 8, 12, 16, 24 and 32 px. Corners are square. Hover, focus,
+selection and transition times are defined once, under States in `sheet.css`.
 
 Decoration comes from the game only: item sprites, star badges, slot frames, HP
 bars and the stepped button. The pixel font is for the logo, HP, results and

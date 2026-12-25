@@ -1,4 +1,4 @@
-import { useEffect, useRef, type HTMLAttributes, type RefObject } from 'react'
+import { useEffect,useRef,type HTMLAttributes,type RefObject } from 'react';
 
 /** A scrollbar drawn by the site. It follows a scroll area, or the page without `of`. Wheel, touch and keys stay native. */
 export function Rail({ of, axis = 'y' }: { of?: RefObject<HTMLElement | null>; axis?: 'x' | 'y' }) {

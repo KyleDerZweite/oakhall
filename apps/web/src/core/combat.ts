@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from 'react'
-import { batch, trace, type Batch, type Side, type Trace } from '@oakhall/simulator'
-import { fights, item, items, number, slots as slotTypes, version, type Item } from './data'
+import { useSyncExternalStore } from 'react';
+import { batch,trace,type Batch,type Side,type Trace } from '@oakhall/simulator';
+import { fights,item,items,number,slots as slotTypes,version,type Item } from './data';
 
 export type Placed = { id: string; star: number; /** Changed values. Everything else comes from the catalog. */ stats: Record<string, number> }
 export type Tower = {
@@ -9,7 +9,7 @@ export type Tower = {
 }
 export type Mode = 'duel' | 'oak'
 export type Spot = { side: Side; slot: number }
-export type Result = { key: string; mode: Mode; trace: Trace; batch: Batch; team: Member[]; startHp: [number, number] }
+export type Result = { key: string; mode: Mode; trace: Trace; batch: Batch; /** The simulated fight on show: HP of both sides and seconds. */ shown: Batch['samples'][number]; team: Member[]; startHp: [number, number] }
 export type Member = { id: number; side: Side; slot: number; star: number; item: Item }
 export type State = {
   mode: Mode; day: number; player: Tower; opponent: Tower; spot: Spot; fight: string | null
@@ -109,8 +109,10 @@ export const actions = {
       const json = fixture(now)
       // Every click uses new seeds, so repeated runs show how much luck decides.
       const start = now.result?.key === key ? now.result.batch.start + runs : 0
-      const [many, one] = await Promise.all([batch(json, start, runs), trace(json, start)])
-      set({ running: false, result: { key, mode: now.mode, trace: one, batch: many, team: team(now), startHp: [now.player.hp, now.mode === 'oak' ? oakHp : now.opponent.hp] } })
+      const many = await batch(json, start, runs)
+      const index = middle(many, now.mode)
+      const one = await trace(json, start + index)
+      set({ running: false, result: { key, mode: now.mode, trace: one, batch: many, shown: many.samples[index], team: team(now), startHp: [now.player.hp, now.mode === 'oak' ? oakHp : now.opponent.hp] } })
     } catch (error) {
       set({ running: false, error: 'The simulator stopped: ' + String((error as Error).message ?? error) })
     }
@@ -138,9 +140,14 @@ export function team(now: State): Member[] {
   return sides.flatMap(side => (side === 'player' ? now.player : rival(now)).items.flatMap((placed, slot) => placed ? [{ id: ++id, side, slot, star: placed.star, item: item(placed.id) }] : []))
 }
 
+/** The fight to show: the one with the median HP lead, or the median length against the Oak. Sample n used seed start + n. */
+export function middle({ samples }: Pick<Batch, 'samples'>, mode: Mode) {
+  const rank = samples.map(([player, opponent, seconds], index) => ({ index, value: mode === 'oak' ? seconds : Math.max(0, player) - Math.max(0, opponent) })).sort((a, b) => a.value - b.value)
+  return rank[rank.length >> 1].index
+}
 /** What the player reads after a run. */
-export function summary({ mode, batch, trace, team, startHp }: Result) {
-  const [playerStart, opponentStart] = startHp
+export function summary({ mode, batch, shown, trace, team, startHp }: Result) {
+  const opponentStart = startHp[1]
   const seconds = batch.seconds.mean
   const rows = team.map(member => {
     const damage = trace.damage[member.side].find(entry => entry.id === member.id)
@@ -148,9 +155,12 @@ export function summary({ mode, batch, trace, team, startHp }: Result) {
   })
   const dealt = opponentStart - batch.opponentHp.mean
   const wins = Math.round(batch.playerWinRate * batch.fights)
-  const losses = Math.round(batch.opponentWinRate * batch.fights)
-  const headline = mode === 'oak' ? `${number(dealt)} damage` : wins === batch.fights ? 'You win every fight' : losses === batch.fights ? 'You lose every fight' : `You win ${wins} of ${batch.fights} fights`
-  return { rows, seconds, dealt, dps: dealt / Math.max(seconds, .1), wins, losses, headline, playerStart, opponentStart, best: Math.max(...rows.map(row => row.damage), 1) }
+  const [left, rivalLeft, length] = shown.map(value => Math.max(0, value))
+  const headline = mode === 'oak' ? `${number(opponentStart - rivalLeft)} damage` : left > rivalLeft ? 'You win' : left < rivalLeft ? 'You lose' : 'Draw'
+  // Says how typical the fight on show is.
+  const note = mode === 'oak' ? `Simulated: you last ${number(length, 1)} s at ${number((opponentStart - rivalLeft) / Math.max(length, .1))} damage per second.`
+    : `One simulated fight, ${number(length, 1)} s long. You win ${wins} of ${batch.fights}.`
+  return { rows, seconds, dealt, dps: dealt / Math.max(seconds, .1), headline, note, best: Math.max(...rows.map(row => row.damage), 1) }
 }
 export const recorded = (id: string | null) => fights.find(fight => fight.id === id)?.fixture
 export const slotName = (id: string) => slotTypes.find(slot => slot.id === id)?.display_name ?? 'Plain slot'
