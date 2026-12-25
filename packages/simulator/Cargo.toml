@@ -1,0 +1,22 @@
+[package]
+name = "oakhall-simulator"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# One revision pins the simulator and the catalog. packages/data/import.ts reads it from here.
+[dependencies]
+oakentower-catalog = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "874b5ffbb05060a845156feb4cb2e8b3330e0634" }
+oakentower-combat = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "874b5ffbb05060a845156feb4cb2e8b3330e0634" }
+oakentower-otfr = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "874b5ffbb05060a845156feb4cb2e8b3330e0634" }
+serde_json = "1"
+wasm-bindgen = "=0.2.105"
+
+[profile.release]
+lto = true
+opt-level = "s"
+panic = "abort"

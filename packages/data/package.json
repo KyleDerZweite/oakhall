@@ -1,0 +1,6 @@
+{
+  "name": "@oakhall/data",
+  "private": true,
+  "type": "module",
+  "exports": "./generated/catalog.json"
+}

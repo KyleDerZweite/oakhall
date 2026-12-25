@@ -1,0 +1,23 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "oakhall",
+    },
+    "packages/data": {
+      "name": "@oakhall/data",
+    },
+    "packages/simulator": {
+      "name": "@oakhall/simulator",
+      "dependencies": {
+        "@oakhall/data": "workspace:*",
+      },
+    },
+  },
+  "packages": {
+    "@oakhall/data": ["@oakhall/data@workspace:packages/data"],
+
+    "@oakhall/simulator": ["@oakhall/simulator@workspace:packages/simulator"],
+  }
+}

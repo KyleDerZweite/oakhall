@@ -1,0 +1,16 @@
+{
+  "name": "oakhall",
+  "private": true,
+  "packageManager": "bun@1.5.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "data": "bun packages/data/import.ts",
+    "sim": "bun run --filter @oakhall/simulator build",
+    "generate": "bun run data && bun run sim",
+    "check": "bun run generate",
+    "test": "bun run generate && bun test"
+  }
+}
