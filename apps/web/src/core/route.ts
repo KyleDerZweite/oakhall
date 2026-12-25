@@ -13,12 +13,14 @@ export function fade(change: () => void) {
   if (!document.startViewTransition || calm()) return change()
   document.startViewTransition(() => flushSync(change))
 }
-export function go(path: string) {
-  if (path === location.pathname + location.search) return
+/** `hash` names the part of the page to scroll to. */
+export function go(path: string, hash = '') {
+  if (path === location.pathname + location.search) return document.getElementById(hash.slice(1))?.scrollIntoView()
   fade(() => {
-    history.pushState(null, '', path)
+    history.pushState(null, '', path + hash)
     notify()
     scrollTo(0, 0)
+    if (hash) requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView())
   })
 }
 /** Links stay plain anchors. Clicks on internal ones change the page without a reload. */
@@ -27,5 +29,5 @@ export function follow(event: React.MouseEvent) {
   if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   if (link.origin !== location.origin || link.target || link.hasAttribute('download') || link.getAttribute('href')?.startsWith('#')) return
   event.preventDefault()
-  go(link.pathname + link.search)
+  go(link.pathname + link.search, link.hash)
 }

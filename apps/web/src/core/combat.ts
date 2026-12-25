@@ -100,15 +100,16 @@ export const actions = {
   clear: (side: Side) => tower(side, () => ({ items: Array(6).fill(null), kinds: Array(6).fill('normal') })),
   flip: () => set({ player: state.opponent, opponent: state.player, fight: null }),
   load: (id: string) => set({ mode: 'duel', player: fromFight(id, 'player'), opponent: fromFight(id, 'opponent'), fight: id, result: null }),
-  async run() {
+  /** Every click uses new seeds, so repeated runs show how much luck decides. */
+  run: () => actions.runFrom(state.result?.key === keyOf(state) ? state.result.batch.start + runs : 0),
+  /** Runs the fights with this seed and the ones after it. */
+  async runFrom(start: number) {
     if (state.running) return
     const now = state
     const key = keyOf(now)
     set({ running: true, error: '' })
     try {
       const json = fixture(now)
-      // Every click uses new seeds, so repeated runs show how much luck decides.
-      const start = now.result?.key === key ? now.result.batch.start + runs : 0
       const many = await batch(json, start, runs)
       const index = middle(many, now.mode)
       const one = await trace(json, start + index)

@@ -28,10 +28,20 @@ dropdown holds links and one live element, such as the current build. Do not
 repeat the page list there. Add new
 pages to `core/site.ts`, so menus and tabs pick them up.
 
-The rules of the shop, chests, presents and max HP are in `core/roll.ts`, without
-any interface. They take their random numbers as an argument, so tests can repeat
-them. A rule that we assume is labeled as such on the page. The Health page
-compares its formula with the start HP of the recorded fights.
+## Stand-ins for oakentower-rs
+
+Rules of a run belong in oakentower-rs. Until it has them, `core/run/` holds a
+stand-in without any interface: `shop.ts`, `loot.ts`, `health.ts` and the random
+number generator in `rng.ts`. `rules.ts` lists every rule with its status, and
+`/about/#rules` shows that list. Add an entry for each new stand-in or known gap.
+
+To replace a stand-in, bind the crate in `packages/simulator`, keep the function names
+that the pages use, then delete the file and its entries. The tests in `run.test.ts`
+describe what the replacement has to do. Do not add combat rules here. List a gap in
+the fight as "Not simulated" instead.
+
+Everything random takes an `Rng` as an argument. A seed and the same clicks always give
+the same result.
 
 ## Look
 

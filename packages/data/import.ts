@@ -63,7 +63,7 @@ function recordedFights() {
 }
 
 try {
-  const paths = ['GAME_VERSION', 'data/fixtures', 'data/ui', ...kinds.map(kind => 'data/' + kind)]
+  const paths = ['GAME_VERSION', 'data/fixtures', 'data/ui', 'data/locales/en.json', ...kinds.map(kind => 'data/' + kind)]
   const archive = execFileSync('git', ['-C', source, 'archive', revision, ...paths], { maxBuffer: 64 * 1024 * 1024 })
   execFileSync('tar', ['-xf', '-', '-C', stage], { input: archive })
   const version = readFileSync(join(stage, 'GAME_VERSION'), 'utf8').trim()
@@ -96,6 +96,10 @@ try {
     }
   }
 
+  const texts: Record<string, string> = JSON.parse(readFileSync(join(stage, 'data/locales/en.json'), 'utf8')).lucky_rolls
+  const luckyRolls = Object.entries(texts).map(([id, text]) => ({ id, text }))
+  assert.ok(luckyRolls.length && strings(Object.values(texts)), 'Lucky Shops need a text')
+
   const next = join(stage, 'sprites')
   const sets = [items, effects, encounters, packs, perks, potions, slots, chests, presents, candy]
   for (const [index, kind] of kinds.entries()) {
@@ -110,7 +114,7 @@ try {
     copyFileSync(join(stage, 'data/ui', name), join(next, 'ui', name))
   }
   writeFileSync(join(stage, 'catalog.json'), JSON.stringify({
-    version, revision, items, effects, encounters, packs, perks, potions, slots, chests, presents, candy, fights,
+    version, revision, items, effects, encounters, packs, perks, potions, slots, chests, presents, candy, luckyRolls, fights,
   }))
   mkdirSync(resolve(sprites, '..'), { recursive: true })
   const previous = join(output, 'previous-sprites')

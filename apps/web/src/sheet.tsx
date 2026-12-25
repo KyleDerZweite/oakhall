@@ -11,10 +11,11 @@ import {
 abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,FightLink,fightCards,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Notes,OddsNote,Palette,RunButton,
 ShopSlider,SlotButton,StartLink,starts,starOptions,Tools,TowerStats,useAccuracy,useFirstRun,useOdds,useResult,useRewards,useStar,useWiki,verdictShort,Verdicts,vitals,waitText,type Accuracy as Checked,type LootRow,type Row,
 } from './core/parts'
-import { Picker, Choice, Face, Tag } from './core/ui'
+import { Picker, Choice, Face, SeedBox, Tag } from './core/ui'
 import { Team } from './core/blocks'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
+import { rules, statusText } from './core/run/rules'
 import { section,sections } from './core/site'
 
 /* Every number on the site can explain itself: `fx` marks it, the formula bar in the frame shows the text. */
@@ -378,7 +379,7 @@ function Combat() {
           <div className="plot"><h3>HP over one simulated fight<button type="button" className="quiet" onClick={toggle}>{playing ? <Pause /> : <Play />}{playing ? 'Stop' : 'Replay'}</button></h3><Life result={result} at={at} onAt={point} /></div>
           <div className="loadouts"><Loadout result={result} side="player" />{result.mode === 'duel' && <Loadout result={result} side="opponent" />}</div></div>}</div>
       <Tower side="opponent" result={old ? null : result} at={at} /></div>
-    {result && <div className="after" data-old={old || undefined}><section><h2 className="title">How it ended</h2><Ending result={result} /></section><section className="after-notes"><h2 className="title">What to keep in mind</h2><Notes /></section></div>}</>
+    {result && <div className="after" data-old={old || undefined}><section><h2 className="title">How it ended<small>Seeds {result.batch.start} to {result.batch.start + result.batch.fights - 1}, shown: {result.trace.seed}</small></h2><Ending result={result} /><div className="seed-row"><span>First seed</span><SeedBox value={result.batch.start} onChange={actions.runFrom} /></div></section><section className="after-notes"><h2 className="title">What to keep in mind</h2><Notes /></section></div>}</>
 }
 
 const lootCols: Col<LootRow>[] = [
@@ -538,6 +539,7 @@ function Accuracy() {
     ]} /></>
 }
 const credits = <span id="credits">Data and simulator come from <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>, game version {version}. Catalog contributions are licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
-const About = () => <><Head title="Method and limits" text="Where our numbers come from, and when you should doubt them." /><Cells name="Method" rows={[...about, { title: 'Credits', text: credits }]} id={row => row.title} cols={[{ key: 'title', head: 'Question', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Answer', type: 'wrap', cell: row => row.text }]} /></>
+const About = () => <><Head title="Method and limits" text="Where our numbers come from, and when you should doubt them." /><Cells name="Method" rows={[...about, { title: 'Credits', text: credits }]} id={row => row.title} cols={[{ key: 'title', head: 'Question', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Answer', type: 'wrap', cell: row => row.text }]} />
+  <h2 className="title" id="rules">What is known and what we assume</h2><Cells name="Rules" rows={rules} id={row => row.name} cols={[{ key: 'page', head: 'Simulator', cell: row => <a className="open" href={row.path}>{row.page}</a> }, { key: 'name', head: 'Rule', cell: row => row.name }, { key: 'status', head: 'Status', cell: row => <span className="verdict" data-status={row.status}><i />{statusText[row.status]}</span> }, { key: 'text', head: 'What we do', type: 'wrap', cell: row => row.text }]} /></>
 
 export const design: Design = { Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, About }
