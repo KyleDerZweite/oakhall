@@ -3,7 +3,7 @@ import { chance, item, number, packs, shopOdds, shopRarities, shopSize, stars } 
 import { bonuses, health, healthCheck, healthSteps, type Bonus } from './core/run/health'
 import { chestLoot, lootChances, open, openingsUntil, presentLoot, reward, type Loot } from './core/run/loot'
 import { newSeed, Rng } from './core/run/rng'
-import { cheapRerolls, copiesChance, firstShop, luckyShops, pay, quantile, reroll, rerollsFor, rerollTotal, search, shopPool, type Credits, type Goods, type Lucky, type Setup } from './core/run/shop'
+import { cheapRerolls, copiesChance, firstShop, luckyShops, pay, plan, quantile, reroll, search, shopPool, shopsFor, type Credits, type Goods, type Lucky, type Setup } from './core/run/shop'
 import { Choice, Picker, SeedBox, Stepper, Tag } from './core/ui'
 import { Cells, Columns, fx, Gold, Head, type Col } from './sheet'
 
@@ -69,8 +69,8 @@ function Spread({ name, sorted, done, step }: { name: string; sorted: number[] |
 }
 
 /* Shop */
-type Visit = { rng: Rng; offers: Goods[]; lucky: Lucky | null; bought: number[]; shops: number; rerolls: number; paid: number; credits: Credits; spent: number; items: number; bag: string[]; seen: number[]; luckies: number }
-type ShopSetup = { level: number; size: number; price: number; off: string[]; luck: number; credits: Credits; seed: number; want: string; copies: number }
+type Visit = { rng: Rng; offers: Goods[]; lucky: Lucky | null; bought: number[]; day: number; shops: number; rerolls: number; paid: number; credits: Credits; spent: number; items: number; bag: string[]; seen: number[]; luckies: number }
+type ShopSetup = { level: number; size: number; price: number; off: string[]; luck: number; credits: Credits; perDay: number; seed: number; want: string; copies: number }
 const rowOf = (id: string) => shopRarities.indexOf(item(id).rarity)
 const rulesOf = ({ level, size, price, luck, off }: ShopSetup): Setup => ({ level, size, start: price, luck, pool: shopPool(off) })
 /** Only normal shops count here, since Lucky Shops do not follow the odds of the level. */
@@ -78,13 +78,19 @@ const tally = (seen: number[], offers: Goods[]) => seen.map((before, n) => befor
 const enter = (setup: ShopSetup): Visit => {
   const rng = Rng.seeded(setup.seed)
   const { offers } = firstShop(rulesOf(setup), rng)
-  return { rng, offers, lucky: null, bought: [], shops: 1, rerolls: 0, paid: 0, credits: setup.credits, spent: 0, items: 0, bag: [], seen: tally([0, 0, 0, 0], offers), luckies: 0 }
+  return { rng, offers, lucky: null, bought: [], day: 1, shops: 1, rerolls: 0, paid: 0, credits: setup.credits, spent: 0, items: 0, bag: [], seen: tally([0, 0, 0, 0], offers), luckies: 0 }
 }
 const next = (rules: Setup, visit: Visit): Visit => {
   const rng = visit.rng.copy()
   const { cost, paid, credits } = pay(visit.paid, rules.start, visit.credits)
   const { offers, lucky } = reroll(rules, rng, visit.credits.sure > 0, visit.bag.filter(id => item(id).id === id))
   return { ...visit, rng, offers, lucky, bought: [], shops: visit.shops + 1, rerolls: visit.rerolls + 1, paid, credits, spent: visit.spent + cost, luckies: visit.luckies + (lucky ? 1 : 0), seen: lucky ? visit.seen : tally(visit.seen, offers) }
+}
+/** A new day brings a free shop and the first reroll price. */
+const sleep = (rules: Setup, visit: Visit): Visit => {
+  const rng = visit.rng.copy()
+  const { offers } = firstShop(rules, rng)
+  return { ...visit, rng, offers, lucky: null, bought: [], day: visit.day + 1, shops: visit.shops + 1, paid: 0, seen: tally(visit.seen, offers) }
 }
 const choosable = packs.filter(pack => pack.display_name !== 'Neutral').map(pack => pack.display_name)
 const wantable = shopPool([]).flat().sort((a, b) => a.display_name.localeCompare(b.display_name)).map(each => ({ value: each.id, name: each.display_name, image: each.image, note: each.rarity, rarity: each.rarity }))
@@ -95,7 +101,7 @@ const credit = [['free', 'Free'], ['cheap', 'Half price'], ['sure', 'Lucky']] as
 const PriceTag = ({ price }: { price?: number }) => price === undefined ? <>No price known</> : price === 0 ? <>Free</> : <Gold value={price} />
 
 export function Shop() {
-  const [setup, putSetup] = useKept<ShopSetup>('shop', () => ({ level: 4, size: shopSize, price: 3, off: [], luck: 0, credits: { free: 0, cheap: 0, sure: 0 }, seed: newSeed(), want: 'fire_orb', copies: 3 }))
+  const [setup, putSetup] = useKept<ShopSetup>('shop', () => ({ level: 4, size: shopSize, price: 3, off: [], luck: 0, credits: { free: 0, cheap: 0, sure: 0 }, perDay: cheapRerolls, seed: newSeed(), want: 'fire_orb', copies: 3 }))
   const [visit, putVisit] = useKept<Visit>('visit', () => enter(setup))
   /** Everything that changes the odds or the price starts the visit again. */
   const change = (part: Partial<ShopSetup>) => { const now = { ...setup, ...part }; putSetup(now); putVisit(enter(now)) }
@@ -110,8 +116,8 @@ export function Shop() {
   const price = pay(visit.paid, setup.price, visit.credits).cost
   // Lucky Shops ignore packs and levels, so with Luck every item can show up.
   const possible = roll > 0 || setup.luck > 0 || setup.credits.sure > 0
-  const { want, copies, credits, seed } = setup
-  const { sorted, done } = useSearches(JSON.stringify({ ...setup, seed: 0 }), rng => possible ? search(rules, credits, want, copies, rng) : Infinity, seed)
+  const { want, copies, credits, perDay, seed } = setup
+  const { sorted, done } = useSearches(JSON.stringify({ ...setup, seed: 0 }), rng => possible ? search(rules, credits, want, copies, perDay, rng) : Infinity, seed)
   const buy = (n: number) => putVisit({ ...visit, bought: [...visit.bought, n], items: visit.items + (visit.offers[n].price ?? 0), bag: [...visit.bag, visit.offers[n].id] })
   const seek = () => { let now = visit; do now = next(rules, now); while (!now.offers.some(({ id }) => id === want) && now.shops < visit.shops + 500); putVisit(now) }
   const rarityCols: Col<number>[] = [
@@ -121,17 +127,15 @@ export function Shop() {
     { key: 'seen', head: 'Simulated', value: n => visit.seen[n], cell: n => number(visit.seen[n]), fx: n => `${number(visit.seen[n])} of the ${number(total)} items in your simulated shops are ${shopRarities[n]}. Lucky Shops do not count.` },
     { key: 'share', head: 'Share', value: n => visit.seen[n] / total, bar: true, cell: n => number(visit.seen[n] / total * 100, 1) + '%', fx: n => `= D${n + 1} / SUM(D1:D4) = ${number(visit.seen[n])} / ${number(total)}` },
   ]
-  type Part = { part: number; rerolls: number; formula?: number }
-  const partRows: Part[] = sorted ? parts.map(part => ({ part, rerolls: quantile(sorted, part), formula: rerollsFor(part, roll, setup.size, copies) })) : []
-  const known = (each: Part, value: number) => Number.isFinite(each.rerolls) ? value : undefined
-  const gold = (each: Part, value: number) => Number.isFinite(each.rerolls) ? <Gold value={value} /> : ''
-  const paidRerolls = (each: Part) => Math.max(0, each.rerolls - credits.free)
+  type Part = { part: number; shops: number; formula?: number; days?: number; rerolls?: number; gold?: number }
+  const partRows: Part[] = sorted ? parts.map(part => { const shops = quantile(sorted, part); return { part, shops, formula: shopsFor(part, roll, setup.size, copies), ...(Number.isFinite(shops) ? plan(shops, perDay, setup.price, credits) : {}) } }) : []
   const partCols: Col<Part>[] = [
     { key: 'part', head: 'Searches', value: each => each.part, cell: each => each.part * 100 + '%', fx: each => `${number(each.part * tries)} of ${number(tries)} simulated searches ended by this row.` },
-    { key: 'rerolls', head: 'Rerolls', value: each => each.rerolls, cell: each => Number.isFinite(each.rerolls) ? number(each.rerolls) : 'Over 2,000', fx: each => Number.isFinite(each.rerolls) ? `Simulated. ${each.part * 100}% of the searches found ${count(copies, 'copy').replace('copys', 'copies')} within ${count(each.rerolls, 'reroll')}.` : 'Each search stops after 2,000 rerolls.' },
-    { key: 'formula', head: 'Without Luck', value: each => each.formula, cell: each => each.formula === undefined ? '' : number(each.formula), fx: each => `Rerolls by formula, for normal shops only. Chance after ${count(each.formula!, 'reroll')}: ${chance(copiesChance(roll, (each.formula! + 1) * setup.size, copies))}. Estimated.` },
-    { key: 'low', head: 'At the first price', value: each => known(each, paidRerolls(each) * setup.price), cell: each => gold(each, paidRerolls(each) * setup.price), fx: each => `= (B${partRows.indexOf(each) + 1} - ${credits.free}) * ${setup.price}. Cost if the price never rises.` },
-    { key: 'high', head: 'All in one go', value: each => known(each, rerollTotal(each.rerolls, setup.price, credits)), cell: each => gold(each, Number.isFinite(each.rerolls) ? rerollTotal(each.rerolls, setup.price, credits) : 0), fx: () => `The first ${cheapRerolls} paid rerolls cost ${setup.price} gold each. Every one after that costs 2 more than the last.` },
+    { key: 'shops', head: 'Shops', value: each => each.shops, cell: each => Number.isFinite(each.shops) ? number(each.shops) : 'Over 2,000', fx: each => Number.isFinite(each.shops) ? `Simulated. ${each.part * 100}% of the searches found ${copies === 1 ? '1 copy' : `${copies} copies`} within ${count(each.shops, 'shop')}.` : 'Each search stops after 2,000 shops.' },
+    { key: 'formula', head: 'Without Luck', value: each => each.formula, cell: each => each.formula === undefined ? '' : number(each.formula), fx: each => `Shops by formula, for normal shops only. Chance after ${count(each.formula!, 'shop')}: ${chance(copiesChance(roll, each.formula! * setup.size, copies))}. Estimated.` },
+    { key: 'days', head: 'Days', value: each => each.days, cell: each => each.days === undefined ? '' : number(each.days), fx: each => `= ROUNDUP(B${partRows.indexOf(each) + 1} / (${perDay} + 1)). Each day has 1 free shop and up to ${count(perDay, 'reroll')}.` },
+    { key: 'rerolls', head: 'Rerolls', value: each => each.rerolls, cell: each => each.rerolls === undefined ? '' : number(each.rerolls), fx: each => `= B${partRows.indexOf(each) + 1} - D${partRows.indexOf(each) + 1}. The first shop of a day needs no reroll.` },
+    { key: 'gold', head: 'Reroll gold', value: each => each.gold, bar: true, cell: each => each.gold === undefined ? '' : <Gold value={each.gold} />, fx: () => perDay > cheapRerolls ? `The first ${cheapRerolls} paid rerolls of a day cost ${setup.price} gold each. Every one after that costs 2 more than the last.` : `Each paid reroll costs ${setup.price} gold. The price only rises after ${cheapRerolls} paid rerolls in one day.` },
   ]
   return <><Head title="Shop" text="Simulated shops with the odds of your level." />
     <div className="rolls sim"><section className="inputs"><Inputs>
@@ -143,20 +147,21 @@ export function Shop() {
       <Input name="Packs"><div className="packs">{choosable.map(pack => { const on = !setup.off.includes(pack); return <button type="button" key={pack} aria-pressed={on} onClick={() => change({ off: on ? [...setup.off, pack] : setup.off.filter(each => each !== pack) })}><Tag pack={pack} /></button> })}</div></Input>
       <Input name="Looking for"><Picker label="Item" value={want} options={wantable} onChange={want => want && putSetup({ ...setup, want })} /></Input>
       <Input name="Copies"><Choice label="Copies" value={copies} options={goals} onChange={copies => putSetup({ ...setup, copies })} /><small>{copies === 1 ? 'Stays at 0 stars' : `Enough for ${stars(goalStar[copies])}`}</small></Input>
+      <Input name="Rerolls a day"><Stepper label="Rerolls" value={perDay} max={200} onChange={perDay => putSetup({ ...setup, perDay })} /><small>For the search. The price rises after {cheapRerolls} paid rerolls a day.</small></Input>
       <Input name="Seed"><SeedBox value={seed} onChange={seed => change({ seed })} /></Input></Inputs></section>
-      <section><h2 className="title">Shop {number(visit.shops)}{visit.lucky && <b className="lucky">Lucky Shop: {visit.lucky.text}</b>}<button type="button" className="quiet" onClick={() => putVisit(enter(setup))}>Start over</button></h2>
+      <section><h2 className="title">Day {number(visit.day)}<small>Shop {number(visit.shops)}</small>{visit.lucky && <b className="lucky">Lucky Shop: {visit.lucky.text}</b>}<button type="button" className="quiet" onClick={() => putVisit(enter(setup))}>Start over</button></h2>
         <div className="offers" style={{ '--count': setup.size } as React.CSSProperties}>{visit.offers.map(({ id, star, price }, n) => <Offer key={n} verb="Buy" id={id} star={star} note={<PriceTag price={price} />} mark={id === want} gone={visit.bought.includes(n) ? 'Bought' : undefined} act={() => buy(n)} />)}</div>
         {visit.lucky && !visit.lucky.known && <p className="dim">We do not know what this Lucky Shop offers or costs. These are normal offers in its place.</p>}
-        <div className="act"><button type="button" className="run" onClick={() => putVisit(next(rules, visit))}>Reroll{price ? <><span>{price}</span><GoldIcon /></> : <span>for free</span>}</button><button type="button" className="run" disabled={!possible} onClick={seek}>Reroll until {wanted.display_name}</button>
-          <dl aria-live="polite"><div {...fx('Shop!Rerolls', `${count(visit.rerolls, 'reroll')}, ${number(visit.paid)} of them paid. The next one costs ${price} gold.`)}><dt>Rerolls</dt><dd>{number(visit.rerolls)}</dd></div>
+        <div className="act"><button type="button" className="run" onClick={() => putVisit(next(rules, visit))}>Reroll{price ? <><span>{price}</span><GoldIcon /></> : <span>for free</span>}</button><button type="button" className="run" disabled={!possible} onClick={seek}>Reroll until {wanted.display_name}</button><button type="button" className="run" onClick={() => putVisit(sleep(rules, visit))}>Next day</button>
+          <dl aria-live="polite"><div {...fx('Shop!Rerolls', `${count(visit.rerolls, 'reroll')}, ${number(visit.paid)} of them paid today. The next one costs ${price} gold.`)}><dt>Rerolls</dt><dd>{number(visit.rerolls)}</dd></div>
             {(visit.luckies > 0 || setup.luck > 0) && <div {...fx('Shop!Lucky', `${number(visit.luckies)} of ${count(visit.rerolls, 'simulated reroll')} gave a Lucky Shop. Your Luck is ${setup.luck}%.`)}><dt>Lucky Shops</dt><dd>{number(visit.luckies)}</dd></div>}
-            <div {...fx('Shop!Reroll gold', `The first ${cheapRerolls} paid rerolls cost ${setup.price} gold each. Every one after that costs 2 more than the last.`)}><dt>Spent on rerolls</dt><dd><Gold value={visit.spent} /></dd></div><div {...fx('Shop!Item gold', `Total price of what you bought: ${count(visit.bag.length, 'item')}.`)}><dt>Spent on items</dt><dd><Gold value={visit.items} /></dd></div></dl></div>
+            <div {...fx('Shop!Reroll gold', `The first ${cheapRerolls} paid rerolls of a day cost ${setup.price} gold each. Every one after that costs 2 more than the last.`)}><dt>Spent on rerolls</dt><dd><Gold value={visit.spent} /></dd></div><div {...fx('Shop!Item gold', `Total price of what you bought: ${count(visit.bag.length, 'item')}.`)}><dt>Spent on items</dt><dd><Gold value={visit.items} /></dd></div></dl></div>
         {(credits.free > 0 || credits.cheap > 0 || credits.sure > 0) && <p className="dim">Left: {credit.filter(([key]) => credits[key] > 0).map(([key, name]) => `${visit.credits[key]} ${name.toLowerCase()}`).join(', ')}.</p>}
         <h2 className="title">Bought</h2><Taken ids={visit.bag} empty="Click an item to buy it." />
-        <h2 className="title">Rerolls to find {wanted.display_name}<small>{number(tries)} simulated searches for {copies === 1 ? '1 copy' : `${copies} copies`}</small></h2>{possible ? <Spread name="Searches" sorted={sorted} done={done} step="reroll" /> : <p>{inPool ? `${wanted.rarity} items do not show up at shop level ${setup.level}.` : `${wanted.display_name} belongs to a pack you switched off.`}</p>}</section></div>
-    <div className="two"><section><h2 className="title">Rerolls and gold for {wanted.display_name}<small>plus <Gold value={copies * cost} /> for the {copies === 1 ? 'copy' : 'copies'}</small></h2>{possible ? sorted ? <Cells name="Gold" cols={partCols} rows={partRows} id={each => String(each.part)} /> : <p className="dim">Simulating.</p> : <p>Not possible with these settings.</p>}</section>
+        <h2 className="title">Shops to find {wanted.display_name}<small>{number(tries)} simulated searches for {copies === 1 ? '1 copy' : `${copies} copies`}</small></h2>{possible ? <Spread name="Searches" sorted={sorted} done={done} step="shop" /> : <p>{inPool ? `${wanted.rarity} items do not show up at shop level ${setup.level}.` : `${wanted.display_name} belongs to a pack you switched off.`}</p>}</section></div>
+    <div className="two"><section><h2 className="title">Days and gold for {wanted.display_name}<small>plus <Gold value={copies * cost} /> for the {copies === 1 ? 'copy' : 'copies'}</small></h2>{possible ? sorted ? <Cells name="Gold" cols={partCols} rows={partRows} id={each => String(each.part)} /> : <p className="dim">Simulating.</p> : <p>Not possible with these settings.</p>}</section>
       <section><h2 className="title">Odds and what you saw</h2><Cells name="Rarities" cols={rarityCols} rows={shopRarities.map((_, n) => n)} id={String} /></section></div>
-    <small className="notes">We do not know when the reroll price goes back down, so the real cost lies between the last two gold columns. {luckyShops.length - 1} kinds of Lucky Shops are assumed to be equally likely. A seed repeats a result here, but cannot predict your game. <a href="/about/#rules">What is known and what we assume</a></small></>
+    <small className="notes">The search keeps your shop level and Luck the same on every day. {luckyShops.length - 1} kinds of Lucky Shops are assumed to be equally likely. A seed repeats a result here, but cannot predict your game. <a href="/about/#rules">What is known and what we assume</a></small></>
 }
 
 /* Chests and presents */
@@ -201,7 +206,7 @@ function LootSim({ kind, list, text }: { kind: 'Chest' | 'Present'; list: Loot[]
         <div className="act"><button type="button" className="run" onClick={() => unpack(1)}>Open{loot.price !== undefined && <><span>{loot.price}</span><GoldIcon /></>}</button><button type="button" className="run" onClick={() => unpack(100)}>Open 100</button>
           <dl aria-live="polite"><div {...fx(`${kind}!Opened`, `${count(own.count, 'simulated opening')} of the ${loot.name}.`)}><dt>Opened</dt><dd>{number(own.count)}</dd></div>{loot.price !== undefined && <div {...fx(`${kind}!Gold`, `= opened * price = ${number(own.count)} * ${loot.price}`)}><dt>Gold spent</dt><dd><Gold value={own.count * loot.price} /></dd></div>}</dl></div>
         <h2 className="title">Taken</h2><Taken ids={own.bag} empty="Click an offer to take it." />
-        <h2 className="title">Openings until {wished.name}<small>{number(tries)} simulated searches{half ? `. Half of them took ${number(half)} or fewer${loot.price ? `, or ${number(half * loot.price)} gold` : ''}.` : ''}</small></h2><Spread name="Openings" sorted={sorted} done={done} step="opening" /></section></div>
+        <h2 className="title">Openings to find {wished.name}<small>{number(tries)} simulated searches{half ? `. Half of them took ${number(half)} or fewer${loot.price ? `, or ${number(half * loot.price)} gold` : ''}.` : ''}</small></h2><Spread name="Openings" sorted={sorted} done={done} step="opening" /></section></div>
     <h2 className="title">What can be inside<small>{rows.length} rewards</small></h2><Cells key={id} name={kind} cols={cols} rows={rows} id={row => row.id} rare={row => row.rarity} mark={row => row.id === wished.id} />
     <small className="notes">The rewards come from the game. We do not know how likely each one is, so we assume equal odds.{loot.id === 'leftover_package' ? ' This package picks a rarity first. We assume that all four are equally likely.' : loot.pools.length > 1 ? ' Some rewards are only in the pool part of the time.' : ''} <a href="/about/#rules">What is known and what we assume</a></small></>
 }

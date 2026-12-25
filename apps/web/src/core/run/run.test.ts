@@ -5,7 +5,7 @@ import { bonuses, health, healthCheck } from './health'
 import { chestLoot, draw, lootChances, open, openingsUntil, presentLoot, reward } from './loot'
 import { Rng } from './rng'
 import { rules } from './rules'
-import { copiesChance, firstShop, luckyShops, pay, quantile, reroll, rerollCost, rerollsFor, rerollTotal, search, shopPool, type Setup } from './shop'
+import { copiesChance, firstShop, luckyShops, pay, quantile, reroll, rerollCost, plan, search, shopPool, shopsFor, type Setup } from './shop'
 
 const setup = (level: number, change: Partial<Setup> = {}): Setup => ({ level, size: 7, start: 3, luck: 0, pool: shopPool([]), ...change })
 const none = { free: 0, cheap: 0, sure: 0 }
@@ -53,13 +53,20 @@ test('switched off packs leave the shop, Neutral items stay', () => {
 test('the reroll price rises after 15 paid rerolls', () => {
   assert.deepEqual([0, 14, 15, 16].map(paid => rerollCost(paid)), [3, 3, 5, 7])
   assert.equal(rerollCost(15, 2), 4)
-  assert.equal(rerollTotal(17), 45 + 5 + 7)
+  assert.deepEqual(plan(18, 17, 3, none), { days: 1, rerolls: 17, gold: 45 + 5 + 7 })
+})
+
+test('every day starts with a free shop and the first price', () => {
+  assert.deepEqual(plan(32, 15, 3, none), { days: 2, rerolls: 30, gold: 90 })
+  assert.deepEqual(plan(33, 15, 3, none), { days: 3, rerolls: 30, gold: 90 })
+  assert.deepEqual(plan(36, 17, 3, none), { days: 2, rerolls: 34, gold: 2 * 57 })
+  assert.deepEqual(plan(5, 0, 3, none), { days: 5, rerolls: 0, gold: 0 })
 })
 
 test('free rerolls go first and do not raise the price', () => {
   assert.deepEqual(pay(0, 3, { free: 1, cheap: 1, sure: 1 }), { cost: 0, paid: 0, credits: none })
   assert.equal(pay(15, 3, { ...none, cheap: 1 }).cost, 2)
-  assert.equal(rerollTotal(17, 3, { ...none, free: 2 }), 45)
+  assert.equal(plan(18, 17, 3, { ...none, free: 2 }).gold, 45)
 })
 
 test('Luck decides how many rerolls are Lucky Shops', () => {
@@ -92,14 +99,14 @@ test('every Lucky Shop fills the shop with offers that exist', () => {
 
 test('simulated searches match the formula, and a seed repeats them', () => {
   const orb = item('fire_orb')
-  const run = (seed: number, luck = 0) => { const rng = Rng.seeded(seed); return Array.from({ length: 1500 }, () => search(setup(4, { luck }), none, orb.id, 3, rng)).sort((a, b) => a - b) }
+  const run = (seed: number, luck = 0) => { const rng = Rng.seeded(seed); return Array.from({ length: 1500 }, () => search(setup(4, { luck }), none, orb.id, 3, 15, rng)).sort((a, b) => a - b) }
   const found = run(3)
   assert.deepEqual(found, run(3))
   const roll = rollChance(orb, 4)
-  for (const part of [.25, .5, .75, .9]) { const formula = rerollsFor(part, roll, 7, 3)!; close(quantile(found, part), formula, formula * .1, String(part)) }
-  const rerolls = rerollsFor(.5, roll, 7, 3)!
-  assert.ok(copiesChance(roll, (rerolls + 1) * 7, 3) >= .5 && copiesChance(roll, rerolls * 7, 3) < .5)
-  assert.equal(rerollsFor(.5, 0, 7, 1), undefined)
+  for (const part of [.25, .5, .75, .9]) { const formula = shopsFor(part, roll, 7, 3)!; close(quantile(found, part), formula, formula * .1, String(part)) }
+  const shops = shopsFor(.5, roll, 7, 3)!
+  assert.ok(copiesChance(roll, shops * 7, 3) >= .5 && copiesChance(roll, (shops - 1) * 7, 3) < .5)
+  assert.equal(shopsFor(.5, 0, 7, 1), undefined)
   assert.ok(quantile(run(3, 25), .5) < quantile(found, .5), 'Luck helps to find an orb')
 })
 

@@ -7,7 +7,7 @@ export const shopPool = (off: readonly string[]) => shopRarities.map(rarity => i
 const everything = shopPool([])
 
 /* Prices */
-/** Rerolls at the first price. Each one after that costs 2 gold more than the last. */
+/** Paid rerolls a day at the first price. Each one after that costs 2 gold more than the last. The price resets every day. */
 export const cheapRerolls = 15
 export const rerollCost = (paid: number, start = 3) => start + 2 * Math.max(0, paid - cheapRerolls + 1)
 /** Rerolls the player has left that are free, cost half or always give a Lucky Shop. */
@@ -18,10 +18,12 @@ export function pay(paid: number, start: number, credits: Credits) {
   const cost = credits.free ? 0 : credits.cheap ? Math.floor(full / 2) : full
   return { cost, paid: paid + (cost ? 1 : 0), credits: { free: Math.max(0, credits.free - 1), cheap: Math.max(0, credits.cheap - 1), sure: Math.max(0, credits.sure - 1) } }
 }
-export function rerollTotal(count: number, start = 3, credits: Credits = { free: 0, cheap: 0, sure: 0 }) {
-  let [sum, paid] = [0, 0]
-  for (let n = 0; n < count; n++) { const next = pay(paid, start, credits); sum += next.cost; paid = next.paid; credits = next.credits }
-  return sum
+/** Days, rerolls and gold for a number of shops. Every day starts with a free shop and the first price. */
+export function plan(shops: number, perDay: number, start: number, credits: Credits) {
+  const days = Math.ceil(shops / (perDay + 1))
+  let gold = 0
+  for (let day = 1, left = shops; day <= days; day++, left -= perDay + 1) for (let n = 1, paid = 0; n < Math.min(left, perDay + 1); n++) { const now = pay(paid, start, credits); gold += now.cost; paid = now.paid; credits = now.credits }
+  return { days, rerolls: shops - days, gold }
 }
 
 /* Offers */
@@ -97,15 +99,15 @@ export function reroll(setup: Setup, rng: Rng, sure: boolean, owned: string[]): 
 /* Looking for an item */
 /** Copies one offer is worth. Three make 1 star, six make 2 stars. */
 const worth = [1, 3, 6, 6]
-/** Rerolls until enough copies were on offer. Infinity if the limit comes first. */
-export function search(setup: Setup, credits: Credits, id: string, copies: number, rng: Rng, limit = 2000) {
-  let [have, shop, sure] = [0, firstShop(setup, rng), credits.sure]
-  for (let count = 0; ; count++) {
-    for (const offer of shop.offers) if (offer.id === id) have += worth[offer.star]
+/** Shops until enough copies were on offer, with this many rerolls a day. Infinity if the limit comes first. */
+export function search(setup: Setup, credits: Credits, id: string, copies: number, perDay: number, rng: Rng, limit = 2000) {
+  let [have, sure] = [0, credits.sure]
+  for (let count = 1; count <= limit; count++) {
+    const { offers } = (count - 1) % (perDay + 1) ? reroll(setup, rng, sure-- > 0, have ? [id] : []) : firstShop(setup, rng)
+    for (const offer of offers) if (offer.id === id) have += worth[offer.star]
     if (have >= copies) return count
-    if (count === limit) return Infinity
-    shop = reroll(setup, rng, sure-- > 0, have ? [id] : [])
   }
+  return Infinity
 }
 /** The value that this share of a sorted list does not exceed. */
 export const quantile = (sorted: number[], part: number) => sorted[Math.max(0, Math.ceil(part * sorted.length) - 1)]
@@ -117,11 +119,11 @@ export function copiesChance(roll: number, offers: number, copies: number) {
   for (let k = 0; k < copies; k++) { fewer += some; some *= (offers - k) / (k + 1) * roll / (1 - roll) }
   return Math.max(0, 1 - fewer)
 }
-/** Rerolls until the chance for all copies is this high, without Lucky Shops. The first shop needs none. */
-export function rerollsFor(wanted: number, roll: number, size: number, copies: number) {
+/** Shops until the chance for all copies is this high, without Lucky Shops. */
+export function shopsFor(wanted: number, roll: number, size: number, copies: number) {
   if (roll <= 0) return undefined
   let [low, high] = [0, 1]
   while (copiesChance(roll, high * size, copies) < wanted) high *= 2
   while (high - low > 1) { const middle = low + high >> 1; if (copiesChance(roll, middle * size, copies) < wanted) low = middle; else high = middle }
-  return high - 1
+  return high
 }

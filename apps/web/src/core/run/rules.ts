@@ -9,7 +9,8 @@ const [shop, chest, present, health, combat] = ['Shop', 'Chest', 'Present', 'Hea
 export const rules: Rule[] = [
   { ...shop, name: 'Random numbers', status: 'checked', file: 'rng.ts', text: 'Same generator as in the game. It gives the same numbers as the one in oakentower-rs.' },
   { ...shop, name: 'Order of the rolls', status: 'assumed', file: 'shop.ts', text: 'We do not know in which order a reroll uses its random numbers. The game also takes some of them for visual effects. So a seed repeats a result here, but cannot predict your game.' },
-  { ...shop, name: 'Reroll price', status: 'checked', file: 'shop.ts', text: 'It rises after 15 paid rerolls. When it goes back down is unknown.' },
+  { ...shop, name: 'Reroll price', status: 'checked', file: 'shop.ts', text: 'It rises after 15 paid rerolls and resets every day.' },
+  { ...shop, name: 'First shop of a day', status: 'assumed', file: 'shop.ts', text: 'It is free and never a Lucky Shop.' },
   { ...shop, name: 'Luck', status: 'older', file: 'shop.ts', text: 'Luck is the chance that a reroll gives a Lucky Shop. 1 in 1,000 Lucky Shops is the hidden one.' },
   { ...shop, name: 'Kinds of Lucky Shops', status: 'assumed', file: 'shop.ts', text: 'All 35 are equally likely, and so is every item that fits the text. We do not know the real odds.' },
   { ...shop, name: 'Unknown Lucky Shops', status: 'missing', file: 'shop.ts', text: 'For 8 of them we do not know the offers or prices. They show normal offers and say so.' },
