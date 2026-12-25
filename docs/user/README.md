@@ -27,7 +27,22 @@ line below the result says how many of the 40 you win.
 - **Copy link** puts both towers into a URL.
 
 Perks only affect healing and shield crits so far. Encounters are saved with
-the build but do not change the fight. Shop, Chest and Present are planned.
+the build but do not change the fight.
+
+## Shop, Chest, Present and Health
+
+- **Shop** rolls shops with the odds of your level. Set the Stock perk, the reroll
+  price and the packs in play. Click an item to buy it. Pick an item and a number of
+  copies to see how many rerolls and how much gold they take. Changing the level,
+  perk, price or packs resets the visit.
+- **Chest** and **Present** open one, or 100 at once. The table compares
+  the estimated chance of each reward with what you were offered.
+- **Health** shows max HP, XP and income for levels 1 to 15. Add the rewards of
+  Priest, Cleric and Bishop, and the level you take them at.
+
+We do not know how likely each reward is, so chests and presents assume equal odds.
+The Shop leaves out Lucky Shops, sales and free rerolls. We do not know when the
+reroll price resets, so it shows the lowest and the highest cost.
 
 ## Wiki
 

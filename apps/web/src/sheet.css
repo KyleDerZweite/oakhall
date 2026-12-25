@@ -296,10 +296,6 @@
 .sheet .after {display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
 .sheet .notes {font-size:15px}
 .sheet .ending :is(th,td) {padding-block:8px}
-.sheet .soon {display:grid;grid-template-columns:4fr 6fr;gap:32px}
-.sheet .soon code {display:inline-block;font:64px/1 var(--display);color:var(--them);margin-bottom:16px}
-.sheet .soon li {padding:8px 0;border-bottom:1px solid var(--line)}
-.sheet .soon ul {margin-top:8px}
 /* One entry */
 .sheet .record {display:grid;grid-template-columns:300px 1fr;gap:32px}
 .sheet .record aside {display:grid;gap:12px;align-content:start}
@@ -366,8 +362,8 @@
 .sheet main .head p {margin:0;font-size:16px}
 .sheet main .head .verdicts {display:flex;margin:0 0 0 auto;gap:4px 16px;font-size:16px}
 .sheet main .cells {border-left:0;border-top:0}
-.sheet main :is(.two,.after,.soon,.rolls) {gap:16px 24px;margin:0;align-items:stretch}
-.sheet main :is(.two,.after,.soon,.rolls)>section {min-width:0;background:var(--back)}
+.sheet main :is(.two,.after,.rolls) {gap:16px 24px;margin:0;align-items:stretch}
+.sheet main :is(.two,.after,.rolls)>section {min-width:0;background:var(--back)}
 .sheet main>:is(.start-row,.kind-links,.rolls,.arena) {margin:0 0 16px;border:solid var(--line);border-width:0 0 1px}
 .sheet main>.kind-links a {min-height:72px;background:var(--back)}
 .sheet main .start-row a {background:var(--back)}
@@ -376,8 +372,6 @@
 .sheet main section>:is(.columns,.ending) {width:auto;padding:0;margin:16px 16px 40px calc(var(--axis) + 8px)}
 .sheet main section>.ending {margin-bottom:16px;width:calc(100% - var(--axis) - 24px)}
 .sheet main .two>section>*+.title,.sheet main .rolls>section>*+.title {min-height:54px;border-top:16px solid var(--gap);background-clip:padding-box}
-.sheet main .soon>section:first-child {padding:16px 24px 24px calc(var(--axis) + 8px)}
-.sheet main .soon>section:first-child>* {padding:0;margin:0 0 8px}
 .sheet main .rolls>.inputs {padding:16px}
 .sheet main .rolls>.inputs>.answer {margin:16px 0}
 .sheet main .rolls>.inputs>dl {margin:0}
@@ -389,6 +383,54 @@
 .sheet main .arena {padding:16px;background:var(--back);border-bottom:1px solid var(--line)}
 .sheet main .arena .cells {border-left:1px solid var(--line);border-top:1px solid var(--line)}
 .sheet main .arena .title {min-height:0;padding:0;border:0;background:none;align-items:baseline;margin-bottom:8px}
+
+/* Simulators for a run: inputs on the left, offers and what they cost on the right */
+.sheet .sim .inputs dl>div {grid-template-columns:128px 1fr}
+.sheet .sim .inputs .pick-label {display:none}
+.sheet main>.notes {display:block;max-width:none}
+.sheet main>.cells+.title {border-top:16px solid var(--gap);background-clip:padding-box}
+.sheet main>.cells .name img {width:35px;height:35px;object-fit:contain}
+.sheet .sim .columns {height:300px}
+.sheet .sim .columns i {height:calc(var(--share)*260px)}
+.sheet .packs {display:flex;flex-wrap:wrap;gap:4px}
+.sheet .packs button {padding:4px}
+.sheet .packs [aria-pressed=false] {opacity:.4}
+.sheet .inputs dd small {color:var(--dim)}
+.sheet .inputs dd:has(>:nth-child(2)) {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sheet .kinds {display:grid}
+.sheet .kinds button {display:flex;align-items:center;gap:8px;min-height:40px;padding:0 8px;text-align:left}
+.sheet .kinds img {width:32px;height:32px;object-fit:contain}
+.sheet .kinds .gold {margin-left:auto}
+.sheet .kinds .gold img {width:20px;height:20px}
+.sheet .kinds [aria-pressed=true] {background:var(--bar);box-shadow:inset 3px 0 var(--accent)}
+.sheet .offers {display:grid;grid-template-columns:repeat(var(--count),minmax(0,180px));gap:8px;padding:16px 16px 0 calc(var(--axis) + 8px)}
+.sheet .offer {display:grid;grid-template-rows:76px 40px 24px;justify-items:center;align-items:center;padding:8px 4px;text-align:center;background:#2a2422;border:2px solid #5a4038;color:var(--ink)}
+.sheet .offer img {width:70px;height:70px;object-fit:contain}
+.sheet .offer .gold img {width:20px;height:20px}
+.sheet .offer b {font-weight:400;font-size:16px;line-height:1.15;color:var(--rare,var(--ink))}
+.sheet .offer small {font-size:16px;color:var(--dim)}
+.sheet .offer .gold {color:var(--ink)}
+.sheet .offer[data-mark] {border-color:var(--accent)}
+.sheet .offer[data-gone]>:not(small) {opacity:.3}
+.sheet div.offer img {opacity:.25;grid-row:1/-1}
+.sheet .act {display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:16px 16px 16px calc(var(--axis) + 8px);border-bottom:1px solid var(--line)}
+.sheet .act .run {gap:8px;min-width:132px}
+.sheet .act .run img {width:24px;height:24px}
+.sheet .act dl {display:flex;margin-left:8px}
+.sheet .act dl div {padding:0 16px;border-left:1px solid var(--line)}
+.sheet .act dt {font-size:15px;line-height:1.2;color:var(--dim)}
+.sheet .act dd {font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums}
+.sheet .taken {display:flex;flex-wrap:wrap;gap:4px 16px}
+.sheet .taken :is(a,span) {display:flex;align-items:center;gap:8px;color:var(--rare,var(--ink))}
+.sheet .taken li {display:flex;align-items:center;gap:4px}
+.sheet .taken img {width:32px;height:32px;object-fit:contain}
+.sheet .title .quiet {margin-left:auto;min-height:30px;font:16px var(--body);color:var(--accent)}
+.sheet main section>.taken,.sheet main>.fit {margin:0;padding:12px 16px 12px calc(var(--axis) + 8px);background:var(--back)}
+.sheet main>.fit {max-width:none;border-bottom:1px solid var(--line)}
+.sheet main .start-row.more-sims {grid-template-columns:repeat(4,1fr)}
+.sheet .more-sims li {display:grid}
+.sheet .more-sims li+li {border-left:1px solid var(--line)}
+.sheet .more-sims img {width:44px;object-fit:contain}
 
 /* Search over everything */
 .sheet .command {margin:12vh auto auto;padding:0;width:min(720px,92vw);max-width:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 24px 72px #000b}
@@ -411,7 +453,7 @@
 
 /* States. The same for every control: a lighter surface under the pointer, a green line around the selection. */
 .sheet :is(a,button,.cells td,.block,.pick-button,.pick-list [role=option],.command [role=option],.stepper,.field) {transition:background-color var(--fast),border-color var(--fast),color var(--fast)}
-.sheet :is(.menu-top,.menu-arrow,.menu-button,.menu-links a,.menu-build>a,.menu-find li a,.pick-button,.choice button:not([aria-checked=true]),.stepper button,.quiet,.search-button,.tabs a,.kind-links a,.start-row a,.links a,.faces a,.icons a,.slot,.palette-grid button,.cells :is(th,.group) button,.stop-empty,a.block:not([data-type=fight])):hover:enabled,
+.sheet :is(.menu-top,.menu-arrow,.menu-button,.menu-links a,.menu-build>a,.menu-find li a,.pick-button,.choice button:not([aria-checked=true]),.stepper button,.quiet,.search-button,.tabs a,.kind-links a,.start-row a,.links a,.faces a,.icons a,.slot,.offer,.packs button,.kinds button:not([aria-pressed=true]),.palette-grid button,.cells :is(th,.group) button,.stop-empty,a.block:not([data-type=fight])):hover:enabled,
 .sheet :is(.menu-top,.menu-links a,.menu-build>a,.menu-find li a,.tabs a,.kind-links a,.start-row a,.links a,.faces a,.icons a,a.block:not([data-type=fight])):hover {background-color:var(--hover)}
 .sheet :is(.pick-list,.command) [data-at] {background:var(--hover);color:inherit;box-shadow:inset 2px 0 var(--accent)}
 .sheet .pick-list [data-at] small {color:var(--dim)}
@@ -419,7 +461,7 @@
 .sheet :is(a.name,.open,.title a,.crumbs a,.bars a,.answer a,.inspector h3 a,.block[data-type=heading]>a,[data-type=big] a):hover {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .sheet :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .sheet :is(input,[tabindex="-1"]:not(td,.block),.pick-list):focus-visible {outline:none}
-.sheet :is(td,.block,li,.columns>*,.hp,.answer)[data-active],.sheet .cells td[data-fx]:hover,.sheet .block[data-fx]:hover {outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
+.sheet :is(td,.block,li,.columns>*,.hp,.answer,.act dl div,.fit)[data-active],.sheet .cells td[data-fx]:hover,.sheet .block[data-fx]:hover {outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
 .sheet :is(td,.block)[data-active]:after {content:"";position:absolute;right:-3px;bottom:-3px;width:7px;height:7px;background:var(--accent);border:1px solid var(--back)}
 .sheet .shop-bars i[data-active] {outline:2px solid var(--ink);outline-offset:-2px}
 
@@ -435,7 +477,9 @@
   .sheet main {padding-bottom:70px}
   .sheet .tabs>span {display:none}
   .sheet .tabs {padding-left:0}
-  .sheet :is(.two,.after,.bench,.soon,.rolls,.record,.start-row) {grid-template-columns:minmax(0,1fr)}
+  .sheet :is(.two,.after,.bench,.rolls,.record,.start-row) {grid-template-columns:minmax(0,1fr)}
+  .sheet main .start-row.more-sims {grid-template-columns:1fr}
+  .sheet .offers {grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:8px}
   .sheet .start-row a+a {border-left:0;border-top:1px solid var(--line)}
   .sheet .cells thead tr+tr>* {top:0;position:relative}
   .sheet .cells [data-type=extra],.sheet .cells [data-type=stat]:not([aria-sort]) {display:none}

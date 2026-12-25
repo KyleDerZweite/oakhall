@@ -2,19 +2,21 @@ import { useEffect } from 'react'
 import { findPage, isKind, kinds } from './core/data'
 import type { Page } from './core/design'
 import { remember } from './core/menu'
-import { soon, type SoonId } from './core/parts'
 import { follow, usePath } from './core/route'
 import { Command } from './core/command'
 import { Rail } from './core/scroll'
 import { section, tabTitle } from './core/site'
 import { design } from './sheet'
+import { Chest, Health, Present, Shop } from './sims'
 
 const statsTab = (path: string) => { const link = section('stats').links.find(link => link.path === path); return link?.tab ?? link?.name }
 function render(path: string): { page: Page; title: string; view: React.ReactNode; entry?: string } {
   const [, first, second, third] = path.split('/')
-  const { Home, SimHome, Combat, Soon, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, About } = design
-  if (first === 'sim') return second in soon ? { page: 'sim', title: soon[second as SoonId].name, view: <Soon key={second} id={second as SoonId} /> }
-    : second === 'combat' ? { page: 'sim', title: 'Combat', view: <Combat /> } : { page: 'sim', title: 'Simulator', view: <SimHome /> }
+  const { Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, About } = design
+  if (first === 'sim') {
+    const View = { combat: Combat, shop: Shop, chest: Chest, present: Present, health: Health }[second] ?? SimHome
+    return { page: 'sim', title: section('sim').links.find(link => link.path === path)?.name ?? 'Simulator', view: <View /> }
+  }
   if (first === 'wiki' && isKind(second)) {
     const entry = third ? findPage(second, third) : undefined
     return entry ? { page: 'wiki', title: entry.name, view: <Record key={entry.id} entry={entry} />, entry: entry.id } : { page: 'wiki', title: kinds[second], view: <Index key={second} kind={second} /> }

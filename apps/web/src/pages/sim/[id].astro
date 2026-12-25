@@ -4,4 +4,4 @@ import { section } from '../../core/site'
 export const getStaticPaths = () => section('sim').links.map(link => ({ params: { id: link.path.split('/')[2] }, props: { link } }))
 const { link } = Astro.props
 ---
-<Layout title={link.name} description={link.text}><h1>{link.name} simulator</h1><p>{link.soon && 'Coming soon. '}{link.text}.</p></Layout>
+<Layout title={link.name} description={link.text}><h1>{link.name} simulator</h1><p>{link.text}.</p></Layout>
