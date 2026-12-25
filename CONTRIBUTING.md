@@ -18,11 +18,23 @@ explain any skipped checks. Attach review-only evidence to the PR. Remove
 secrets, private paths and identifying details from logs and attachments.
 Keep the branch mergeable and respond to review feedback.
 
-## Agent-assisted changes
+## AGENTS
 
 You are responsible for the complete diff. Review generated work and verify
-it yourself. Follow the [agent instructions](AGENTS.md#pull-requests) for
-attribution and review replies.
+it yourself. Agents may open PRs and post comments only when authorized.
+
+- Check for an existing PR and inspect the diff against the target branch.
+  Default to a ready-for-review PR. Describe the problem, changed behavior
+  and observed checks. Inspect text, quotes and attachments for private data.
+- End agent-assisted PRs with `Created with <model> in <harness>.` Include
+  all contributing models. Use the harness name alone if model names
+  cannot be verified.
+- Unless asked for verbatim text, start review replies and comments with
+  the block below. Follow it with the conclusion and supporting evidence.
+  Verify the posted URL before resolving a thread.
+
+> [!NOTE]
+> 🤖 **<model> responding on behalf of <GitHub login>**
 
 ## Vouch
 

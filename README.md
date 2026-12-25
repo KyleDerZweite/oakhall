@@ -1,16 +1,35 @@
-<p align="center"><img src="public/favicon.png" width="144" alt="" /></p>
+<p align="center"><img src="logo.png" width="160" alt="" /></p>
 <h1 align="center">oakhall</h1>
-<p align="center">Build explorer and wiki for Oaken Tower</p>
+<p align="center">Research tools for Oaken Tower</p>
 <p align="center"><a href="LICENSE">AGPL v3</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="docs/README.md">Docs</a></p>
 
-A new web interface for exploring Oakentower builds and browsing a wiki of game mechanics and items.
+Oakhall runs the combat simulator from [oakentower-rs](https://github.com/KyleDerZweite/oakentower-rs)
+in the browser and compares it with recorded fights. It also has a
+wiki with every item at each star level and the odds behind shops, chests and presents.
 
-## First milestone
+The [user guide](docs/user/README.md) explains every page.
 
-Show one example build, run it through the Rust simulator via WebAssembly and link the result to a wiki entry explaining the relevant mechanic.
+## Run locally
 
-The original [oakhall icon](public/favicon.png) is available for the new UI. The web application is still in development.
+You need Bun 1.5.0, Node 24 (for the Astro CLI), Git, tar and stable Rust with
+the `wasm32-unknown-unknown` target and `wasm-bindgen` 0.2.105. Clone
+oakentower-rs next to this repository, or set `OAKENTOWER_RS` to its path.
 
-## License
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.105 --locked
+just dev
+```
 
-[GNU AGPL v3](LICENSE) (AGPL-3.0-only).
+Without [just](https://just.systems/), run `bun install --frozen-lockfile` and `bun run dev`.
+In T3 Code, use the **Dev** action.
+
+Open [localhost:4321](http://localhost:4321/). See [development checks](docs/operations/00_development.md)
+for tests and static builds.
+
+## Credits and license
+
+Oakhall code is licensed under [AGPL-3.0-only](LICENSE).
+Item records, recorded fights and the simulator come from [oakentower-rs](https://github.com/KyleDerZweite/oakentower-rs).
+Its original catalog contributions are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+Game sprites and other in-game assets © Bocary. See the [source notices](https://github.com/KyleDerZweite/oakentower-rs#licensing) before redistributing assets.

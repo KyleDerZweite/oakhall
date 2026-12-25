@@ -1,8 +1,49 @@
-# Check the current website preview assets
+# Explore Oakhall
 
-The web app is still in development. You can inspect the original
-[site icon](../../public/favicon.png) now. There is no hosted build explorer
-or wiki in this checkout yet.
+Oakhall works like a spreadsheet. Point at a number or select its cell to see in
+the formula bar where it comes from. The arrow keys move between cells. Click a
+column head to sort, and use the tabs at the bottom to change pages.
 
-When reporting an icon issue, include the display size, background color
-and a cropped screenshot so the problem can be reproduced.
+The menu has three sections. Click a name to open the start page of the section.
+Hover over it or use the arrow next to it to see all pages. Press `/` to jump to
+the search field of a page.
+
+## Combat simulator
+
+The start page under **Simulator** opens your last build, empty towers, the Oak or
+a recorded fight. Under **Combat** you build two towers, or fight the Oak to measure damage. Every click on Fight
+simulates 40 fights with new seeds.
+
+- **Result** shows who wins and which item did the work. **Change items** opens the
+  item list. A click on a slot opens it too, and a new fight brings the result back.
+- Select a slot, then click an item. You can also drag items between slots.
+- With a slot in focus, use the arrow keys to move, `0` to `3` to set the star
+  level and Delete to clear it.
+- Change single stats, the slot type, HP, level, day and perk of each tower.
+- Load a recorded fight to see its real result next to the simulated one.
+- **Copy link** puts both towers into a URL.
+
+Perks only affect healing and shield crits so far. Encounters are saved with
+the build but do not change the fight. Shop, Chest and Present are planned.
+
+## Wiki
+
+The start page searches items, potions, perks, encounters, slots, effects, packs,
+chests and presents at once and lists encounters by day. Each kind has its own
+index with filters. Filter items by a stat to get a sortable column for it. An item page compares all star levels, shows where the item comes from
+and links to items that work with it.
+
+## Stats
+
+- **Item rolls**: estimated chance to see an item by shop level and number of shops.
+- **Item comparison**: top items by one stat.
+- **Rewards**: which chests and presents can offer a reward, and how often.
+- **Simulator accuracy**: every recorded fight next to its simulation.
+- **Method and limits**: where the numbers come from and what is missing.
+
+Rarity chances by shop level come from the game. The chance of one specific item
+is an estimate. It assumes seven items per shop, every pack in play and equal
+chances within a rarity.
+
+Everything labeled simulated comes from oakentower-rs and
+can be wrong.
