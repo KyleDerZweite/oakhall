@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { burst, emptyQuery, entries, find, item, luckByDay, packs, pool, rate, rollChance, search, seenChance, shopOdds } from './data'
+import { burst, emptyQuery, entries, find, item, luckByDay, packs, pool, rate, rollChance, search, seenChance, shopOdds, slotEffect, slotGrowth, slotSupport, support } from './data'
 
 test('every wiki page has its own ID and links to pages that exist', () => {
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length)
@@ -27,6 +27,24 @@ test('search puts name matches first and applies filters', () => {
   assert.equal(search({ ...emptyQuery, pack: 'Storm' }).length, 9)
   const fast = search({ ...emptyQuery, stat: 'damage', sort: 'cooldown' })
   assert.ok(fast[0].item!.star_stats[0].cooldown! <= fast[5].item!.star_stats[0].cooldown!)
+})
+
+test('abilities outside of the simulator are named', () => {
+  assert.equal(support(item('wild_magic'), 0), 'missing')
+  assert.equal(support(item('anvil'), 0), 'outside')
+  assert.equal(support(item('banana'), 0), 'simulated')
+  // The Combat page passes on the price and the level that these two need.
+  assert.equal(support(item('midas_goblet'), 1), 'simulated')
+  assert.equal(support(item('moon_knife'), 3), 'simulated')
+  assert.equal(support(item('moon_knife'), 0), 'outside')
+  assert.equal(slotSupport('frog'), 'missing')
+  assert.equal(slotSupport('normal'), 'simulated')
+})
+
+test('slots show their bonus on the chosen day', () => {
+  assert.equal(slotEffect('damage', 10), '+17 damage on day 10')
+  assert.equal(slotEffect('crit', 10), '+25% crit chance')
+  assert.equal(slotGrowth('crit'), null)
 })
 
 test('every pack of an item or potion has a wiki page', () => {

@@ -9,7 +9,7 @@ comes second, checking a number third.
 | --- | --- |
 | `/` | What can I look up or test right now? One sheet that fits on the screen. |
 | `/sim/` | What do I want to try? A fight, or one of the other simulators. |
-| `/sim/combat/` | Who wins, and which item did the work? |
+| `/sim/combat/` | Who wins, which item did the work, and would another order of my items deal more damage? |
 | `/sim/shop/` | How much gold does it take to find this item? |
 | `/sim/chest/`, `/sim/present/` | What do I get when I open it, and how often? |
 | `/sim/health/` | How much max HP do I have at a level, and when is a reward worth the most? |
@@ -21,6 +21,7 @@ comes second, checking a number third.
 | `/stats/items/` | Which items lead in a stat? |
 | `/stats/rewards/` | Which chest or present offers what I need? |
 | `/stats/accuracy/` | Where is the simulator wrong? |
+| `/stats/quirks/` | What does the game probably do by mistake, and does it matter in my fight? |
 | `/about/` | Where do the numbers come from, and what is missing? |
 
 Every section has a start page that does something its dropdown cannot do. A

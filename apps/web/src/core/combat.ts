@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { batch,trace,type Batch,type Side,type Trace } from '@oakhall/simulator';
-import { fights,item,items,number,slots as slotTypes,version,type Item } from './data';
+import { arrange,batch,trace,type Batch,type Layout,type Side,type Trace } from '@oakhall/simulator';
+import { fights,item,items,number,slots as slotTypes,slotSupport,support,version,type Item } from './data';
 
 export type Placed = { id: string; star: number; /** Changed values. Everything else comes from the catalog. */ stats: Record<string, number> }
 export type Tower = {
@@ -11,9 +11,12 @@ export type Mode = 'duel' | 'oak'
 export type Spot = { side: Side; slot: number }
 export type Result = { key: string; mode: Mode; trace: Trace; batch: Batch; /** The simulated fight on show: HP of both sides and seconds. */ shown: Batch['samples'][number]; team: Member[]; startHp: [number, number] }
 export type Member = { id: number; side: Side; slot: number; star: number; item: Item }
+/** Two orders of the player's items, with the fights each one wins against the current rival. */
+export type Order = Layout & { items: (Placed | null)[]; wins: number }
 export type State = {
-  mode: Mode; day: number; player: Tower; opponent: Tower; spot: Spot; fight: string | null
+  mode: Mode; day: number; /** Game speed. Some rules of the game differ between 1x and 2x. */ speed: 1 | 2; player: Tower; opponent: Tower; spot: Spot; fight: string | null
   result: Result | null; running: boolean; error: string
+  orders: { key: string; now: Order; best: Order } | null; ordering: boolean
 }
 
 export const sides = ['player', 'opponent'] as const
@@ -40,8 +43,8 @@ function fromFight(id: string, side: Side): Tower {
 }
 
 const initial = (): State => ({
-  mode: 'duel', day: 10, player: fromFight('26', 'player'), opponent: fromFight('26', 'opponent'), spot: { side: 'player', slot: 0 }, fight: '26',
-  result: null, running: false, error: '',
+  mode: 'duel', day: 10, speed: 2, player: fromFight('26', 'player'), opponent: fromFight('26', 'opponent'), spot: { side: 'player', slot: 0 }, fight: '26',
+  result: null, running: false, error: '', orders: null, ordering: false,
 })
 const storeKey = 'oakhall-combat'
 let state: State = load()
@@ -52,7 +55,7 @@ function load(): State {
   try {
     const shared = new URLSearchParams(location.search).get('build')
     const saved = shared ? JSON.parse(atob(shared.replaceAll('-', '+').replaceAll('_', '/'))) : JSON.parse(localStorage.getItem(storeKey) ?? 'null')
-    if (valid(saved)) return { ...initial(), mode: saved.mode, day: saved.day, player: saved.player, opponent: saved.opponent, fight: saved.fight }
+    if (valid(saved)) return { ...initial(), mode: saved.mode, day: saved.day, speed: saved.speed === 1 ? 1 : 2, player: saved.player, opponent: saved.opponent, fight: saved.fight }
   } catch { /* A damaged link or an old save falls back to the default towers. */ }
   return initial()
 }
@@ -64,7 +67,7 @@ function valid(saved: any): saved is State {
     && value.items.every((placed: any) => placed === null || items.some(entry => entry.id === placed.id) && [0, 1, 2, 3].includes(placed.star) && placed.stats && Object.values(placed.stats).every(finite))
   return saved && ['duel', 'oak'].includes(saved.mode) && finite(saved.day) && (saved.fight === null || fights.some(fight => fight.id === saved.fight)) && tower(saved.player) && tower(saved.opponent)
 }
-const saved = () => { const { mode, day, player, opponent, fight } = state; return JSON.stringify({ mode, day, player, opponent, fight }) }
+const saved = () => { const { mode, day, speed, player, opponent, fight } = state; return JSON.stringify({ mode, day, speed, player, opponent, fight }) }
 function set(change: Partial<State>) {
   state = { ...state, ...change }
   try { localStorage.setItem(storeKey, saved()) } catch { /* Private windows can refuse storage. */ }
@@ -80,6 +83,7 @@ export const actions = {
   select: (spot: Spot) => set({ spot }),
   mode: (mode: Mode) => set({ mode, spot: { side: 'player', slot: state.spot.slot } }),
   day: (day: number) => set({ day, fight: null }),
+  speed: (speed: 1 | 2) => set({ speed, fight: null }),
   tower,
   /** Puts an item into a slot, then moves on to the next empty slot of that tower. */
   place(id: string, spot: Spot = state.spot) {
@@ -99,7 +103,31 @@ export const actions = {
   remove: ({ side, slot }: Spot) => tower(side, ({ items }) => ({ items: swap(items, slot, null) })),
   clear: (side: Side) => tower(side, () => ({ items: Array(6).fill(null), kinds: Array(6).fill('normal') })),
   flip: () => set({ player: state.opponent, opponent: state.player, fight: null }),
-  load: (id: string) => set({ mode: 'duel', player: fromFight(id, 'player'), opponent: fromFight(id, 'opponent'), fight: id, result: null }),
+  load: (id: string) => set({ mode: 'duel', speed: 2, player: fromFight(id, 'player'), opponent: fromFight(id, 'opponent'), fight: id, result: null }),
+  /** Tries every order of the player's items. The simulator scores the damage, then both orders fight the rival with the same seeds. */
+  async findOrder() {
+    if (state.ordering) return
+    const now = state
+    set({ ordering: true, error: '' })
+    try {
+      const { current, best } = await arrange(fixture(now))
+      const start = now.result?.batch.start ?? 0
+      const play = async (layout: Layout): Promise<Order> => {
+        const items = reorder(now.player.items, layout.slots)
+        const { playerWinRate, fights } = await batch(fixture({ ...now, player: { ...now.player, items } }), start, runs)
+        return { ...layout, items, wins: Math.round(playerWinRate * fights) }
+      }
+      set({ ordering: false, orders: { key: keyOf(now), now: await play(current), best: await play(best) } })
+    } catch (error) {
+      set({ ordering: false, error: 'The simulator stopped: ' + String((error as Error).message ?? error) })
+    }
+  },
+  /** Moves the items to the best order found and repeats the fights with the same seeds. */
+  useOrder(order: Order) {
+    const start = state.result?.batch.start ?? 0
+    tower('player', () => ({ items: order.items }))
+    return actions.runFrom(start)
+  },
   /** Every click uses new seeds, so repeated runs show how much luck decides. */
   run: () => actions.runFrom(state.result?.key === keyOf(state) ? state.result.batch.start + runs : 0),
   /** Runs the fights with this seed and the ones after it. */
@@ -120,26 +148,50 @@ export const actions = {
   },
 }
 
-export const keyOf = ({ mode, day, player, opponent }: State) => JSON.stringify([mode, day, player, mode === 'duel' && opponent])
+/** Moves items to new slots. `slots` follows the filled slots from the first to the last. */
+export function reorder(items: (Placed | null)[], slots: number[]) {
+  const next: (Placed | null)[] = Array(6).fill(null)
+  items.filter(placed => placed).forEach((placed, n) => { next[slots[n]] = placed })
+  return next
+}
+export const keyOf = ({ mode, day, speed, player, opponent }: State) => JSON.stringify([mode, day, speed, player, mode === 'duel' && opponent])
 const oak: Tower = { ...empty(oakHp), items: Array.from({ length: 6 }, () => ({ id: 'log', star: 0, stats: {} })) }
 export const rival = (now: State) => now.mode === 'oak' ? oak : now.opponent
+
+/** Runs the current fight again without one quirk at a time, with the same seeds. Calls back after each one. */
+export async function quirkEffects(slugs: string[], now: State, found: (slug: string, lead: { with: number; without: number }) => void) {
+  const json = fixture(now)
+  const lead = ({ playerHp, opponentHp }: Batch) => playerHp.mean - opponentHp.mean
+  const base = lead(await batch(json, 0, runs))
+  for (const slug of slugs) found(slug, { with: base, without: lead(await batch(json, 0, runs, [slug])) })
+}
 
 function fixture(now: State) {
   const side = ({ hp, level, shock, perk, items, kinds }: Tower) => ({
     start_hp: hp, end_hp: 0, level, shock_damage: shock, perks: perk ? [perk] : [],
     slots: items.map((placed, n) => {
-      const { cooldown, damage, crit, ...rest } = placed?.stats ?? {}
-      return { slot_index: n, slot_kind: kinds[n], item: placed && { slug: placed.id, tier: placed.star + 1, cooldown, damage, crit_percent: crit, debuffs: rest } }
+      const { cooldown, damage, crit, cost, ...rest } = placed?.stats ?? {}
+      return { slot_index: n, slot_kind: kinds[n], item: placed && { slug: placed.id, tier: placed.star + 1, cooldown, damage, crit_percent: crit, buy_price: cost ?? item(placed.id).star_stats[placed.star].cost, debuffs: rest } }
     }),
   })
-  // Recorded fights ran at double speed. Some quirks only show at that speed.
-  return JSON.stringify({ schema_version: 1, meta: { game_version: version.slice(1), speedup: 2, day: now.day, source: 'manual' }, player: side(now.player), opponent: side(rival(now)) })
+  return JSON.stringify({ schema_version: 1, meta: { game_version: version.slice(1), speedup: now.speed, day: now.day, source: 'manual' }, player: side(now.player), opponent: side(rival(now)) })
 }
 /** Items in the order the simulator numbers them, starting at 1. */
 export function team(now: State): Member[] {
   let id = 0
   return sides.flatMap(side => (side === 'player' ? now.player : rival(now)).items.flatMap((placed, slot) => placed ? [{ id: ++id, side, slot, star: placed.star, item: item(placed.id) }] : []))
 }
+
+/** Abilities and slots in this fight that the simulator leaves out. */
+export const missing = (now: State) => [...new Set([now.player, rival(now)].flatMap(({ items, kinds }) => items.flatMap((placed, n) => !placed ? [] : [
+  ...(support(item(placed.id), placed.star) === 'missing' ? [item(placed.id).display_name] : []), ...(slotSupport(kinds[n]) === 'missing' ? [slotName(kinds[n])] : []),
+])))]
+
+/** What the search for the best order cannot score, because it gets no price, level or Shock damage. */
+export const unscored = ({ player }: State) => [
+  ...player.items.some(placed => placed?.id === 'midas_goblet') ? ["Midas' Goblet"] : [], ...player.items.some(placed => placed?.id === 'moon_knife' && placed.star === 3) ? ['Moon Knife'] : [],
+  ...player.shock !== 20 ? ['your changed Shock damage'] : [],
+]
 
 /** The fight to show: the one with the median HP lead, or the median length against the Oak. Sample n used seed start + n. */
 export function middle({ samples }: Pick<Batch, 'samples'>, mode: Mode) {
