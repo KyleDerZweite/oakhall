@@ -16,7 +16,9 @@ export type Damage = {
   id: number; slug: string; direct: number; bleed: number; burn: number; poison: number; shock: number; total: number
 }
 export type Ridge = { seed: number; winner: Winner; ticks: number; vitals: Vital[] }
-export type Trace = Ridge & { ticksPerSecond: number; events: SimEvent[]; damage: Record<Side, Damage[]> }
+/** What a tower keeps after a fight. Items without a gain are left out. */
+export type Gains = { items: { id: number; stats: Record<string, number> }[]; maxHp: number; shockDamage: number }
+export type Trace = Ridge & { ticksPerSecond: number; events: SimEvent[]; damage: Record<Side, Damage[]>; gains: Record<Side, Gains> }
 export type Estimate = { mean: number; stdDev: number }
 export type Batch = {
   start: number
@@ -25,16 +27,21 @@ export type Batch = {
   samples: [number, number, number][]
   playerWinRate: number
   opponentWinRate: number
+  /** Damage per second of the items, on average. */
+  playerDps: number
+  opponentDps: number
   playerHp: Estimate
   opponentHp: Estimate
   seconds: Estimate
 }
+/** One order of the items: the new slot of each one, and its damage per second against a target that never falls. */
+export type Layout = { slots: number[]; burst: number; sustained: number; /** Damage per second that this fight adds to the next one. */ carry: number; total: number }
 export type Quirk = { slug: string; current: string; intended: string; confirmedIn: string }
 
 /** A recorded fight by ID, or a fixture as JSON text for a tower the player built. */
 type FightRequest = { fight: string; without?: string[] }
 export type Request =
-  | { type: 'quirks' }
+  | FightRequest & { type: 'arrange' }
   | FightRequest & { type: 'trace'; seed: number }
   | FightRequest & { type: 'ridges'; start: number; fights: number }
   | FightRequest & { type: 'batch'; start: number; fights: number }
@@ -73,10 +80,11 @@ function call<T>(request: Request): Promise<T> {
   return result
 }
 
-export const listQuirks = () => call<Quirk[]>({ type: 'quirks' })
 export const trace = (fight: string, seed: number, without: string[] = []) =>
   call<Trace>({ type: 'trace', fight, seed, without })
 export const ridges = (fight: string, start: number, fights: number) =>
   call<Ridge[]>({ type: 'ridges', fight, start, fights })
-export const batch = (fight: string, start: number, fights: number) =>
-  call<Batch>({ type: 'batch', fight, start, fights })
+export const batch = (fight: string, start: number, fights: number, without: string[] = []) =>
+  call<Batch>({ type: 'batch', fight, start, fights, without })
+/** The best order of the player's items. Takes a few seconds. */
+export const arrange = (fight: string) => call<{ current: Layout; best: Layout }>({ type: 'arrange', fight })

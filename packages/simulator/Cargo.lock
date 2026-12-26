@@ -29,7 +29,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "oakentower-catalog"
 version = "0.1.0"
-source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=874b5ffbb05060a845156feb4cb2e8b3330e0634#874b5ffbb05060a845156feb4cb2e8b3330e0634"
+source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=c99f7d3db431094a6b63d5070e0a9572b94c3699#c99f7d3db431094a6b63d5070e0a9572b94c3699"
 dependencies = [
  "oakentower-model",
  "serde_json",
@@ -38,33 +38,49 @@ dependencies = [
 [[package]]
 name = "oakentower-combat"
 version = "0.1.0"
-source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=874b5ffbb05060a845156feb4cb2e8b3330e0634#874b5ffbb05060a845156feb4cb2e8b3330e0634"
+source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=c99f7d3db431094a6b63d5070e0a9572b94c3699#c99f7d3db431094a6b63d5070e0a9572b94c3699"
 dependencies = [
  "oakentower-catalog",
  "oakentower-model",
- "oakentower-otfr",
+ "oakentower-records",
  "oakentower-rng",
- "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "oakentower-model"
 version = "0.1.0"
-source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=874b5ffbb05060a845156feb4cb2e8b3330e0634#874b5ffbb05060a845156feb4cb2e8b3330e0634"
+source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=c99f7d3db431094a6b63d5070e0a9572b94c3699#c99f7d3db431094a6b63d5070e0a9572b94c3699"
 
 [[package]]
-name = "oakentower-otfr"
+name = "oakentower-records"
 version = "0.1.0"
-source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=874b5ffbb05060a845156feb4cb2e8b3330e0634#874b5ffbb05060a845156feb4cb2e8b3330e0634"
+source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=c99f7d3db431094a6b63d5070e0a9572b94c3699#c99f7d3db431094a6b63d5070e0a9572b94c3699"
 dependencies = [
  "oakentower-model",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "oakentower-rng"
 version = "0.1.0"
-source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=874b5ffbb05060a845156feb4cb2e8b3330e0634#874b5ffbb05060a845156feb4cb2e8b3330e0634"
+source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=c99f7d3db431094a6b63d5070e0a9572b94c3699#c99f7d3db431094a6b63d5070e0a9572b94c3699"
+
+[[package]]
+name = "oakentower-search"
+version = "0.1.0"
+source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=c99f7d3db431094a6b63d5070e0a9572b94c3699#c99f7d3db431094a6b63d5070e0a9572b94c3699"
+dependencies = [
+ "oakentower-catalog",
+ "oakentower-combat",
+ "oakentower-model",
+ "oakentower-records",
+]
+
+[[package]]
+name = "oakentower-shop"
+version = "0.1.0"
+source = "git+https://github.com/KyleDerZweite/oakentower-rs?rev=c99f7d3db431094a6b63d5070e0a9572b94c3699#c99f7d3db431094a6b63d5070e0a9572b94c3699"
 
 [[package]]
 name = "oakhall-simulator"
@@ -72,7 +88,10 @@ version = "0.1.0"
 dependencies = [
  "oakentower-catalog",
  "oakentower-combat",
- "oakentower-otfr",
+ "oakentower-model",
+ "oakentower-records",
+ "oakentower-search",
+ "oakentower-shop",
  "serde_json",
  "wasm-bindgen",
 ]
