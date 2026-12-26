@@ -21,7 +21,7 @@ const tries: Row[] = starts.map(({ id, name, text, act }, n) => ({ id, name, not
 const recorded: Row[] = fightCards.map(({ id, player, opponent }) => ({
   id: 'fight-' + id, name: `Fight ${id}`, note: [...player, ...opponent].map(entry => entry.name).join(', '), face: picture('/sprites/ui/skull.webp'), path: '/sim/combat/', act: () => actions.load(id),
 }))
-const outside: Row[] = elsewhere.map(({ name, url, text, image }) => ({ id: url, name, note: `${text}, opens in a new tab`, face: picture(image), path: url, external: true }))
+const outside: Row[] = elsewhere.map(({ name, url, text, image }) => ({ id: url, name, note: `${text}. Opens in a new tab.`, face: picture(image), path: url, external: true }))
 const rowOf = (entry: Entry, note = entry.text): Row => ({ id: entry.id, name: entry.name, note, rarity: entry.rarity, face: <Face entry={entry} />, path: pathOf(entry) })
 
 /** Everything that fits the text. Without a text: what was open last, ways to fight and every page. */
@@ -32,7 +32,7 @@ function groupsFor(text: string): Group[] {
   const found = search({ ...emptyQuery, kind: null, text })
   // The kind with the best match comes first.
   const wiki = [...new Set(found.map(entry => entry.kind))].map((kind: Kind) => ({ name: kinds[kind], rows: found.filter(entry => entry.kind === kind).slice(0, 8).map(entry => rowOf(entry)) }))
-  return [{ name: 'Pages', rows: pages.filter(row => match(row)) }, ...wiki, { name: 'Fight', rows: tries.filter(row => match(row)) }, { name: 'Recorded fights', rows: recorded.filter(row => match(row, row.note)).slice(0, 5) }, { name: elsewhereTitle, rows: outside.filter(row => match(row, row.note)) }].filter(group => group.rows.length)
+  return [{ name: 'Pages', rows: pages.filter(row => match(row)) }, ...wiki, { name: 'Fight', rows: tries.filter(row => match(row)) }, { name: 'Recorded fights', rows: recorded.filter(row => match(row, row.note)).slice(0, 5) }, { name: elsewhereTitle, rows: outside.filter(row => match(row, row.note + " " + new URL(row.path).hostname)) }].filter(group => group.rows.length)
 }
 
 const listeners = new Set<() => void>()
