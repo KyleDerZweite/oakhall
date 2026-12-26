@@ -2,10 +2,10 @@ import { useEffect,useMemo,useState,useSyncExternalStore,type ReactNode } from '
 import { ArrowLeftRight,ArrowRight,Check,Link2,Search,Trash2,X } from 'lucide-react'
 import { batch as runBatch,type Batch,type Side } from '@oakhall/simulator'
 import {
-ability,chance,compare,emptyQuery,entries,fights,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,perks,pool,quirks,rarities,related,rollChance,search,seenChance,siblings,stars,version,
+ability,chance,compare,emptyQuery,entries,fights,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,pool,quirks,rarities,related,rollChance,search,seenChance,siblings,stars,version,
 shopOdds,shopRarities,slotEffect,slots,slotSupport,support,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query,type Verdict
 } from './data'
-import { actions,keyOf,quirkEffects,meetDays,missing,recorded,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
+import { actions,directions,keyOf,quirkEffects,meetDays,missing,recorded,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
 import { Scroll } from './scroll'
 import { Choice,Face,Picker,Slider,Stepper } from './ui'
 
@@ -65,11 +65,16 @@ export function TowerStats({ side }: { side: Side }) {
 export function Journey({ side }: { side: Side }) {
   const state = useCombat()
   const own = state[side]
-  const perk = perks.find(entry => entry.id === own.perk)
   const options = entries.filter(entry => entry.kind === 'perk').map(entry => ({ value: entry.id, name: entry.name, image: entry.image, note: entry.text }))
-  return <div className="journey" role="group" aria-label={`Run of ${sideName(side, state.mode).toLowerCase()}`}>
-    <span aria-hidden>Day</span><Picker label="Day 1 perk" none="No perk" value={own.perk} options={options} onChange={value => actions.tower(side, () => ({ perk: value }))} className="stop">
-      <small>1</small>{perk ? <img src={perk.image!} alt="" /> : <span className="stop-empty" />}</Picker>
+  const available = options.filter(option => !own.perks.includes(option.value))
+  return <><div className="inspector-row" role="group" aria-label="Perks">
+    {own.perks.map(id => <button key={id} type="button" className="quiet" aria-label={'Remove perk: ' + options.find(option => option.value === id)?.name}
+      onClick={() => actions.tower(side, () => ({ perks: own.perks.filter(value => value !== id) }))}>{options.find(option => option.value === id)?.name} <X size={14} /></button>)}
+    {available.length > 0 && <Picker label="Add perk" value={null} options={available} onChange={id => {
+      if (id) actions.tower(side, () => ({ perks: [...own.perks, id] }))
+    }}>Add perk</Picker>}
+  </div><div className="journey" role="group" aria-label={`Run of ${sideName(side, state.mode).toLowerCase()}`}>
+    <span aria-hidden>Day</span>
     {meetDays.map(day => {
       const met = own.meets[day]
       const entry = met && find(met.id)
@@ -81,7 +86,7 @@ export function Journey({ side }: { side: Side }) {
           return { meets: value ? { ...rest, [day]: { id: value.split(':')[0], option: +value.split(':')[1] } } : rest }
         })}><small>{day === 'M' ? <img src="/sprites/ui/skull.webp" alt="" /> : day}</small>{entry?.image ? <img src={entry.image} alt="" /> : <span className="stop-empty" />}</Picker></div>
     })}
-  </div>
+  </div></>
 }
 
 export const supportText = { simulated: '', outside: 'It does nothing during a fight.', missing: 'The simulator leaves it out.' }
@@ -94,13 +99,23 @@ export function Inspector() {
   const placed = own.items[spot.slot]
   const entry = placed && find(placed.id)!.item!
   const stats = placed ? entry!.star_stats[placed.star] : {}
-  const keys = placed ? statKeys.filter(key => (key !== 'cost' || entry!.id === 'midas_goblet') && (stats[key] !== undefined || placed.stats[key] !== undefined)) : []
+  const editable = [...statKeys, 'lifesteal']
+  const keys = placed ? editable.filter(key => stats[key] !== undefined || placed.stats[key] !== undefined) : []
+  const extra = editable.filter(key => !keys.includes(key)).map(value => ({ value, name: upper(label(value)) }))
   const kind = <Picker label="Slot type" none="Plain slot" value={own.kinds[spot.slot] === 'normal' ? null : own.kinds[spot.slot]} options={slotOptions} onChange={value => actions.kind(spot, value ?? 'normal')} />
   return <section className="inspector" aria-label="Selected slot">
     <header>{entry && <img src={entry.image} alt="" />}<div><small>{sideName(spot.side, state.mode)}, slot {spot.slot + 1}</small><h3>{entry ? <a href={pathOf(entry)}>{entry.display_name}</a> : 'Empty slot'}</h3></div>
       {placed && <button type="button" className="quiet" aria-label="Remove item" onClick={() => actions.remove(spot)}><Trash2 /></button>}</header>
     {placed ? <><p>{ability(entry!, placed.star)}{support(entry!, placed.star) !== 'simulated' && <small className="support" data-support={support(entry!, placed.star)}>{supportText[support(entry!, placed.star)]}</small>}</p>
       <div className="inspector-row"><Choice label="Star level" className="stars" value={placed.star} options={starOptions} onChange={star => actions.edit(spot, { star, stats: {} })} />{kind}</div>
+      <div className="inspector-row">
+        <Picker label="Rotation" none="Default" value={placed.rotation ?? null} options={directions.map(value => ({ value, name: upper(value) }))}
+          onChange={value => actions.edit(spot, { rotation: directions.find(direction => direction === value) })} />
+        {extra.length > 0 && <Picker label="Add stat" value={null} options={extra} onChange={key => {
+          if (key) actions.edit(spot, { stats: { ...placed.stats, [key]: 0 } })
+        }}>Add stat</Picker>}
+      </div>
+      {placed.rotation && <small>Rotation is saved but does not affect simulated combat.</small>}
       <div className="tweaks">{keys.map(key => {
         const value = placed.stats[key] ?? stats[key] ?? 0
         return <div key={key} data-changed={placed.stats[key] !== undefined || undefined}><Stepper label={upper(label(key))} icon={statIcon(key, entry!.damage_type)} value={value} max={999_999} unit={unit(key)} digits={2} step={key === 'cooldown' ? .1 : value >= 200 ? 25 : value >= 40 ? 5 : 1}

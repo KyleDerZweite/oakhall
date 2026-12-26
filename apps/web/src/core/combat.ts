@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { arrange,batch,trace,type Batch,type Layout,type Side,type Trace } from '@oakhall/simulator';
-import { fights,item,items,number,slots as slotTypes,slotSupport,support,version,type Item } from './data';
+import { fights,item,items,number,perks,slots as slotTypes,slotSupport,support,version,type Item } from './data';
 
-export type Placed = { id: string; star: number; /** Changed values. Everything else comes from the catalog. */ stats: Record<string, number> }
+export const directions = ['up', 'right', 'down', 'left'] as const
+export type Placed = { rotation?: typeof directions[number]; id: string; star: number; /** Changed values. Everything else comes from the catalog. */ stats: Record<string, number> }
 export type Tower = {
-  hp: number; level: number; shock: number; perk: string | null; meets: Record<string, { id: string; option: number }>
+  hp: number; level: number; shock: number; perks: string[]; meets: Record<string, { id: string; option: number }>
   items: (Placed | null)[]; kinds: string[]
 }
 export type Mode = 'duel' | 'oak'
@@ -26,7 +27,7 @@ export const runs = 40
 export const meetDays = ['3', '4', '6', '8', '9', '11', '18', 'M']
 const oakHp = 10_000_000
 
-const empty = (hp = 500): Tower => ({ hp, level: 1, shock: 20, perk: null, meets: {}, items: Array(6).fill(null), kinds: Array(6).fill('normal') })
+const empty = (hp = 500): Tower => ({ hp, level: 1, shock: 20, perks: [], meets: {}, items: Array(6).fill(null), kinds: Array(6).fill('normal') })
 function fromFight(id: string, side: Side): Tower {
   const source = fights.find(fight => fight.id === id)!.fixture[side]
   const tower = empty(source.start_hp)
@@ -63,6 +64,11 @@ export function readBuild(url: Pick<Location, 'search' | 'hash'>, stored: () => 
     const raw = shared ? atob(shared.replaceAll('-', '+').replaceAll('_', '/')) : stored()
     if (!raw) return null
     const saved = JSON.parse(raw)
+    // Older links stored a single perk on each tower.
+    for (const tower of [saved.player, saved.opponent]) {
+      if (tower.perks === undefined) tower.perks = tower.perk == null ? [] : [tower.perk]
+      delete tower.perk
+    }
     if (!valid(saved)) return null
     const { mode, day, speed, player, opponent, fight } = saved
     return { mode, day, speed: speed === 1 ? 1 : 2, player, opponent, fight: fights.some(entry => entry.id === fight) ? fight : null }
@@ -72,8 +78,10 @@ export function readBuild(url: Pick<Location, 'search' | 'hash'>, stored: () => 
 function valid(saved: any): saved is Build {
   const finite = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
   const tower = (value: any) => value && finite(value.hp) && value.hp > 0 && finite(value.level) && finite(value.shock) && value.items?.length === 6 && value.kinds?.length === 6
+    && Array.isArray(value.perks) && new Set(value.perks).size === value.perks.length
+    && value.perks.every((id: string) => perks.some(entry => entry.id === id))
     && value.meets && typeof value.meets === 'object' && value.kinds.every((kind: string) => kind === 'normal' || slotTypes.some(slot => slot.id === kind))
-    && value.items.every((placed: any) => placed === null || items.some(entry => entry.id === placed.id) && [0, 1, 2, 3].includes(placed.star) && placed.stats && Object.values(placed.stats).every(finite))
+    && value.items.every((placed: any) => placed === null || (placed.rotation === undefined || directions.includes(placed.rotation)) && items.some(entry => entry.id === placed.id) && [0, 1, 2, 3].includes(placed.star) && placed.stats && Object.values(placed.stats).every(finite))
   return saved && ['duel', 'oak'].includes(saved.mode) && finite(saved.day) && tower(saved.player) && tower(saved.opponent)
 }
 function serialize({ mode, day, speed, player, opponent, fight }: Build) {
@@ -183,8 +191,8 @@ export async function quirkEffects(slugs: string[], now: State, found: (slug: st
 }
 
 function fixture(now: State) {
-  const side = ({ hp, level, shock, perk, items, kinds }: Tower) => ({
-    start_hp: hp, end_hp: 0, level, shock_damage: shock, perks: perk ? [perk] : [],
+  const side = ({ hp, level, shock, perks, items, kinds }: Tower) => ({
+    start_hp: hp, end_hp: 0, level, shock_damage: shock, perks,
     slots: items.map((placed, n) => {
       const { cooldown, damage, crit, cost, ...rest } = placed?.stats ?? {}
       return { slot_index: n, slot_kind: kinds[n], item: placed && { slug: placed.id, tier: placed.star + 1, cooldown, damage, crit_percent: crit, buy_price: cost ?? item(placed.id).star_stats[placed.star].cost, debuffs: rest } }
