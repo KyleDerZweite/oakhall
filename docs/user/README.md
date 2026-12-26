@@ -32,7 +32,8 @@ the build but do not change the fight.
 ## Shop, Chest, Present and Health
 
 - **Shop** rolls shops with the odds of your level. Set the Stock perk, the reroll
-  price and the packs in play. Click an item to buy it. Pick an item and a number of
+  price and the packs in play. Press `R` to reroll. Point at an item to see what it
+  does in the formula bar, and click it to buy it. Pick an item and a number of
   copies to see how many days and how much gold they take. **Next day** gives a free
   shop and resets the reroll price. Changing the item, the copies or the rerolls per day
   only affects the search. Everything else resets the visit.
