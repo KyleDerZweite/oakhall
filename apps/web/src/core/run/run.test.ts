@@ -1,4 +1,5 @@
 import { test } from 'bun:test'
+import { reorder } from '../combat'
 import assert from 'node:assert/strict'
 import { find, item, rollChance } from '../data'
 import { bonuses, health, healthCheck } from './health'
@@ -143,4 +144,9 @@ test('max HP follows the level-up formula', () => {
 test('most recorded start HP fits the formula', () => {
   assert.ok(healthCheck.possible < 100)
   assert.ok(healthCheck.missed.length <= 4 && healthCheck.recorded.length >= 20, JSON.stringify(healthCheck))
+})
+
+test('a new order moves items and leaves empty slots empty', () => {
+  const [a, b] = ['log', 'wand'].map(id => ({ id, star: 0, stats: {} }))
+  assert.deepEqual(reorder([null, a, null, b, null, null], [4, 0]), [b, null, null, null, a, null])
 })

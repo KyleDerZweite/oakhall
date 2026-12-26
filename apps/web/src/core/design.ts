@@ -28,6 +28,8 @@ export type Design = {
   Rewards: () => ReactNode
   /** /stats/accuracy/ */
   Accuracy: () => ReactNode
+  /** /stats/quirks/ */
+  Quirks: () => ReactNode
   /** /about/ */
   About: () => ReactNode
 }

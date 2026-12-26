@@ -12,7 +12,7 @@ import { Chest, Health, Present, Shop } from './sims'
 const statsTab = (path: string) => { const link = section('stats').links.find(link => link.path === path); return link?.tab ?? link?.name }
 function render(path: string): { page: Page; title: string; view: React.ReactNode; entry?: string } {
   const [, first, second, third] = path.split('/')
-  const { Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, About } = design
+  const { Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, Quirks, About } = design
   if (first === 'sim') {
     const View = { combat: Combat, shop: Shop, chest: Chest, present: Present, health: Health }[second] ?? SimHome
     return { page: 'sim', title: section('sim').links.find(link => link.path === path)?.name ?? 'Simulator', view: <View /> }
@@ -23,7 +23,7 @@ function render(path: string): { page: Page; title: string; view: React.ReactNod
   }
   if (first === 'wiki') return { page: 'wiki', title: 'Wiki', view: <WikiHome /> }
   if (first === 'stats') {
-    const View = { rolls: Rolls, items: Compare, rewards: Rewards, accuracy: Accuracy }[second] ?? StatsHome
+    const View = { rolls: Rolls, items: Compare, rewards: Rewards, accuracy: Accuracy, quirks: Quirks }[second] ?? StatsHome
     return { page: 'stats', title: statsTab(path) ?? 'Stats', view: <View /> }
   }
   return first === 'about' ? { page: 'about', title: 'Method', view: <About /> } : { page: 'home', title: 'Oakhall', view: <Home /> }

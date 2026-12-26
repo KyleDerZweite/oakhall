@@ -201,6 +201,22 @@ export function rollChance(entry: Item, level: number) {
 /** Chance to see it at least once in a number of shops. */
 export const seenChance = (roll: number, shops: number, size = shopSize) => 1 - (1 - roll) ** (shops * size)
 
+/* What the simulator covers */
+export type Support = 'simulated' | 'outside' | 'missing'
+/** The simulator needs the price or the level of these. The Combat page passes both on. */
+const given = ['midas_goblet', 'moon_knife']
+/** Whether a fight includes the ability. `outside` means that it only does something between fights. */
+export const support = (entry: Item, star: number) => !entry.abilities[star] || given.includes(entry.id) && star > 2 || entry.id === given[0] ? 'simulated' : (engine.items as Record<string, string[]>)[entry.id][star] as Support
+const slotRules = engine.slots as Record<string, { support: string; values: number[] | null }>
+export const slotSupport = (id: string) => (slotRules[id]?.support ?? 'simulated') as Support
+/** Bonus of a slot for each day from day 1 on, if it grows during a run. */
+export const slotGrowth = (id: string) => { const values = slotRules[id]?.values; return values && values[0] !== values.at(-1) ? values : null }
+/** The effect of a slot with its value on one day. */
+export const slotEffect = (id: string, day: number) => { const { effect } = slots.find(slot => slot.id === id)!; const value = slotGrowth(id)?.[day - 1]; return value ? effect.replace(/\d+/, String(value)) + ` on day ${day}` : effect }
+
+/** Behavior of the game that looks unintended. The simulator repeats all of it. */
+export const quirks = engine.quirks
+
 /* Simulator accuracy */
 export type Verdict = 'exact' | 'inside' | 'outside' | 'winner'
 export const verdictText: Record<Verdict, string> = {

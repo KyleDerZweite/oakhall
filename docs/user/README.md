@@ -22,12 +22,20 @@ line below the result says how many of the 40 you win.
 - Select a slot, then click an item. You can also drag items between slots.
 - With a slot in focus, use the arrow keys to move, `0` to `3` to set the star
   level and Delete to clear it.
-- Change single stats, the slot type, HP, level, day and perk of each tower.
+- Change single stats, the slot type, HP, level and perk of each tower. The slot list
+  shows the bonus on the day you set.
+- **1x** and **2x** set the game speed. Some game timers differ between the two.
 - Load a recorded fight to see its real result next to the simulated one.
+- **Best order of your items** tries every order against a target that never falls and
+  shows the one with the most damage. Slot types stay in place. Both orders then fight
+  your rival with the same seeds. Click **Use this order** to apply it.
+- **What stays after the fight** lists permanent changes, such as Burn an item gained.
 - **Copy link** puts both towers into a URL.
 
-Perks only affect healing and shield crits so far. Encounters are saved with
-the build but do not change the fight.
+Only the perks Chosen and Turtle change the fight itself. Others give items, slots or gold
+before it, so add those to your tower. Encounters are saved with the build but do not
+change the fight. If the simulator leaves out an ability or slot in your fight, the line
+below the result names it.
 
 ## Shop, Chest, Present and Health
 
@@ -74,6 +82,8 @@ and links to items that work with it.
   charges run out, so they are listed under Burst instead of damage per second.
 - **Rewards**: which chests and presents can offer a reward, and how often.
 - **Simulator accuracy**: every recorded fight next to its simulation.
+- **Game quirks**: things the game probably does by mistake, and how much each one
+  changes your HP lead in the fight on the Combat page.
 - **Method and limits**: where the numbers come from and what is missing.
 
 Rarity chances by shop level come from the game. The chance of one specific item

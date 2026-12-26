@@ -2,10 +2,10 @@ import { useEffect,useMemo,useState,useSyncExternalStore,type ReactNode } from '
 import { ArrowLeftRight,ArrowRight,Check,Link2,Search,Trash2,X } from 'lucide-react'
 import { batch as runBatch,type Batch,type Side } from '@oakhall/simulator'
 import {
-ability,chance,compare,emptyQuery,entries,fights,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,perks,pool,rarities,related,rollChance,search,seenChance,siblings,stars,version,
-shopOdds,shopRarities,slots,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query,type Verdict
+ability,chance,compare,emptyQuery,entries,fights,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,perks,pool,quirks,rarities,related,rollChance,search,seenChance,siblings,stars,version,
+shopOdds,shopRarities,slotEffect,slots,slotSupport,support,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query,type Verdict
 } from './data'
-import { actions,keyOf,meetDays,recorded,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
+import { actions,keyOf,quirkEffects,meetDays,missing,recorded,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
 import { Scroll } from './scroll'
 import { Choice,Face,Picker,Slider,Stepper } from './ui'
 
@@ -84,21 +84,22 @@ export function Journey({ side }: { side: Side }) {
   </div>
 }
 
-const slotOptions = slots.map(slot => ({ value: slot.id, name: slot.display_name, image: slot.image, note: `${slot.effect}${slot.scaling === 'None' ? '' : ', ' + slot.scaling}` }))
+export const supportText = { simulated: '', outside: 'It does nothing during a fight.', missing: 'The simulator leaves it out.' }
 /** Everything about the selected slot: star level, slot type and changed stats. */
 export function Inspector() {
   const state = useCombat()
-  const { spot } = state
+  const { spot, day } = state
   const own = state[spot.side]
+  const slotOptions = useMemo(() => slots.map(slot => ({ value: slot.id, name: slot.display_name, image: slot.image, note: `${slotEffect(slot.id, day)}. ${supportText[slotSupport(slot.id)]}` })), [day])
   const placed = own.items[spot.slot]
   const entry = placed && find(placed.id)!.item!
   const stats = placed ? entry!.star_stats[placed.star] : {}
-  const keys = placed ? statKeys.filter(key => key !== 'cost' && (stats[key] !== undefined || placed.stats[key] !== undefined)) : []
+  const keys = placed ? statKeys.filter(key => (key !== 'cost' || entry!.id === 'midas_goblet') && (stats[key] !== undefined || placed.stats[key] !== undefined)) : []
   const kind = <Picker label="Slot type" none="Plain slot" value={own.kinds[spot.slot] === 'normal' ? null : own.kinds[spot.slot]} options={slotOptions} onChange={value => actions.kind(spot, value ?? 'normal')} />
   return <section className="inspector" aria-label="Selected slot">
     <header>{entry && <img src={entry.image} alt="" />}<div><small>{sideName(spot.side, state.mode)}, slot {spot.slot + 1}</small><h3>{entry ? <a href={pathOf(entry)}>{entry.display_name}</a> : 'Empty slot'}</h3></div>
       {placed && <button type="button" className="quiet" aria-label="Remove item" onClick={() => actions.remove(spot)}><Trash2 /></button>}</header>
-    {placed ? <><p>{ability(entry!, placed.star)}</p>
+    {placed ? <><p>{ability(entry!, placed.star)}{support(entry!, placed.star) !== 'simulated' && <small className="support" data-support={support(entry!, placed.star)}>{supportText[support(entry!, placed.star)]}</small>}</p>
       <div className="inspector-row"><Choice label="Star level" className="stars" value={placed.star} options={starOptions} onChange={star => actions.edit(spot, { star, stats: {} })} />{kind}</div>
       <div className="tweaks">{keys.map(key => {
         const value = placed.stats[key] ?? stats[key] ?? 0
@@ -172,6 +173,7 @@ export function Tools() {
   }
   return <div className="tools"><Picker label="Recorded fight" none="Your own build" value={state.fight} options={options} onChange={id => id && actions.load(id)} />
     <Stepper label="Day" value={state.day} min={1} max={99} onChange={actions.day} />
+    <Choice label="Game speed" value={state.speed} options={[{ value: 1, name: '1x', title: 'Normal game speed' }, { value: 2, name: '2x', title: 'Double game speed' }]} onChange={actions.speed} />
     {state.mode === 'duel' && <button type="button" className="quiet" onClick={actions.flip}><ArrowLeftRight />Swap sides</button>}
     <button type="button" className="quiet" onClick={copy}>{copied === 'yes' ? <Check /> : <Link2 />}{copied === 'yes' ? 'Link copied' : copied === 'no' ? 'Copying was blocked' : 'Copy link'}</button></div>
 }
@@ -179,7 +181,7 @@ export function Tools() {
 export function useResult() {
   const state = useCombat()
   const result = state.result?.mode === state.mode ? state.result : null
-  return { state, result, old: !!result && result.key !== keyOf(state), sum: useMemo(() => result && summary(result), [result]) }
+  return { state, result, old: !!result && result.key !== keyOf(state), sum: useMemo(() => result && summary(result), [result]), gaps: missing(state) }
 }
 /** Runs the default fight once, so that the page never opens without a result. */
 export function useFirstRun() {
@@ -286,6 +288,19 @@ export function useAccuracy() {
   return { rows, count, done, total: fights.length, error, winners: done - count('winner') }
 }
 export type Accuracy = ReturnType<typeof useAccuracy>
+/** What each game quirk changes in the fight that is set up on the Combat page. */
+export function useQuirks() {
+  const state = useCombat()
+  const [effects, setEffects] = useState<Record<string, { with: number; without: number }>>({})
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let live = true
+    setEffects({})
+    quirkEffects(quirks.map(quirk => quirk.slug), state, (slug, lead) => live && setEffects(now => ({ ...now, [slug]: lead }))).catch(reason => live && setError(String(reason.message ?? reason)))
+    return () => { live = false }
+  }, [])
+  return { effects, error, done: Object.keys(effects).length }
+}
 export const FightLink = ({ id, children }: { id: string; children: ReactNode }) => <a href="/sim/combat/" onClick={() => actions.load(id)}>{children}</a>
 /** What stands out about a recorded fight, for lists that lead into the simulator. */
 export const fightCards = fights.map(({ id, fixture }) => {

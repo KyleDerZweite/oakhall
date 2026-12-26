@@ -1,4 +1,4 @@
-import { entries,fights,kindPath,kinds,type Kind } from './data';
+import { entries,fights,kindPath,kinds,quirks,type Kind } from './data';
 
 export type SectionId = 'sim' | 'wiki' | 'stats'
 export type Link = { name: string; path: string; text: string; image: string; count?: number; /** A shorter name for the browser tab. */ tab?: string }
@@ -31,6 +31,7 @@ export const sections: Section[] = [
     { name: 'Item comparison', tab: 'Compare', path: '/stats/items/', text: `Top items by any stat`, image: '/sprites/ui/cooldown.webp' },
     { name: 'Rewards', path: '/stats/rewards/', text: 'Which chest or present holds it', image: '/sprites/presents/red_present.webp' },
     { name: 'Simulator accuracy', tab: 'Accuracy', path: '/stats/accuracy/', text: `Checked against ${fights.length} recorded fights`, image: '/sprites/ui/crit.webp' },
+    { name: 'Game quirks', tab: 'Quirks', path: '/stats/quirks/', text: `${quirks.length} things the game probably does by mistake`, image: '/sprites/ui/skull.webp' },
     { name: 'Method and limits', tab: 'Method', path: '/about/', text: 'Where the numbers come from', image: '/sprites/ui/level.webp' },
   ] },
 ]

@@ -295,6 +295,23 @@
 .sheet .palette-grid {gap:2px;grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
 .sheet .palette-grid img {width:44px;height:44px}
 .sheet .after {display:grid;gap:24px;margin-top:24px}
+.sheet .outcome em {font-style:normal;color:var(--outside)}
+.sheet .support {display:block;font-size:15px;color:var(--dim)}
+.sheet .support[data-support=missing] {color:var(--outside)}
+.sheet .inspector>p {padding:8px 0;background:none;text-align:left}
+.sheet .head>a {margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:16px;color:var(--accent);white-space:nowrap}
+.sheet .head>a svg {width:15px;height:15px}
+.sheet .head>a:hover {text-decoration:underline;text-underline-offset:3px}
+.sheet .title .quiet {margin-left:auto;color:var(--accent)}
+.sheet .side[data-side=player] {color:var(--you)}
+.sheet .side[data-side=opponent] {color:var(--them)}
+.sheet .cells td[data-type=order] {width:150px}
+.sheet .cells td[data-type=order]>b {display:inline-block;width:44px}
+.sheet .order {display:inline-grid;grid-template-columns:32px 32px;gap:2px;vertical-align:middle;margin:6px 0}
+.sheet .order i {height:32px;background:#2a2422;border:1px solid #5a4038;display:grid;place-items:center}
+.sheet .order img {width:26px;height:26px}
+/* Slot frames are dark. They need a lighter ground outside of the towers. */
+.sheet img[src^="/sprites/slots/"]:not(.slot-kind) {background:#6b6e78}
 .sheet .notes {font-size:15px}
 .sheet .ending :is(th,td) {padding-block:8px}
 /* One entry */
@@ -454,6 +471,9 @@
 .sheet .taken :is(a,span) {display:flex;align-items:center;gap:8px;color:var(--rare,var(--ink))}
 .sheet .taken li {display:flex;align-items:center;gap:4px}
 .sheet .taken img {width:32px;height:32px;object-fit:contain}
+.sheet .head>a {margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:16px;color:var(--accent);white-space:nowrap}
+.sheet .head>a svg {width:15px;height:15px}
+.sheet .head>a:hover {text-decoration:underline;text-underline-offset:3px}
 .sheet .title .quiet {margin-left:auto;min-height:30px;font:16px var(--body);color:var(--accent)}
 .sheet main section>.taken,.sheet main>.fit {margin:0;padding:12px 16px 12px calc(var(--axis) + 8px);background:var(--back)}
 .sheet main>.fit {max-width:none;border-bottom:1px solid var(--line)}
@@ -587,3 +607,5 @@
   .sheet .faces a {min-height:44px}
   .sheet .record .badge {width:40px;height:auto}
 }
+
+@media(min-width:1300px) {.sheet .after {grid-template-columns:1fr 1fr}}
