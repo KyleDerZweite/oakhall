@@ -29,7 +29,7 @@ test('legacy perks migrate on both towers and new links preserve rotation and ad
   const saved = readBuild(url(''), () => JSON.stringify({ ...build, player: legacy, opponent: legacy }))
   assert.deepEqual(saved?.player.perks, ['perk4'])
   assert.deepEqual(saved?.opponent.perks, ['perk4'])
-  const player: Tower = { ...tower, perks: ['perk4', 'perk6'], items: [...tower.items] }
-  player.items[0] = { id: 'fire_orb', star: 1, rotation: 'left', stats: { lifesteal: 3, cost: 12 } }
+  const player: Tower = { ...tower, shield: 40, perks: ['perk4', 'perk6'], items: [...tower.items] }
+  player.items[0] = { id: 'fire_orb', star: 1, rotation: 'left', types: ['Storm'], stats: { lifesteal: 3, cost: 12 } }
   assert.deepEqual(readBuild(url(buildPath({ ...build, player })), () => null)?.player, player)
 })

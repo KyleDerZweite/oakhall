@@ -1,11 +1,12 @@
 import { useEffect,useMemo,useState,useSyncExternalStore,type ReactNode } from 'react'
 import { ArrowLeftRight,ArrowRight,Check,Link2,Search,Trash2,X } from 'lucide-react'
-import { batch as runBatch,type Batch,type Side } from '@oakhall/simulator'
+import { SimulatorError,type Side } from '@oakhall/simulator'
 import {
 ability,chance,compare,emptyQuery,entries,fights,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,pool,quirks,rarities,related,rollChance,search,seenChance,siblings,stars,version,
 shopOdds,shopRarities,slotEffect,slots,slotSupport,support,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query,type Verdict
 } from './data'
-import { actions,directions,keyOf,quirkEffects,meetDays,missing,recorded,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
+import { actions,directions,keyOf,quirkEffects,missing,recorded,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
+import { meetDays,recordedSetup,runBatch,type Batch } from './fight'
 import { Scroll } from './scroll'
 import { Choice,Face,Picker,Slider,Stepper } from './ui'
 
@@ -58,10 +59,42 @@ export function TowerStats({ side }: { side: Side }) {
   const put = (change: Partial<Tower>) => actions.tower(side, () => change)
   return <div className="tower-stats"><Stepper label="HP" icon={statIcon('health')} value={own.hp} min={1} max={9_999_999} step={hpStep} onChange={hp => put({ hp })} />
     <Stepper label="Level" icon={statIcon('level')} value={own.level} min={1} max={60} onChange={level => put({ level })} />
+    <Stepper label="Start Shield" icon={statIcon('shield')} value={own.shield ?? 0} max={999_999} step={50} onChange={shield => put({ shield: shield || undefined })} />
     <Stepper label="Shock damage" icon={statIcon('shock')} value={own.shock} max={9999} step={5} onChange={shock => put({ shock })} /></div>
 }
 
-/** Perk and encounters of a run. The perk reaches the simulator, encounters are only noted. */
+/** Problems a player can fix. The simulator describes the rest for developers. */
+const codeProblems: Record<string, string> = {
+  not_a_build_code: 'This is not a build code from the game.', damaged_build_code: 'This build code is incomplete. Copy it again.', build_code_too_large: 'This is not a build code from the game.',
+  unclear_day: 'A build code holds one perk and one encounter per day.', missing_blessing: "A build code cannot hold Midas' Goblet without its blessing.",
+}
+const codeProblem = (error: unknown) => error instanceof SimulatorError ? codeProblems[error.code] ?? `This does not work as a build code: ${error.message}` : String(error)
+/** Reads and writes the build codes that players copy from the game. */
+export function GameCode({ side }: { side: Side }) {
+  const [text, setText] = useState('')
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null)
+  const read = async () => {
+    if (!text.trim()) return
+    try {
+      const warnings = await actions.readCode(side, text)
+      setText('')
+      setNote({ text: ['Loaded. A build code has no day, so set it above.', ...warnings.map(({ message }) => upper(message) + '.')].join(' ') })
+    } catch (error) { setNote({ text: codeProblem(error), bad: true }) }
+  }
+  const write = async () => {
+    try {
+      const code = await actions.writeCode(side)
+      try { await navigator.clipboard.writeText(code); setNote({ text: 'Build code copied.' }) }
+      catch { setText(code); setNote({ text: 'Copying was blocked. The code is in the field.', bad: true }) }
+    } catch (error) { setNote({ text: codeProblem(error), bad: true }) }
+  }
+  return <form className="game-code" onSubmit={event => { event.preventDefault(); void read() }}>
+    <div className="seed"><input aria-label="Build code from the game" placeholder="Build code from the game" autoComplete="off" spellCheck={false} value={text} onChange={event => setText(event.target.value)} />
+      <button type="submit" className="quiet" disabled={!text.trim()}>Load</button><button type="button" className="quiet" onClick={write}>Copy code</button></div>
+    <p className="dim" role={note?.bad ? 'alert' : 'status'}>{note?.text}</p></form>
+}
+
+/** Perks and encounters of a run. Encounters do not change the tower, except that one of them lets the search for the best order turn items. */
 export function Journey({ side }: { side: Side }) {
   const state = useCombat()
   const own = state[side]
@@ -115,7 +148,7 @@ export function Inspector() {
           if (key) actions.edit(spot, { stats: { ...placed.stats, [key]: 0 } })
         }}>Add stat</Picker>}
       </div>
-      {placed.rotation && <small>Rotation is saved but does not affect simulated combat.</small>}
+      {placed.types && <small>Gained types: {placed.types.join(', ')}</small>}
       <div className="tweaks">{keys.map(key => {
         const value = placed.stats[key] ?? stats[key] ?? 0
         return <div key={key} data-changed={placed.stats[key] !== undefined || undefined}><Stepper label={upper(label(key))} icon={statIcon(key, entry!.damage_type)} value={value} max={999_999} unit={unit(key)} digits={2} step={key === 'cooldown' ? .1 : value >= 200 ? 25 : value >= 40 ? 5 : 1}
@@ -294,7 +327,7 @@ export function useAccuracy() {
   const [error, setError] = useState('')
   useEffect(() => {
     let live = true
-    for (const { id } of fights) if (!finished[id]) runBatch(id, 0, runs).then(result => { finished = { ...finished, [id]: result }; if (live) setBatches(finished) }, reason => live && setError(String(reason.message ?? reason)))
+    for (const fight of fights) if (!finished[fight.id]) runBatch(recordedSetup(fight), 0, runs).then(result => { finished = { ...finished, [fight.id]: result }; if (live) setBatches(finished) }, reason => live && setError(String(reason.message ?? reason)))
     return () => { live = false }
   }, [])
   const rows: Row[] = fights.map((fight, n) => ({ id: fight.id, n, batch: batches[fight.id], result: batches[fight.id] && compare(fight, batches[fight.id]) }))
@@ -311,7 +344,7 @@ export function useQuirks() {
   useEffect(() => {
     let live = true
     setEffects({})
-    quirkEffects(quirks.map(quirk => quirk.slug), state, (slug, lead) => live && setEffects(now => ({ ...now, [slug]: lead }))).catch(reason => live && setError(String(reason.message ?? reason)))
+    quirkEffects(quirks.map(quirk => quirk.id), state, (slug, lead) => live && setEffects(now => ({ ...now, [slug]: lead }))).catch(reason => live && setError(String(reason.message ?? reason)))
     return () => { live = false }
   }, [])
   return { effects, error, done: Object.keys(effects).length }
@@ -328,7 +361,7 @@ export const fightCards = fights.map(({ id, fixture }) => {
 export const starts = [
   { id: 'keep', name: 'Continue your build', text: 'Both towers are still as you left them.', act: () => {} },
   { id: 'empty', name: 'Start with empty towers', text: 'Pick six items for each side.', act: () => { actions.mode('duel'); actions.clear('player'); actions.clear('opponent') } },
-  { id: 'oak', name: 'Measure your damage', text: 'Six Logs that never fall. How long do you last?', act: () => actions.mode('oak') },
+  { id: 'oak', name: 'Measure your damage', text: 'The Oak never falls. How much damage do you deal?', act: () => actions.mode('oak') },
 ] as const
 export const StartLink = ({ start, children, className }: { start: typeof starts[number]; children: ReactNode; className?: string }) => <a className={className} href="/sim/combat/" onClick={start.act}>{children}</a>
 
@@ -360,6 +393,6 @@ export function MiniTower({ side }: { side: Side }) {
 }
 /** HP over time from one simulated fight, as shares of the larger tower. */
 export function vitals(result: Result) {
-  const peak = Math.max(...result.trace.vitals.flatMap(([, value]) => result.mode === 'oak' ? [value[0]] : [value[0], value[2]]), 1)
+  const peak = Math.max(...result.trace.vitals.flatMap(([, value]) => result.mode === 'oak' ? [value[0]] : value), 1)
   return { peak, last: Math.max(result.trace.ticks, 1), list: result.trace.vitals }
 }

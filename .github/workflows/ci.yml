@@ -15,10 +15,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
-      - run: rustup target add wasm32-unknown-unknown
       - uses: taiki-e/install-action@v2
         with:
-          tool: wasm-bindgen@0.2.105
+          tool: wasm-bindgen@0.2.131
       - run: git clone --filter=blob:none https://github.com/KyleDerZweite/oakentower-rs ../oakentower-rs
       - run: bun install --frozen-lockfile
       - run: bun run check

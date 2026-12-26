@@ -1,18 +1,29 @@
 # Architecture
 
-`packages/simulator` compiles the combat crate of oakentower-rs to WebAssembly
-and runs it in a worker. Keep damage calculations in that crate so the CLI and
-website agree on the same input. Show the seed with every simulated result.
+`packages/simulator` has no rules of its own. Its build takes one commit of oakentower-rs,
+compiles the [JavaScript bindings](https://github.com/KyleDerZweite/oakentower-rs/blob/main/docs/internals/14_wasm.md)
+to WebAssembly and writes two files next to them:
 
-The build also writes `packages/simulator/generated/rules.json`: shop odds, Luck per day,
-slot values per day, known game quirks and which abilities the simulator covers. Pages read
-it directly, so they do not wait for the worker. Do not copy such tables by hand.
+- `bundle.json` holds the catalog for the simulator. Only the worker loads it.
+- `rules.json` holds the static rules: shop odds, Luck per day, slot values per day, game quirks,
+  which abilities the simulator covers and how sure each rule is. Pages read it directly, so they
+  do not wait for the worker. Do not copy such tables by hand.
 
-`packages/data` imports item records and sprites from the same oakentower-rs commit as the
-simulator. The recorded fights come from an older commit, `fightsRevision` in `import.ts`.
-Later commits removed them because a lost fight is stored with 0 HP instead of the exact
-negative value. We compare lost towers as 0 HP on both sides. Move to new recordings once
-oakentower-rs has them.
+`client.ts` types the [API](https://github.com/KyleDerZweite/oakentower-rs/blob/main/docs/internals/12_api.md)
+and passes calls to the worker. The worker runs one call after another. Split long work into blocks, so
+that a click never waits long. `placement.finish` cannot be split. Announce it instead of showing a
+progress bar that stands still. Errors keep the `code` of the API. Check that code, not the message.
+Show the seed with every simulated result.
+
+`packages/data` imports item records and sprites from the same commit, which `source.ts`
+pins. The recorded fights come from an older commit, `fightsRevision` in `import.ts`.
+A lost fight has 0 HP there instead of the exact negative value, so we compare lost towers
+as 0 HP on both sides. oakentower-rs now has new recordings with exact values. Give them new IDs
+when you move to them.
+
+`apps/web/src/core/fight.ts` translates between the towers of the site and those of the API.
+A build code from the game describes one tower without the day of the run, so it cannot
+replace the links below.
 
 `apps/web/src/core` holds the state, calculations and controls. `core/site.ts`
 lists the sections and pages for menus and tabs. `sheet.tsx` lays out every page

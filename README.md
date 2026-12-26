@@ -11,13 +11,12 @@ The [user guide](docs/user/README.md) explains every page.
 
 ## Run locally
 
-You need Bun 1.5.0, Node 24 (for the Astro CLI), Git, tar and stable Rust with
-the `wasm32-unknown-unknown` target and `wasm-bindgen` 0.2.105. Clone
+You need Bun 1.5.0, Node 24 (for the Astro CLI), Git, tar, [rustup](https://rustup.rs) and
+`wasm-bindgen` 0.2.131. The build uses the Rust version that oakentower-rs pins. Clone
 oakentower-rs next to this repository, or set `OAKENTOWER_RS` to its path.
 
 ```sh
-rustup target add wasm32-unknown-unknown
-cargo install wasm-bindgen-cli --version 0.2.105 --locked
+cargo install wasm-bindgen-cli --version 0.2.131 --locked
 just dev
 ```
 

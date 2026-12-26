@@ -1,90 +1,121 @@
+/** Typed calls into `oakentower-wasm`. The requests and results are those of docs/internals/12_api.md in oakentower-rs. */
 export type Side = 'player' | 'opponent'
-export type Winner = Side | 'draw' | null
-/** Tick, then HP and Shield of the player and the opponent. */
-export type Vital = [number, [number, number, number, number]]
-export type SimEvent = {
-  kind: 'trigger' | 'hit' | 'apply' | 'tick' | 'heal' | 'shield' | 'sudden-death' | 'death'
-  tick: number
-  side: Side | 'both' | 'environment'
-  source?: number | null
-  target?: Side | 'both' | 'environment'
-  status?: string
-  amount?: number | null
-  crit?: boolean | null
-}
-export type Damage = {
-  id: number; slug: string; direct: number; bleed: number; burn: number; poison: number; shock: number; total: number
-}
-export type Ridge = { seed: number; winner: Winner; ticks: number; vitals: Vital[] }
-/** What a tower keeps after a fight. Items without a gain are left out. */
-export type Gains = { items: { id: number; stats: Record<string, number> }[]; maxHp: number; shockDamage: number }
-export type Trace = Ridge & { ticksPerSecond: number; events: SimEvent[]; damage: Record<Side, Damage[]>; gains: Record<Side, Gains> }
-export type Estimate = { mean: number; stdDev: number }
-export type Batch = {
-  start: number
-  fights: number
-  /** Player HP, opponent HP and seconds for each seed. */
-  samples: [number, number, number][]
-  playerWinRate: number
-  opponentWinRate: number
-  /** Damage per second of the items, on average. */
-  playerDps: number
-  opponentDps: number
-  playerHp: Estimate
-  opponentHp: Estimate
-  seconds: Estimate
-}
-/** One order of the items: the new slot of each one, and its damage per second against a target that never falls. */
-export type Layout = { slots: number[]; burst: number; sustained: number; /** Damage per second that this fight adds to the next one. */ carry: number; total: number }
-export type Quirk = { slug: string; current: string; intended: string; confirmedIn: string }
+export type Winner = Side | 'draw'
+export type Rotation = 'up' | 'right' | 'down' | 'left'
+export type Product = { kind: 'item' | 'potion' | 'candy' | 'chest' | 'present' | 'slot'; id: string }
+type Random = { from: 'seed'; seed: number; index?: number }
+/** Samples `offset` to `offset + count - 1` of a seed. */
+type Block = { seed: number; offset: number; count: number }
 
-/** A recorded fight by ID, or a fixture as JSON text for a tower the player built. */
-type FightRequest = { fight: string; without?: string[] }
-export type Request =
-  | FightRequest & { type: 'arrange' }
-  | FightRequest & { type: 'trace'; seed: number }
-  | FightRequest & { type: 'ridges'; start: number; fights: number }
-  | FightRequest & { type: 'batch'; start: number; fights: number }
+/* Towers */
+export type TowerItem = { id: number; item: string; star: number; rotation?: Rotation; types?: string[]; stats?: Record<string, number | boolean> }
+export type ApiTower = {
+  max_hp: number; start_shield?: number; level?: number; shock_damage?: number; perks?: string[]
+  encounters?: { id: string; day?: number }[]; slots?: { kind?: string; item?: TowerItem }[]
+}
+
+/* Fights */
+export type FightSetup = { day: number; player: ApiTower; opponent: { type: 'tower'; tower: ApiTower } | { type: 'oak' }; speed: 1 | 2; disabled_quirks?: string[] }
+type Vitals = { hp: number; shield: number }
+type SideResult = {
+  hp: number; max_hp_gain: number; shock_damage_gain: number
+  items: { id: number; item: string; damage: Record<'direct' | 'bleed' | 'burn' | 'poison' | 'shock', number>; gains: Record<string, number> }[]
+}
+export type FightTrace = {
+  winner: Winner; ticks: number; player: SideResult; opponent: SideResult
+  vitals: { tick: number; player: Vitals; opponent: Vitals }[]
+  events: { tick: number; type: string; side?: Side; item?: number; damage?: number }[]
+}
+export type FightTally = { fights: number; wins: number; losses: number; draws: number; samples: { index: number; winner: Winner; ticks: number; player: Vitals; opponent: Vitals }[] }
+
+/* Placement */
+type PlacementSetup = { day: number; tower: ApiTower }
+export type LayoutScore = { layout: number; score: number }
+export type Placement = { items: { id: number; slot: number; rotation: Rotation | null }[]; score: { total: number; burst_dps: number; sustained_dps: number; carry_gain: number } }
+
+/* Build codes */
+export type CodeWarning = { code: string; message: string; slot: number | null; field: string | null }
+
+/* Shop */
+export type Credits = { free: number; half_price: number; lucky: number }
+export type ShopSetup = { level: number; day: number; packs: string[]; luck: number; credits: Credits; modifiers: { eight_offers: boolean; cheaper_rerolls: boolean }; owned: { item: string; star?: number }[] }
+export type Offer = { index: number; product: Product; star: number; copies: number; price: number; on_sale: boolean; bonus: { stat: string; amount: number } | null }
+export type LuckyShop = { id: string; display_name: string; confirmed: boolean }
+/** Goes back into the next request unchanged. Only `state.setup` may be edited in between. */
+export type SavedShop = { module: 'shop'; schema: number; game_version: string; random: unknown; state: { setup: ShopSetup; shop: { offers: Offer[]; paid_rerolls: number } } }
+export type ShopStep = {
+  event: { type: 'day_opened' } | { type: 'rerolled'; paid: number; lucky_shop: LuckyShop | null } | { type: 'bought'; offer: Offer }
+  prices: { reroll: { price: number } }
+  saved: SavedShop
+}
+export type ShopSearch = { setup: ShopSetup; product: Product; copies: number; rerolls_per_day: number; limit: number }
+
+/* Chests and presents */
+type Container = { container: Product; setup: { packs: string[]; treasure_perk?: boolean } }
+
+/* Health */
+export type HpReward = { type: 'add'; level: number; amount: number } | { type: 'percent'; level: number; percent: number }
+export type HealthLevel = { level: number; xp_to_next: number; total_xp: number; income: number; level_gain: number; reward_gain: number; max_hp: number }
+
+/** Request and result of every entry point that the site uses. */
+export type Api = {
+  'fight.run': [{ setup: FightSetup; random: Random }, FightTrace]
+  'fight.batch': [{ setup: FightSetup; block: Block }, FightTally]
+  'placement.score': [{ setup: PlacementSetup; block: { offset: number; count: number } }, { layouts: number; scored: number; candidates: LayoutScore[] }]
+  'placement.finish': [{ setup: PlacementSetup; candidates: LayoutScore[] }, { current: Placement; best: Placement }]
+  'build_code.decode': [{ code: string }, { tower: ApiTower; warnings: CodeWarning[] }]
+  'build_code.encode': [{ tower: ApiTower; date: { year: number; month: number; day: number } }, { code: string }]
+  'shop.start': [{ setup: ShopSetup; random: Random }, ShopStep]
+  'shop.apply': [{ saved: SavedShop; action: { type: 'reroll' } | { type: 'next_day' } | { type: 'buy'; index: number } }, ShopStep]
+  'shop.chances': [{ setup: ShopSetup }, { offers: { product: Product; chance: number }[]; needs_owned_item: boolean }]
+  'shop.search': [ShopSearch & { block: Block }, { shops: (number | null)[] }]
+  'shop.plan': [{ shops: number; rerolls_per_day: number; credits: Credits; cheaper_rerolls: boolean }, { days: number; rerolls: number; gold: number }]
+  'loot.open': [Container & { random: Random }, { saved: { state: { offers: Product[] } } }]
+  'loot.chances': [Container, { offers: number; rewards: { product: Product; chance: number }[] }]
+  'loot.batch': [Container & { block: Block }, { openings: number; rewards: { product: Product; openings: number }[] }]
+  'health.table': [{ start_max_hp: number; to_level: number; rewards: HpReward[] }, { levels: HealthLevel[] }]
+}
+export type Entry = keyof Api
+
+/** `code` stays the same between versions. The message is for developers. */
+export class SimulatorError extends Error {
+  constructor(readonly code: string, message: string) { super(message) }
+}
+/** The bindings throw the JSON of an API error as a string. */
+export function toError(thrown: unknown) {
+  try {
+    const { code, message } = JSON.parse(String(thrown))
+    if (typeof code === 'string') return new SimulatorError(code, String(message))
+  } catch { /* Not an error of the API. */ }
+  return new SimulatorError('failed', thrown instanceof Error ? thrown.message : String(thrown))
+}
 
 let worker: Worker | undefined
 let next = 0
 const waiting = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>()
-const cache = new Map<string, Promise<unknown>>()
 
-function call<T>(request: Request): Promise<T> {
-  const key = JSON.stringify(request)
-  const known = cache.get(key)
-  if (known) return known as Promise<T>
-  if (!worker) {
-    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = ({ data }) => {
-      const call = waiting.get(data.id)
-      waiting.delete(data.id)
-      if (data.error) call?.reject(new Error(data.error))
-      else call?.resolve(data.result)
-    }
-    worker.onerror = () => {
-      for (const { reject } of waiting.values()) reject(new Error('The simulator could not start.'))
-      waiting.clear()
-      worker?.terminate()
-      worker = undefined
-    }
+function start() {
+  const started = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+  started.onmessage = ({ data }) => {
+    const call = waiting.get(data.id)
+    waiting.delete(data.id)
+    if (data.error === undefined) call?.resolve(JSON.parse(data.result))
+    else call?.reject(toError(data.error))
   }
-  const id = next++
-  const result = new Promise<T>((resolve, reject) => {
-    waiting.set(id, { resolve, reject })
-    worker!.postMessage({ id, request })
-  })
-  cache.set(key, result)
-  result.catch(() => cache.delete(key))
-  return result
+  started.onerror = () => {
+    for (const { reject } of waiting.values()) reject(new SimulatorError('failed', 'The simulator could not start.'))
+    waiting.clear()
+    started.terminate()
+    worker = undefined
+  }
+  return started
 }
-
-export const trace = (fight: string, seed: number, without: string[] = []) =>
-  call<Trace>({ type: 'trace', fight, seed, without })
-export const ridges = (fight: string, start: number, fights: number) =>
-  call<Ridge[]>({ type: 'ridges', fight, start, fights })
-export const batch = (fight: string, start: number, fights: number, without: string[] = []) =>
-  call<Batch>({ type: 'batch', fight, start, fights, without })
-/** The best order of the player's items. Takes a few seconds. */
-export const arrange = (fight: string) => call<{ current: Layout; best: Layout }>({ type: 'arrange', fight })
+/** Runs one entry point in the worker. Calls run one after another, so split long work into blocks. */
+export function call<E extends Entry>(entry: E, request: Api[E][0]): Promise<Api[E][1]> {
+  worker ??= start()
+  const id = next++
+  return new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject })
+    worker!.postMessage({ id, entry, request: JSON.stringify(request) })
+  })
+}
