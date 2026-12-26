@@ -35,5 +35,12 @@ export const sections: Section[] = [
     { name: 'Method and limits', tab: 'Method', path: '/about/', text: 'Where the numbers come from', image: '/sprites/ui/level.webp' },
   ] },
 ]
+/** Other sites about the game. None of them belongs to Oakhall. */
+export const elsewhere = [
+  { name: 'Oaken Tower Discord', url: 'https://discord.gg/ahwc23Nj9n', text: 'Official Discord server of the game' },
+  { name: 'oaken.gg', url: 'https://www.oaken.gg', text: 'Community build editor' },
+  { name: 'Oaken Tower Wiki', url: 'https://oakentower.wiki.gg', text: 'Wiki for the game on wiki.gg' },
+]
+export const elsewhereTitle = 'More Oaken Tower'
 export const tabTitle = (name: string) => name === 'Oakhall' ? name : name + ' · Oakhall'
 export const section = (id: SectionId) => sections.find(each => each.id === id)!
