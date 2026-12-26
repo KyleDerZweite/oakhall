@@ -7,6 +7,8 @@ fights, including where it is wrong.
 
 Keep combat math in [oakentower-rs](https://github.com/KyleDerZweite/oakentower-rs). Use reviewed data and assets only. Make controls keyboard accessible and label simulated results separately from observed values.
 
+Until the first stable release, keep all project-defined versions at 1, even for breaking changes. Update formats in place. Remove this rule after that release and before increasing any version.
+
 ## Terminology
 
 - **You** are the agent reading this file.
