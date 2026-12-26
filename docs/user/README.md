@@ -38,15 +38,15 @@ line below the result says how many of the 40 you win.
   only the orders tried so far. The last step takes a few seconds. Items are only turned if you
   chose Packing Lesson on day 6.
 - **Build code from the game** loads a tower that you copied in the game. Paste the code and
-  click **Load**, then set the day, because a code does not contain it. **Copy code** writes such a code for
-  your tower. It only works with one perk, and we have not tried these codes in the game yet.
+  click **Load**, then set the day, because a code does not contain it. **Copy code** writes a build code
+  for your tower. A code holds one perk and one encounter per day, and we have not tried these codes in the game yet.
 - **What stays after the fight** lists permanent changes, such as Burn an item gained.
 - **Copy link** copies a URL with both towers, the day, and the game speed.
   The link still loads both towers if the recorded fight is no longer available.
 
 Only the perks Chosen, Turtle and Electric change the fight itself. Others give items, slots or gold
 before it, so add those to your tower. For Electric, enter the higher Shock damage. Encounters do not
-change your tower, so enter what they gave you, such as the Shield of Heavy Armor. If the simulator leaves out an ability or slot in your fight, the line
+change your tower, so enter what they gave you, such as the Shield from Heavy Armor. If the simulator leaves out an ability or slot in your fight, the line
 below the result names it.
 
 ## Shop, Chest, Present and Health
@@ -75,7 +75,7 @@ every rule and how sure we are of it.
 ### Seeds
 
 Shop, Chest, Present and Combat show a seed. Enter the same seed with the same
-settings to get the same results again. These seeds are not the ones of the game. You cannot
+settings to get the same results again. These seeds are not from the game. You cannot
 use them to predict the shops in your own run.
 
 ## Wiki
