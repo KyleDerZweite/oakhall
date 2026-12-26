@@ -99,6 +99,8 @@ function useScrolled() {
   return on
 }
 const cellOf = (target: EventTarget) => (target as Element).closest<HTMLElement>('[data-fx]')
+/** Short warnings in the bar at the bottom. They link to the full list of rules. */
+const notices: Record<string, string> = { '/sim/shop/': 'Some odds are assumed', '/sim/chest/': 'Equal odds assumed', '/sim/present/': 'Equal odds assumed', '/sim/health/': 'Income from an older version' }
 const Frame: Design['Frame'] = ({ page, path, children }) => {
   const main = useRef<HTMLElement>(null)
   const [held, hold] = useState<HTMLElement | null>(null)
@@ -130,7 +132,7 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
       {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}<SearchButton /></header></div>
     <main ref={main} onPointerOver={event => event.pointerType === 'mouse' && point(cellOf(event.target))} onPointerLeave={() => point(null)} onFocus={event => { const cell = cellOf(event.target); if (cell) { hold(cell); point(null) } }}
       onClick={event => { const cell = cellOf(event.target); if (cell) { hold(cell); if (!(event.target as Element).closest('a,button') && cell.tabIndex < 0) cell.focus({ preventScroll: true }) } }} onKeyDown={walk}>{children}</main>
-    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div><a href="/about/#credits">Game {version}, © Bocary</a></nav>
+    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div>{notices[path] && <a className="notice" href="/about/#rules">{notices[path]}</a>}<a href="/about/#credits">Game {version}, © Bocary</a></nav>
   </>
 }
 
