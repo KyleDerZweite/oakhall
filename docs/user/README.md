@@ -9,6 +9,10 @@ Hover over it or use the arrow next to it to see all pages. Press `Ctrl+K` (`Cmd
 Mac) to search every wiki entry, page and recorded fight. `/` does the same, but
 jumps to the filter on pages that have one.
 
+Look for **More Oaken Tower** at the bottom of the home page to find the official Oaken Tower
+Discord server, oaken.gg and the Oaken Tower Wiki. You can also find these links in search
+(**Ctrl+K**), the mobile menu and **Method and limits**.
+
 ## Combat simulator
 
 The start page under **Simulator** opens your last build, empty towers, the Oak or

@@ -3,7 +3,7 @@ import '@fontsource/carlito/400.css'
 import '@fontsource/carlito/700.css'
 import './sheet.css'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ChevronDown, ArrowRight, Pause, Play } from 'lucide-react'
+import { ChevronDown, ArrowRight, ExternalLink, Pause, Play } from 'lucide-react'
 import { actions,keyOf,runs,sideName,team,unscored,type Order,type Result } from './core/combat'
 import { burst, isLoot, rate, kindName, tags, ability, chance, entries, fights, find, holders, items, kinds, label, number, packs, pathOf, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, verdictText, version, type Entry, type Item, type Kind } from './core/data'
 import type { Design } from './core/design'
@@ -16,7 +16,7 @@ import { Team } from './core/blocks'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
 import { rules, statusText } from './core/run/rules'
-import { section,sections } from './core/site'
+import { elsewhere,elsewhereTitle,section,sections } from './core/site'
 
 /* Every number on the site can explain itself: `fx` marks it, the formula bar in the frame shows the text. */
 export const fx = (ref: string, text: string) => ({ 'data-ref': ref, 'data-fx': text })
@@ -196,8 +196,8 @@ const KindLinks = () => <ul className="kind-links">{section('wiki').links.map(li
 
 /* The home page is one sheet. Every block sits on cells, given as a range such as A2:B3. */
 const wide = 19
-/** Narrow empty cells separate the blocks: column J, rows 4 and 13. */
-const gaps = { column: 10, rows: [4, 13] }
+/** Narrow empty cells separate the blocks: column J, rows 4, 13 and 23. */
+const gaps = { column: 10, rows: [4, 13, 23] }
 const parse = (range: string) => {
   const [from, to = from] = range.split(':').map(ref => [ref.charCodeAt(0) - 64, +ref.slice(1)])
   return { x: from[0], y: from[1], w: to[0] - from[0] + 1, h: to[1] - from[1] + 1 }
@@ -210,7 +210,7 @@ function At({ at, say, href, type, rarity, verdict, bar, first, act, children }:
     className: 'block', 'data-at': at, 'data-type': type, 'data-rarity': rarity, 'data-verdict': verdict, 'data-bar': bar === undefined ? undefined : true, ...(say ? fx('Home!' + at.split(':')[0], say) : {}),
     style: { gridArea: `${y + 1}/${x + 1}/span ${h}/span ${w}`, '--w': w, ...(bar === undefined ? {} : share(bar)) } as CSSProperties,
   }
-  return href ? <a href={href} onClick={act} {...own}>{children}</a> : <div tabIndex={say ? first ? 0 : -1 : undefined} {...own}>{children}</div>
+  return href ? <a href={href} onClick={act} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} {...own}>{children}</a> : <div tabIndex={say ? first ? 0 : -1 : undefined} {...own}>{children}</div>
 }
 /** Arrow keys on the home sheet. Skips empty cells. */
 function jump(event: React.KeyboardEvent) {
@@ -227,7 +227,7 @@ function jump(event: React.KeyboardEvent) {
     if (next) return next.cell.focus()
   }
 }
-const used = 22
+const used = 24
 /** As many rows as fit on the screen, so the sheet ends at the tabs. */
 function useRows() {
   const count = () => Math.max(used, Math.floor((innerHeight - 184) / 42) + gaps.rows.length)
@@ -299,6 +299,9 @@ function Home() {
     <At at="K15:S15" type="text">{checked ? <span>Right winner in <b>{data.winners} of {data.total}</b> recorded fights.</span> : `Checking recorded fight ${data.done + 1} of ${data.total}.`}</At>
     {data.rows.map(({ id, result: check }, n) => <At key={id} at={`${letter(10 + n % 9)}${16 + Math.floor(n / 9)}`} type="fight" href="/sim/combat/" act={() => actions.load(id)} verdict={check?.verdict ?? 'none'} say={`Recorded fight ${id}. ${check ? verdictText[check.verdict] + '.' : 'Still running.'}`}>{id}</At>)}
     {verdicts.map((verdict, n) => <At key={verdict} at={`${n % 2 ? 'P' : 'K'}${20 + (n >> 1)}:${n % 2 ? 'S' : 'O'}${20 + (n >> 1)}`} type="verdict" verdict={verdict} say={`= COUNTIF(K16:S19, "${verdictShort[verdict]}") = ${data.count(verdict)}`}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</At>)}
+
+    <At at="A24:C24" type="heading"><h2>{elsewhereTitle}</h2></At>
+    {elsewhere.map(({ name, url, text, image }, n) => <At key={url} at={['D24:I24', 'K24:N24', 'O24:S24'][n]} type="link" href={url} say={`${text}. Opens in a new tab.`}><img src={image} alt="" /><b>{name}</b><small>{text}</small><ExternalLink aria-label="Opens in a new tab" /></At>)}
   </div>
 }
 
@@ -589,8 +592,9 @@ function Quirks() {
         fx: row => `= ${signed(Math.round(effects[row.slug].with))} with the quirk - ${signed(Math.round(effects[row.slug].without))} without it. Average HP lead of ${runs} simulated fights each, same seeds.` },
     ]} /></div></>
 }
-const credits = <span id="credits">Data and simulator: <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>. Catalog contributions: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
-const About = () => <><Head title="Method and limits" /><Cells name="Method" rows={[...about, { title: 'Credits', text: credits }]} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Details', type: 'wrap', cell: row => row.text }]} />
+const credits = <span id="credits" className="inline-links">Data and simulator: <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>. Catalog contributions: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
+const links = <span className="inline-links">{elsewhere.map(({ name, url, text, image }) => <Fragment key={url}><img src={image} alt="" /> <a href={url} target="_blank" rel="noreferrer">{name}</a>: {text}. </Fragment>)}Oakhall is an independent project.</span>
+const About = () => <><Head title="Method and limits" /><Cells name="Method" rows={[...about, { title: elsewhereTitle, text: links }, { title: 'Credits', text: credits }]} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Details', type: 'wrap', cell: row => row.text }]} />
   <h2 className="title" id="rules">What is known and what we assume</h2><Cells name="Rules" rows={rules} id={row => row.name} cols={[{ key: 'page', head: 'Page', cell: row => <a className="open" href={row.path}>{row.page}</a> }, { key: 'name', head: 'Rule', cell: row => row.name }, { key: 'status', head: 'Status', cell: row => <span className="verdict" data-status={row.status}><i />{statusText[row.status]}</span> }, { key: 'text', head: 'What we do', type: 'wrap', cell: row => row.text }]} /></>
 
 export const design: Design = { Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, Quirks, About }
