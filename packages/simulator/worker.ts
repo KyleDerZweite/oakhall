@@ -1,28 +1,18 @@
-import catalog from '@oakhall/data'
-import init, { Simulator } from './generated/oakhall_simulator.js'
-import type { Request } from './client'
+import init, { Simulator } from './generated/oakentower_wasm.js'
 
-const ready = init().then(() => new Simulator(JSON.stringify(catalog.items)))
-const fights = new Map(catalog.fights.map(fight => [fight.id, JSON.stringify(fight.fixture)]))
+async function load() {
+  const [response] = await Promise.all([fetch(new URL('./generated/bundle.json', import.meta.url)), init()])
+  if (!response.ok) throw new Error('The catalog of the simulator could not be loaded.')
+  return new Simulator(await response.text())
+}
+const ready = load()
+// Every call reports the reason, so it needs no handler here.
+ready.catch(() => {})
 
-addEventListener('message', async ({ data }: MessageEvent<{ id: number; request: Request }>) => {
-  const { id, request } = data
+addEventListener('message', async ({ data: { id, entry, request } }: MessageEvent<{ id: number; entry: string; request: string }>) => {
   try {
-    const simulator = await ready
-    const fixture = request.fight.startsWith('{') ? request.fight : fights.get(request.fight)
-    if (!fixture) throw new Error('Unknown fight ' + request.fight)
-    if (request.type === 'arrange') return postMessage({ id, result: JSON.parse(simulator.arrange(fixture)) })
-    const trace = (seed: number) => JSON.parse(simulator.trace(fixture, seed, request.without ?? []))
-    const result = request.type === 'batch'
-      ? JSON.parse(simulator.batch(fixture, request.start, request.fights, request.without ?? []))
-      : request.type === 'ridges'
-        ? Array.from({ length: request.fights }, (_, n) => {
-          const { seed, winner, ticks, vitals } = trace(request.start + n)
-          return { seed, winner, ticks, vitals }
-        })
-        : trace(request.seed)
-    postMessage({ id, result })
+    postMessage({ id, result: (await ready).call(entry, request) })
   } catch (error) {
-    postMessage({ id, error: String(error) })
+    postMessage({ id, error: error instanceof Error ? error.message : String(error) })
   }
 })

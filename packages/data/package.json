@@ -2,5 +2,8 @@
   "name": "@oakhall/data",
   "private": true,
   "type": "module",
-  "exports": "./generated/catalog.json"
+  "exports": {
+    ".": "./generated/catalog.json",
+    "./source": "./source.ts"
+  }
 }

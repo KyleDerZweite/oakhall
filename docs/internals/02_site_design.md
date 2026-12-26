@@ -29,20 +29,18 @@ dropdown holds links and one live element, such as the current build. Do not
 repeat the page list there. Add new
 pages to `core/site.ts`, so menus and tabs pick them up.
 
-## Stand-ins for oakentower-rs
+## Rules of a run
 
-Rules of a run belong in oakentower-rs. Until it has them, `core/run/` holds a
-stand-in without any interface: `shop.ts`, `loot.ts`, `health.ts` and the random
-number generator in `rng.ts`. `rules.ts` lists every rule with its status, and
-`/about/#rules` shows that list. Add an entry for each new stand-in or known gap.
+Shops, chests, presents, health and fights come from oakentower-rs. `core/run/` only holds what the
+pages add: formulas for waiting times in `chances.ts`, names and pictures of rewards in `loot.ts`
+and the hooks that call the simulator in `use.ts`. Do not add game rules here. `/about/#rules` shows the
+rules of the simulator with their status, plus the entries in `rules.ts` for what the site
+assumes or leaves out.
 
-To replace a stand-in, bind the crate in `packages/simulator`, keep the function names
-that the pages use, then delete the file and its entries. The tests in `run.test.ts`
-describe what the replacement has to do. Do not add combat rules here. List a gap in
-the fight as "Not simulated" instead.
+One Lucky Shop sells items the player owns. Without any, the simulator answers `empty_pool`, and the
+same shop fails again. Keep the visit, ask for an owned item and go on from there.
 
-Everything random takes an `Rng` as an argument. A seed and the same clicks always give
-the same result.
+A seed and the same clicks always give the same result.
 
 ## Look
 

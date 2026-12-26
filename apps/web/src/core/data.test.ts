@@ -10,7 +10,7 @@ test('every wiki page has its own ID and links to pages that exist', () => {
 test('shop odds and Luck come from oakentower-rs', () => {
   assert.equal(shopOdds.length, 7)
   assert.deepEqual(shopOdds[3], [50, 30, 15, 5])
-  assert.deepEqual(luckByDay, [{ day: 3, luck: 1 }, { day: 8, luck: 3 }, { day: 11, luck: 5 }, { day: 16, luck: 8 }])
+  assert.deepEqual(luckByDay, [{ day: 3, luck: 1 }, { day: 8, luck: 3 }, { day: 11, luck: 5 }, { day: 16, luck: 10 }, { day: 20, luck: 15 }])
 })
 
 test('the chances of all items at a shop level add up to one', () => {

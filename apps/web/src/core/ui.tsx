@@ -2,7 +2,7 @@ import { useEffect,useId,useRef,useState,type ReactNode } from 'react'
 import { Check,ChevronDown,Dices,Minus,Plus } from 'lucide-react'
 import type { Entry } from './data'
 import { Rail } from './scroll'
-import { maxSeed,newSeed } from './run/rng'
+import { maxSeed,newSeed } from './run/seed'
 
 export type Option = { value: string; name: string; image?: string | null; note?: string; /** Colors the name. */ rarity?: string; /** Shows the name as a pack tag. */ pack?: string }
 const nameOf = (option?: Option) => option?.pack ? <Tag pack={option.pack} /> : option?.name

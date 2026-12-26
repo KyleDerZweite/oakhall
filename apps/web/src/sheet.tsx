@@ -4,11 +4,11 @@ import '@fontsource/carlito/700.css'
 import './sheet.css'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, ArrowRight, ExternalLink, Pause, Play } from 'lucide-react'
-import { actions,keyOf,runs,sideName,team,unscored,type Order,type Result } from './core/combat'
+import { actions,keyOf,runs,sideName,team,type Order,type Result } from './core/combat'
 import { burst, isLoot, rate, kindName, tags, ability, chance, entries, fights, find, holders, items, kinds, label, number, packs, pathOf, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, verdictText, version, type Entry, type Item, type Kind } from './core/data'
 import type { Design } from './core/design'
 import {
-abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,FightLink,fightCards,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Palette,RunButton,
+abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,FightLink,GameCode,fightCards,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Palette,RunButton,
 ShopSlider,SlotButton,StartLink,starts,starOptions,supportText,Tools,TowerStats,useAccuracy,useFirstRun,useOdds,useQuirks,useResult,useRewards,useStar,useWiki,verdictShort,Verdicts,vitals,waitText,type Accuracy as Checked,type LootRow,type Row,
 } from './core/parts'
 import { Picker, Choice, Face, SeedBox, Tag } from './core/ui'
@@ -100,7 +100,7 @@ function useScrolled() {
 }
 const cellOf = (target: EventTarget) => (target as Element).closest<HTMLElement>('[data-fx]')
 /** Short warnings in the bar at the bottom. They link to the full list of rules. */
-const notices: Record<string, string> = { '/sim/combat/': 'Encounters are not simulated', '/stats/rolls/': 'Equal odds assumed', '/stats/rewards/': 'Equal odds assumed', '/sim/shop/': 'Some odds are assumed', '/sim/chest/': 'Equal odds assumed', '/sim/present/': 'Equal odds assumed', '/sim/health/': 'Income from an older version' }
+const notices: Record<string, string> = { '/sim/combat/': 'Encounters do not change your tower', '/stats/rolls/': 'Equal odds assumed', '/stats/rewards/': 'Equal odds assumed', '/sim/shop/': 'Some rules are assumed', '/sim/chest/': 'Equal odds assumed', '/sim/present/': 'Equal odds assumed' }
 const Frame: Design['Frame'] = ({ page, path, children }) => {
   const main = useRef<HTMLElement>(null)
   const [held, hold] = useState<HTMLElement | null>(null)
@@ -176,11 +176,11 @@ const RarityTitle = ({ children }: { children?: ReactNode }) => <h2 className="t
 /** HP of both towers over one simulated fight. */
 function Life({ result, at, onAt }: { result: Result; at: number | null; onAt: (at: number | null) => void }) {
   const { peak, last, list } = vitals(result)
-  const path = (key: 0 | 2) => list.reduce((text, [tick, value], n) => `${text}${n ? `H${tick / last * 1000}V` : 'M0 '}${200 - Math.max(0, value[key]) / peak * 200}`, '') + 'H1000'
+  const path = (key: 0 | 1) => list.reduce((text, [tick, value], n) => `${text}${n ? `H${tick / last * 1000}V` : 'M0 '}${200 - Math.max(0, value[key]) / peak * 200}`, '') + 'H1000'
   const seconds = last / 60
   const step = [.5, 1, 2, 5, 10, 20, 50, 100].find(size => seconds / size <= 8) ?? 200
   return <div className="life"><div className="life-plot" onPointerMove={event => { const box = event.currentTarget.getBoundingClientRect(); onAt(Math.max(0, Math.min(last, Math.round((event.clientX - box.left) / box.width * last)))) }} onPointerLeave={() => onAt(null)}>
-    <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="HP of both towers during one simulated fight"><path d={path(0) + 'V200H0Z'} data-side="player" className="fill" />{result.mode === 'duel' && <path d={path(2)} data-side="opponent" />}<path d={path(0)} data-side="player" /></svg>
+    <svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="HP of both towers during one simulated fight"><path d={path(0) + 'V200H0Z'} data-side="player" className="fill" />{result.mode === 'duel' && <path d={path(1)} data-side="opponent" />}<path d={path(0)} data-side="player" /></svg>
     {[1, .5].map(part => <small key={part} className="life-y" style={{ top: (1 - part) * 100 + '%' }}>{number(peak * part)}</small>)}
     {Array.from({ length: Math.floor(seconds / step) }, (_, n) => (n + 1) * step).filter(second => second < seconds * .97).map(second => <small key={second} className="life-x" style={{ left: second / seconds * 100 + '%' }}>{second} s</small>)}
     {at !== null && <u style={{ left: at / last * 100 + '%' }} />}</div></div>
@@ -364,12 +364,12 @@ function Tower({ side, result, at }: { side: 'player' | 'opponent'; result: Resu
   const oak = side === 'opponent' && state.mode === 'oak'
   const full = result?.startHp[side === 'player' ? 0 : 1] ?? state[side].hp
   const now = result && at !== null ? result.trace.vitals.findLast(([tick]) => tick <= at) ?? result.trace.vitals[0] : null
-  const hp = now ? Math.max(0, now[1][side === 'player' ? 0 : 2]) : oak ? full : state[side].hp
-  const fired = (slot: number) => at !== null && !!result?.team.some(member => member.side === side && member.slot === slot && result.trace.events.some(event => event.kind === 'trigger' && event.source === member.id && event.tick <= at && event.tick > at - 9))
+  const hp = now ? Math.max(0, now[1][side === 'player' ? 0 : 1]) : oak ? full : state[side].hp
+  const fired = (slot: number) => at !== null && !!result?.team.some(member => member.side === side && member.slot === slot && result.trace.triggers.some(({ id, tick }) => id === member.id && tick <= at && tick > at - 9))
   return <section className="tower" data-side={side} aria-label={sideName(side, state.mode)}><h2>{sideName(side, state.mode)}</h2>
-    <div className="hp" style={share(now ? hp / full : 1)} {...fx(`${side === 'player' ? 'You' : 'Rival'}!HP`, oak ? 'The Oak never falls.' : `${sideName(side, state.mode)} starts with ${number(state[side].hp)} HP.`)}><i /><span><img src="/sprites/ui/health.webp" alt="" />{oak ? 'Never falls' : number(hp)}</span></div>
+    <div className="hp" style={share(now && !oak ? hp / full : 1)} {...fx(`${side === 'player' ? 'You' : 'Rival'}!HP`, oak ? 'The Oak never falls.' : `${sideName(side, state.mode)} starts with ${number(state[side].hp)} HP.`)}><i /><span><img src="/sprites/ui/health.webp" alt="" />{oak ? 'Never falls' : number(hp)}</span></div>
     <div className="slots">{[0, 1, 2, 3, 4, 5].map(slot => <div key={slot} data-fired={fired(slot) || undefined}><SlotButton side={side} slot={slot} /></div>)}</div>
-    {oak ? <p className="dim">Six Logs that never fall.</p> : <><TowerStats side={side} /><Journey side={side} /></>}</section>
+    {oak ? <p className="dim">It has no items and never falls.</p> : <><TowerStats side={side} /><Journey side={side} /><GameCode side={side} /></>}</section>
 }
 /** Permanent changes from the fight on show, one row per item and stat. */
 function Keeps({ result }: { result: Result }) {
@@ -390,10 +390,11 @@ function BestOrder() {
   const { state } = useResult()
   const found = state.orders?.key === keyOf(state) ? state.orders : null
   const duel = state.mode === 'duel'
-  const same = found && found.best.slots.join() === found.now.slots.join()
+  const same = found && JSON.stringify(found.best.items) === JSON.stringify(found.now.items)
+  const search = state.ordering
   const rows = found ? [{ name: 'Now', order: found.now }, ...(same ? [] : [{ name: 'Best', order: found.best }])] : []
   const col = (key: 'burst' | 'sustained' | 'carry', head: string, say: string): Col<{ name: string; order: Order }> => ({ key, head, value: row => row.order[key], cell: row => number(row.order[key]), fx: () => say })
-  return <section className="orders"><div className="title"><h2>Best order of your items</h2>{found && !same ? <button type="button" className="quiet" onClick={() => actions.useOrder(found.best)}>Use this order</button> : !found && <button type="button" className="quiet" disabled={state.ordering || !state.player.items.some(Boolean)} onClick={actions.findOrder}>{state.ordering ? 'Trying every order' : 'Find it'}</button>}</div>
+  return <section className="orders"><div className="title"><h2>Best order of your items</h2>{found && !same ? <button type="button" className="quiet" onClick={() => actions.useOrder(found.best)}>Use this order</button> : !found && <button type="button" className="quiet" disabled={search ? search.finishing || search.stopped : !state.player.items.some(Boolean)} onClick={search ? actions.stopOrder : actions.findOrder}>{search ? 'Stop' : 'Find it'}</button>}</div>
     {rows.length > 0 && <Cells name="Order" rows={rows} id={row => row.name} cols={[
       { key: 'name', head: 'Order', type: 'order', cell: row => <><b>{row.name}</b><span className="order">{row.order.items.map((placed, n) => <i key={n}>{placed && <img src={find(placed.id)!.image!} alt={`Slot ${n + 1}: ${find(placed.id)!.name}`} />}</i>)}</span></> },
       col('burst', 'First 10 s', 'Simulated damage per second in the first 10 seconds, against a target that never falls, at 1x speed.'),
@@ -401,7 +402,7 @@ function BestOrder() {
       col('carry', 'Next fight', 'Simulated damage per second that permanent gains from this fight add to the next one.'),
       ...(duel ? [{ key: 'wins', head: 'Wins', value: (row: typeof rows[number]) => row.order.wins, cell: (row: typeof rows[number]) => `${row.order.wins} of ${runs}`, fx: (row: typeof rows[number]) => `${row.order.wins} of ${runs} simulated fights won against this rival.` }] : []),
     ]} />}
-    <p className="dim">{same ? 'No other order scores higher.' : found ? 'More damage does not always win more fights.' : 'Tries every order of your items and keeps the slot types in place.'}{unscored(state).length > 0 && ` The search leaves out ${unscored(state).join(' and ')}.`}</p></section>
+    <p className="dim" role="status">{search ? search.finishing ? 'Comparing the best orders. This takes a few seconds.' : search.total ? `Tried ${number(search.done)} of ${number(search.total)} orders.` : 'Trying every order.' : found && found.tried < found.total ? `Stopped after ${number(found.tried)} of ${number(found.total)} orders.` : same ? 'No other order scores higher.' : found ? 'More damage does not always win more fights.' : 'Tries every order of your items and keeps the slot types in place.'}</p></section>
 }
 type View = 'result' | 'build'
 function Combat() {
@@ -583,18 +584,18 @@ function Accuracy() {
 }
 function Quirks() {
   const { effects, error, done } = useQuirks()
-  const change = (slug: string) => effects[slug] && Math.round(effects[slug].with - effects[slug].without)
-  return <><Head title="Game quirks" text={error ? `The simulator could not run: ${error}` : done < quirks.length ? `Testing quirk ${done + 1} of ${quirks.length}.` : `${quirks.filter(({ slug }) => change(slug)).length} of ${quirks.length} change your current fight`}><More href="/sim/combat/">Change the fight</More></Head>
-    <div className="quirks"><Cells key={String(done === quirks.length)} name="Quirks" first={done === quirks.length ? 'effect' : null} rows={quirks} id={row => row.slug} cols={[
+  const change = (id: string) => effects[id] && Math.round(effects[id].with - effects[id].without)
+  return <><Head title="Game quirks" text={error ? `The simulator could not run: ${error}` : done < quirks.length ? `Testing quirk ${done + 1} of ${quirks.length}.` : `${quirks.filter(({ id }) => change(id)).length} of ${quirks.length} change your current fight`}><More href="/sim/combat/">Change the fight</More></Head>
+    <div className="quirks"><Cells key={String(done === quirks.length)} name="Quirks" first={done === quirks.length ? 'effect' : null} rows={quirks} id={row => row.id} cols={[
       { key: 'now', head: 'What the game does', type: 'wrap', cell: row => row.current },
       { key: 'meant', head: 'What is probably meant', type: 'wrap', cell: row => row.intended },
-      { key: 'effect', head: 'HP lead change, simulated', title: 'How much this quirk changes your HP lead in the fight on the Combat page', value: row => effects[row.slug] && Math.abs(change(row.slug)), cell: row => !effects[row.slug] ? '' : change(row.slug) ? signed(change(row.slug)) : <span className="dim">Same</span>,
-        fx: row => `= ${signed(Math.round(effects[row.slug].with))} with the quirk - ${signed(Math.round(effects[row.slug].without))} without it. Average HP lead of ${runs} simulated fights each, same seeds.` },
+      { key: 'effect', head: 'HP lead change, simulated', title: 'How much this quirk changes your HP lead in the fight on the Combat page', value: row => effects[row.id] && Math.abs(change(row.id)), cell: row => !effects[row.id] ? '' : change(row.id) ? signed(change(row.id)) : <span className="dim">Same</span>,
+        fx: row => `= ${signed(Math.round(effects[row.id].with))} with the quirk - ${signed(Math.round(effects[row.id].without))} without it. Average HP lead of ${runs} simulated fights each, same seeds.` },
     ]} /></div></>
 }
 const credits = <span id="credits" className="inline-links">Data and simulator: <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>. Catalog contributions: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
 const links = <span className="inline-links">{elsewhere.map(({ name, url, text, image }) => <Fragment key={url}><img src={image} alt="" /> <a href={url} target="_blank" rel="noreferrer">{name}</a>: {text}. </Fragment>)}Oakhall is an independent project.</span>
 const About = () => <><Head title="Method and limits" /><Cells name="Method" rows={[...about, { title: elsewhereTitle, text: links }, { title: 'Credits', text: credits }]} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Details', type: 'wrap', cell: row => row.text }]} />
-  <h2 className="title" id="rules">What is known and what we assume</h2><Cells name="Rules" rows={rules} id={row => row.name} cols={[{ key: 'page', head: 'Page', cell: row => <a className="open" href={row.path}>{row.page}</a> }, { key: 'name', head: 'Rule', cell: row => row.name }, { key: 'status', head: 'Status', cell: row => <span className="verdict" data-status={row.status}><i />{statusText[row.status]}</span> }, { key: 'text', head: 'What we do', type: 'wrap', cell: row => row.text }]} /></>
+  <h2 className="title" id="rules">What is known and what we assume</h2><Cells name="Rules" rows={rules} id={row => row.name + row.text} cols={[{ key: 'page', head: 'Page', cell: row => <a className="open" href={row.path}>{row.page}</a> }, { key: 'name', head: 'Topic', cell: row => row.name }, { key: 'status', head: 'Status', cell: row => <span className="verdict" data-status={row.status}><i />{statusText[row.status]}</span> }, { key: 'text', head: 'Rule', type: 'wrap', cell: row => row.text }]} /></>
 
 export const design: Design = { Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, Quirks, About }

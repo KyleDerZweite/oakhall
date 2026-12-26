@@ -1,6 +1,7 @@
 import catalog from '@oakhall/data';
-import type { Batch,Side } from '@oakhall/simulator';
+import type { Side } from '@oakhall/simulator';
 import engine from '@oakhall/simulator/rules';
+import type { Batch } from './fight';
 
 export type Stats = Record<string, number | undefined>
 export type Item = {
@@ -28,7 +29,8 @@ export const packs = catalog.packs as { id: string; display_name: string; image:
 export const perks = catalog.perks
 export const slots = catalog.slots
 export const chests = catalog.chests
-export const presents = catalog.presents as unknown as { id: string; display_name: string; price: number; offers: number; text: string; image: string; pool: string[][]; extras: { percent: number; ids: string[] }[] }[]
+export const presents = catalog.presents as unknown as { id: string; display_name: string; price: number; offers: number; text: string; image: string; pool: string[] }[]
+export const encounters = catalog.encounters as unknown as { id: string; first_day: number | null; options: { locale_key: string; effects: { kind: string; rule?: string }[] }[] }[]
 export const item = (id: string) => items.find(entry => entry.id === id) ?? items[0]
 
 export const kinds = {
@@ -98,7 +100,7 @@ export const entries: Entry[] = [
   ...presents.map((entry): Entry => ({
     ...base, id: entry.id, ref: entry.id, kind: 'present', name: entry.display_name, image: entry.image, cost: entry.price,
     text: `${entry.text} Shows ${entry.offers} rewards. You keep one.`, facts: [['Cost', entry.price + ' gold'], ['Offers', String(entry.offers)]],
-    links: [...new Set(entry.pool.flat())],
+    links: [...new Set(entry.pool)],
   })),
 ]
 const byId = new Map(entries.map(entry => [entry.id, entry]))
@@ -187,9 +189,10 @@ export function search(query: Query) {
 
 /* Shop odds */
 /** Percentages from the shop crate of oakentower-rs: Common, Rare, Epic, Legendary for levels 1 to 7. */
-export const shopOdds = engine.odds
+export const shopOdds = engine.shop_odds.map(({ common, rare, epic, legendary }) => [common, rare, epic, legendary])
 /** Luck a run has from each day on, without rewards that add more. */
-export const luckByDay = engine.luck.reduce<{ day: number; luck: number }[]>((days, [day, gain]) => [...days, { day, luck: (days.at(-1)?.luck ?? 0) + gain }], [])
+export const luckByDay = engine.luck.days.map(({ day, total }) => ({ day, luck: total }))
+export const maxLuck = engine.luck.max
 export const shopRarities = rarities.slice(0, 4)
 export const shopSize = 7
 export const pool = shopRarities.map(rarity => items.filter(entry => entry.availability === 'shop_pool' && entry.rarity === rarity))
@@ -203,14 +206,19 @@ export const seenChance = (roll: number, shops: number, size = shopSize) => 1 - 
 
 /* What the simulator covers */
 export type Support = 'simulated' | 'outside' | 'missing'
-/** The simulator needs the price or the level of these. The Combat page passes both on. */
-const given = ['midas_goblet', 'moon_knife']
+const coverage: Record<string, Support> = { no_ability: 'simulated', simulated: 'simulated', out_of_combat: 'outside', unsupported: 'missing' }
+const itemRules = new Map(engine.items.map(({ id, stars }) => [id, stars]))
+const slotRules = new Map(engine.slots.map(slot => [slot.id, slot]))
 /** Whether a fight includes the ability. `outside` means that it only does something between fights. */
-export const support = (entry: Item, star: number) => !entry.abilities[star] || given.includes(entry.id) && star > 2 || entry.id === given[0] ? 'simulated' : (engine.items as Record<string, string[]>)[entry.id][star] as Support
-const slotRules = engine.slots as Record<string, { support: string; values: number[] | null }>
-export const slotSupport = (id: string) => (slotRules[id]?.support ?? 'simulated') as Support
+export const support = (entry: Item, star: number) => coverage[itemRules.get(entry.id)![star].support]
+export const slotSupport = (id: string) => coverage[slotRules.get(id)?.support ?? 'simulated']
+/** The day picker ends here. */
+const lastDay = 99
 /** Bonus of a slot for each day from day 1 on, if it grows during a run. */
-export const slotGrowth = (id: string) => { const values = slotRules[id]?.values; return values && values[0] !== values.at(-1) ? values : null }
+export const slotGrowth = (id: string) => {
+  const values = slotRules.get(id)?.values ?? []
+  return values.length > 1 ? Array.from({ length: lastDay }, (_, n) => values.findLast(({ from_day }) => from_day <= n + 1)?.value ?? 0) : null
+}
 /** The effect of a slot with its value on one day. */
 export const slotEffect = (id: string, day: number) => { const { effect } = slots.find(slot => slot.id === id)!; const value = slotGrowth(id)?.[day - 1]; return value ? effect.replace(/\d+/, String(value)) + ` on day ${day}` : effect }
 
@@ -231,7 +239,7 @@ export function compare({ fixture }: Fight, batch: Batch) {
   const low = Math.min(...leads)
   const high = Math.max(...leads)
   const same = batch.samples.every(([player, opponent]) => Math.round(player) === fixture.player.end_hp && Math.round(opponent) === fixture.opponent.end_hp)
-  const rate = fixture.winner === 'player' ? batch.playerWinRate : fixture.winner === 'opponent' ? batch.opponentWinRate : 1
+  const rate = fixture.winner === 'player' ? batch.wins / batch.fights : fixture.winner === 'opponent' ? batch.losses / batch.fights : 1
   const verdict: Verdict = same ? 'exact' : rate < .5 ? 'winner' : low <= recorded && recorded <= high ? 'inside' : 'outside'
   return { verdict, recorded, mean, low, high, residual: (mean - recorded) / scale, from: (low - recorded) / scale, to: (high - recorded) / scale }
 }

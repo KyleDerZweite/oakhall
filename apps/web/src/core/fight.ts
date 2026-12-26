@@ -1,0 +1,155 @@
+/** Translates between the towers of the site and those of the simulator. */
+import { call, type ApiTower, type FightSetup, type LayoutScore, type Placement, type Side } from '@oakhall/simulator'
+import { encounters, item, type Fight, type FightSide } from './data'
+import type { Placed, State, Tower } from './combat'
+
+const encounterOptions = encounters.flatMap(({ id, first_day, options }) => options.map(({ locale_key }, option) => ({ key: locale_key, id, option, day: first_day })))
+/** Encounters appear on these days. M is Miriel, who comes after the first death. */
+export const meetDays = ['3', '4', '6', '8', '9', '11', '18', 'M']
+/** Number stats a fight reads. The site calls the price `cost`, like the catalog. */
+const statNames = ['cooldown', 'base_cooldown', 'damage', 'crit', 'shield', 'heal', 'bleed', 'burn', 'poison', 'shock', 'multicast', 'lifesteal', 'charges', 'max_charges', 'price', 'stacks', 'projectile_speed', 'projectile_scale', 'activation_priority']
+
+export const emptyTower = (hp = 500): Tower => ({ hp, level: 1, shock: 20, perks: [], meets: {}, items: Array(6).fill(null), kinds: Array(6).fill('normal') })
+
+/** Items get their IDs in slot order. IDs that go on in the second tower keep every item of a fight apart. */
+export function toApi({ hp, shield, level, shock, perks, meets, items, kinds }: Tower, firstId = 1): ApiTower {
+  let id = firstId
+  const met = Object.entries(meets).flatMap(([day, { id, option }]) => {
+    const found = encounterOptions.find(each => each.id === id && each.option === option)
+    return found ? [{ id: found.key, ...(day !== 'M' && { day: +day }) }] : []
+  })
+  return {
+    max_hp: hp, start_shield: shield ?? 0, level, shock_damage: shock, perks, encounters: met,
+    slots: items.map((placed, n) => {
+      if (!placed) return { kind: kinds[n] }
+      const { cost, ...own } = placed.stats
+      const stats = Object.fromEntries(Object.entries({ price: cost ?? item(placed.id).star_stats[placed.star].cost, ...own }).filter(([key, value]) => value !== undefined && statNames.includes(key))) as Record<string, number>
+      return { kind: kinds[n], item: { id: id++, item: placed.id, star: placed.star, rotation: placed.rotation, types: placed.types, stats } }
+    }),
+  }
+}
+/** Stats that differ from the catalog. */
+function changed(id: string, star: number, recorded: Record<string, unknown>) {
+  const known = item(id).star_stats[star]
+  const stats: Record<string, number> = {}
+  for (const [key, value] of Object.entries(recorded)) if (typeof value === 'number' && Math.abs(value - (known[key] ?? 0)) > 1e-6) stats[key] = Math.round(value * 1000) / 1000
+  return stats
+}
+/** A tower from a build code. Such a code never contains the day of the run. */
+export function fromApi({ max_hp, start_shield, level, shock_damage, perks = [], encounters: met = [], slots = [] }: ApiTower): Tower {
+  const tower = emptyTower(max_hp)
+  for (const { id, day } of met) {
+    const found = encounterOptions.find(each => each.key === id)
+    if (found) tower.meets[day && meetDays.includes(String(day)) ? day : found.day ?? 'M'] = { id: found.id, option: found.option }
+  }
+  return {
+    ...tower, level: level ?? 1, shock: shock_damage ?? 20, perks, ...(start_shield && { shield: start_shield }),
+    kinds: tower.kinds.map((kind, n) => slots[n]?.kind ?? kind),
+    items: tower.items.map((_, n): Placed | null => {
+      const placed = slots[n]?.item
+      if (!placed) return null
+      const { price, base_cooldown, ...stats } = placed.stats ?? {}
+      return {
+        id: placed.item, star: placed.star, ...(placed.rotation && { rotation: placed.rotation }), ...(placed.types?.length && { types: placed.types }),
+        stats: changed(placed.item, placed.star, { ...stats, cost: price, ...(base_cooldown !== stats.cooldown && { base_cooldown }) }),
+      }
+    }),
+  }
+}
+const statsOfRecord = ({ cooldown, damage, crit_percent: crit, debuffs }: NonNullable<FightSide['slots'][number]['item']>) => ({ cooldown, damage, crit, ...debuffs })
+export function fromRecord(side: FightSide): Tower {
+  const tower = emptyTower(side.start_hp)
+  for (const { slot_index, item: placed } of side.slots) {
+    if (!placed) continue
+    const star = Math.max(0, placed.tier - 1)
+    tower.items[slot_index] = { id: placed.slug, star, stats: changed(placed.slug, star, statsOfRecord(placed)) }
+  }
+  return tower
+}
+
+const count = (tower: Tower) => tower.items.filter(Boolean).length
+export const setupOf = ({ mode, day, speed, player, opponent }: Pick<State, 'mode' | 'day' | 'speed' | 'player' | 'opponent'>): FightSetup => ({
+  day, speed, player: toApi(player), opponent: mode === 'oak' ? { type: 'oak' } : { type: 'tower', tower: toApi(opponent, count(player) + 1) },
+})
+/** A recorded fight with the exact values of the recording. All of them ran at 2x speed. The recordings name no day. */
+export function recordedSetup({ fixture }: Fight): FightSetup {
+  let id = 1
+  const side = ({ start_hp, slots }: FightSide): ApiTower => {
+    const filled = slots.filter(slot => slot.item).sort((a, b) => a.slot_index - b.slot_index)
+    const own: NonNullable<ApiTower['slots']> = Array.from({ length: 6 }, () => ({}))
+    for (const { slot_index, item: placed } of filled) own[slot_index] = { item: { id: id++, item: placed!.slug, star: placed!.tier - 1, stats: JSON.parse(JSON.stringify(statsOfRecord(placed!))) } }
+    return { max_hp: start_hp, slots: own }
+  }
+  return { day: 1, speed: 2, player: side(fixture.player), opponent: { type: 'tower', tower: side(fixture.opponent) } }
+}
+
+/* Results */
+export type Estimate = { mean: number; stdDev: number }
+export type Batch = {
+  start: number; fights: number; wins: number; losses: number
+  /** Player HP, opponent HP and seconds for each fight. A fallen tower has 0 HP. The HP of the Oak are the damage it took, as a negative number. */
+  samples: [number, number, number][]
+  playerHp: Estimate; opponentHp: Estimate; seconds: Estimate
+}
+export type Trace = {
+  seed: number; ticks: number
+  /** Tick, then the HP of the player and the opponent. */
+  vitals: [number, [number, number]][]
+  triggers: { tick: number; side: Side; id: number }[]
+  damage: Record<Side, { id: number; direct: number; total: number }[]>
+  gains: Record<Side, { maxHp: number; shockDamage: number; items: { id: number; stats: Record<string, number> }[] }>
+}
+function estimate(values: number[]): Estimate {
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length
+  return { mean, stdDev: Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / Math.max(1, values.length - 1)) }
+}
+/** All fights use samples of this seed. The number that the site shows as a seed is the index of the sample. */
+const seed = 0
+const batches = new Map<string, Promise<Batch>>()
+/** Runs fights in a row. The same fights only run once per visit. */
+export function runBatch(setup: FightSetup, start: number, fights: number): Promise<Batch> {
+  const key = JSON.stringify([setup, start, fights])
+  const known = batches.get(key)
+  if (known) return known
+  const oak = setup.opponent.type === 'oak'
+  const result = call('fight.batch', { setup, block: { seed, offset: start, count: fights } }).then(({ wins, losses, samples: list }): Batch => {
+    const samples = list.map(({ ticks, player, opponent }): Batch['samples'][number] => [Math.max(0, player.hp), oak ? opponent.hp : Math.max(0, opponent.hp), ticks / 60])
+    const of = (n: number) => estimate(samples.map(sample => sample[n]))
+    return { start, fights, wins, losses, samples, playerHp: of(0), opponentHp: of(1), seconds: of(2) }
+  })
+  batches.set(key, result)
+  result.catch(() => batches.delete(key))
+  return result
+}
+export async function runTrace(setup: FightSetup, index: number): Promise<Trace> {
+  const fight = await call('fight.run', { setup, random: { from: 'seed', seed, index } })
+  const both = <T,>(read: (side: Side) => T): Record<Side, T> => ({ player: read('player'), opponent: read('opponent') })
+  return {
+    seed: index, ticks: fight.ticks, vitals: fight.vitals.map(({ tick, player, opponent }) => [tick, [player.hp, opponent.hp]]),
+    triggers: fight.events.flatMap(({ type, tick, side, item }) => type === 'triggered' ? [{ tick, side: side!, id: item! }] : []),
+    damage: both(side => fight[side].items.map(({ id, damage }) => ({ id, direct: damage.direct, total: Object.values(damage).reduce((sum, value) => sum + value, 0) }))),
+    gains: both(side => ({
+      maxHp: fight[side].max_hp_gain, shockDamage: fight[side].shock_damage_gain,
+      items: fight[side].items.map(({ id, gains }) => ({ id, stats: Object.fromEntries(Object.entries(gains).filter(([, value]) => value)) })),
+    })),
+  }
+}
+
+/** Few enough orders for a steady progress display. */
+const layoutsPerBlock = 24
+export type Progress = { done: number; total: number; /** The last step compares the best orders. It cannot be split, so the count stands still. */ finishing: boolean }
+/** Scores every order of the items in blocks. `report` returns false to stop early. The orders scored until then still count. */
+export async function placeItems(day: number, own: Tower, report: (progress: Progress) => boolean): Promise<Progress & { current: Placement; best: Placement }> {
+  const setup = { day, tower: toApi(own) }
+  const candidates: LayoutScore[] = []
+  const progress = { done: 0, total: 1, finishing: false }
+  do {
+    const block = await call('placement.score', { setup, block: { offset: progress.done, count: layoutsPerBlock } })
+    candidates.push(...block.candidates)
+    progress.total = block.layouts
+    progress.done += block.scored
+  } while (progress.done < progress.total && report({ ...progress }))
+  progress.finishing = true
+  report({ ...progress })
+  return { ...progress, ...await call('placement.finish', { setup, candidates }) }
+}

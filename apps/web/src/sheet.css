@@ -495,6 +495,9 @@
 .sheet .seed {display:flex;align-items:center;gap:4px}
 .sheet .seed input {width:120px;min-height:38px;padding:0 12px;background:var(--field);border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .sheet .seed svg {width:18px;height:18px}
+.sheet .game-code {padding:8px 0}
+.sheet .game-code .seed {flex-wrap:wrap}
+.sheet .game-code .seed input {flex:1;width:0;min-width:140px}
 .sheet .seed-row {display:flex;align-items:center;gap:16px;margin-left:auto;font-size:16px;font-weight:400}
 .sheet .title h2 {font-size:inherit}
 .sheet .title .seed .quiet {margin-left:0}
@@ -504,7 +507,6 @@
 .sheet .offer {position:relative}
 .sheet .offer .badge {position:absolute;top:66px;width:46px;height:18px}
 .sheet [data-status=checked] {--verdict:var(--exact)}
-.sheet [data-status=older] {--verdict:var(--inside)}
 .sheet [data-status=assumed] {--verdict:var(--outside)}
 .sheet [data-status=missing] {--verdict:var(--wrong)}
 .sheet .notes a {color:var(--accent);text-decoration:underline;text-underline-offset:3px}

@@ -1,20 +1,15 @@
-import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import { revision, unpack } from './source'
 
 const root = resolve(import.meta.dirname, '../..')
-const cargo = readFileSync(join(root, 'packages/simulator/Cargo.toml'), 'utf8')
-const pins = new Set([...cargo.matchAll(/rev = "([0-9a-f]{40})"/g)].map(match => match[1]))
-assert.equal(pins.size, 1, 'All oakentower-rs dependencies must use the same revision')
-const revision = [...pins][0]
 /**
- * The last revision with the recorded fights. Later ones removed them, because a lost fight is stored with 0 HP
- * instead of the exact negative value. Our comparison counts those as 0 on both sides, so it can still use them.
- * Move back to `revision` once oakentower-rs has new recordings.
+ * The last revision with these recorded fights. A lost fight has 0 HP there instead of the exact negative value.
+ * Our comparison counts those as 0 on both sides, so it can still use them. `revision` has newer recordings
+ * with exact values, which need IDs of their own.
  */
 const fightsRevision = '874b5ffbb05060a845156feb4cb2e8b3330e0634'
-const source = resolve(process.env.OAKENTOWER_RS ?? join(root, '../oakentower-rs'))
 const output = join(import.meta.dirname, 'generated')
 const sprites = join(root, 'apps/web/public/sprites')
 const kinds = ['items', 'status-effects', 'encounters', 'packs', 'perks', 'potions', 'slots', 'chest', 'presents', 'candy'] as const
@@ -69,11 +64,9 @@ function recordedFights() {
 }
 
 try {
-  const paths = ['GAME_VERSION', 'data/ui', 'data/locales/en.json', ...kinds.map(kind => 'data/' + kind)]
-  for (const [commit, wanted] of [[revision, paths], [fightsRevision, ['data/fixtures']]] as const) {
-    const archive = execFileSync('git', ['-C', source, 'archive', commit, ...wanted], { maxBuffer: 64 * 1024 * 1024 })
-    execFileSync('tar', ['-xf', '-', '-C', stage], { input: archive })
-  }
+  const paths = ['GAME_VERSION', 'data/ui', ...kinds.map(kind => 'data/' + kind)]
+  unpack(revision, stage, paths)
+  unpack(fightsRevision, stage, ['data/fixtures'])
   const version = readFileSync(join(stage, 'GAME_VERSION'), 'utf8').trim()
   const [items, effects, encounters, packs, perks, potions, slots, chests, presents, candy] = kinds.map(records)
   const pages = [...items, ...effects, ...encounters, ...perks, ...potions, ...presents, ...candy]
@@ -82,18 +75,17 @@ try {
   const known = new Set(items.map(item => item.id))
   for (const pack of packs) for (const id of pack.items) assert.ok(known.has(id), `${pack.id}: ${id}`)
   const drinks = new Set(potions.map(potion => potion.id))
+  // An Essence names the pack that it needs. The pages only list what a chest can hold.
+  for (const chest of chests) chest.candidates = chest.candidates?.map((entry: string | { id: string }) => typeof entry === 'string' ? entry : entry.id)
   for (const chest of chests) for (const id of chest.candidates ?? []) assert.ok(known.has(id) || drinks.has(id), `${chest.id}: ${id}`)
-  const reward = (present: string, { kind, id, candidate_ids, display_name }: any) => {
-    // The pools give candies another ID than their records, but the same name.
-    const ids: string[] = candidate_ids ?? [kind === 'candy' ? candy.find(entry => entry.display_name === display_name)?.id : id]
-    const set = { item: known, potion: drinks, candy: new Set(candy.map(entry => entry.id)) }[kind as string]
-    for (const found of ids) assert.ok(set?.has(found), `${present}: ${id}`)
-    return ids
-  }
+  const rewards = { item: known, potion: drinks, candy: new Set(candy.map(entry => entry.id)) }
   for (const present of presents) {
-    // One entry per draw. An entry with several IDs gives one of them.
-    present.pool = (present.base_pool ?? []).map((entry: any) => reward(present.id, entry))
-    present.extras = (present.conditional_additions ?? []).map(({ below, reward: entry }: any) => ({ percent: below, ids: reward(present.id, entry) }))
+    // What it can always hold. The simulator knows the extra rewards and their odds.
+    present.pool = (present.base_pool ?? []).flatMap(({ kind, id, upgraded_id }: { kind: keyof typeof rewards; id: string; upgraded_id?: string }) => {
+      const ids = upgraded_id ? [id, upgraded_id] : [id]
+      for (const each of ids) assert.ok(rewards[kind].has(each), `${present.id}: ${each}`)
+      return ids
+    })
     delete present.base_pool
     delete present.conditional_additions
   }
@@ -103,10 +95,6 @@ try {
       if (item) assert.ok(known.has(item.slug), `${id}: ${item.slug}`)
     }
   }
-
-  const texts: Record<string, string> = JSON.parse(readFileSync(join(stage, 'data/locales/en.json'), 'utf8')).lucky_rolls
-  const luckyRolls = Object.entries(texts).map(([id, text]) => ({ id, text }))
-  assert.ok(luckyRolls.length && strings(Object.values(texts)), 'Lucky Shops need a text')
 
   const next = join(stage, 'sprites')
   const sets = [items, effects, encounters, packs, perks, potions, slots, chests, presents, candy]
@@ -122,7 +110,7 @@ try {
     copyFileSync(join(stage, 'data/ui', name), join(next, 'ui', name))
   }
   writeFileSync(join(stage, 'catalog.json'), JSON.stringify({
-    version, revision, items, effects, encounters, packs, perks, potions, slots, chests, presents, candy, luckyRolls, fights,
+    version, revision, items, effects, encounters, packs, perks, potions, slots, chests, presents, candy, fights,
   }))
   mkdirSync(resolve(sprites, '..'), { recursive: true })
   const previous = join(output, 'previous-sprites')

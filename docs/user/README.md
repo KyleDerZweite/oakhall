@@ -26,22 +26,27 @@ line below the result says how many of the 40 you win.
 - Select a slot, then click an item. You can also drag items between slots.
 - With a slot in focus, use the arrow keys to move, `0` to `3` to set the star
   level and Delete to clear it.
-- Change single stats, the slot type, HP, level and perks of each tower. The slot list
+- Change single stats, the slot type, HP, start Shield, level and perks of each tower. The slot list
   shows the bonus on the day you set.
 - Use **Add stat** to give an item a stat it does not normally have.
-  Rotation is saved with the build but does not affect simulated combat.
+  Set **Rotation** if you turned an item, since some items act on the slot they face.
 - **1x** and **2x** set the game speed. Some game timers differ between the two.
 - Load a recorded fight to see its real result next to the simulated one.
 - **Best order of your items** tries every order against a target that never falls and
   shows the one with the most damage. Slot types stay in place. Both orders then fight
-  your rival with the same seeds. Click **Use this order** to apply it.
+  your rival with the same seeds. Click **Use this order** to apply it. **Stop** compares
+  only the orders tried so far. The last step takes a few seconds. Items are only turned if you
+  chose Packing Lesson on day 6.
+- **Build code from the game** loads a tower that you copied in the game. Paste the code and
+  click **Load**, then set the day, because a code does not contain it. **Copy code** writes a build code
+  for your tower. A code holds one perk and one encounter per day, and we have not tried these codes in the game yet.
 - **What stays after the fight** lists permanent changes, such as Burn an item gained.
 - **Copy link** copies a URL with both towers, the day, and the game speed.
   The link still loads both towers if the recorded fight is no longer available.
 
-Only the perks Chosen and Turtle change the fight itself. Others give items, slots or gold
-before it, so add those to your tower. Encounters are saved with the build but do not
-change the fight. If the simulator leaves out an ability or slot in your fight, the line
+Only the perks Chosen, Turtle and Electric change the fight itself. Others give items, slots or gold
+before it, so add those to your tower. For Electric, enter the higher Shock damage. Encounters do not
+change your tower, so enter what they gave you, such as the Shield from Heavy Armor. If the simulator leaves out an ability or slot in your fight, the line
 below the result names it.
 
 ## Shop, Chest, Present and Health
@@ -51,8 +56,9 @@ below the result names it.
   does in the formula bar, and click it to buy it. Pick an item and a number of
   copies to see how many days and how much gold they take. **Next day** gives a free
   shop and resets the reroll price. Changing the item, the copies or the rerolls per day
-  only affects the search. Everything else resets the visit.
-  Luck is the chance that a reroll gives a Lucky Shop. Free rerolls are used first,
+  only affects the search. Everything else resets the visit, except **You own**.
+  Luck is the chance that a reroll gives a Lucky Shop. One of them sells items you own, so
+  the simulator asks you to pick one under **You own** when it needs it. Free rerolls are used first,
   and half-price ones lower the cost of the next reroll. The chart shows how many
   shops 1,000 simulated searches took.
 - **Chest** and **Present** open one, or 100 at once. The table compares
@@ -61,17 +67,16 @@ below the result names it.
   Priest, Cleric and Bishop, and the level you take them at.
 
 We do not know how likely each reward is, so chests and presents assume equal odds.
-All kinds of Lucky Shops are assumed to be equally likely, and some show normal
-offers because we do not know theirs. The search keeps shop level and
-Luck the same on every day. **Method and limits** lists
+The number of openings until you find a reward is estimated from its chance. The shop says so when no
+recording shows a Lucky Shop yet. The search keeps the day, shop level, Luck and your owned item
+the same. **Method and limits** lists
 every rule and how sure we are of it.
 
 ### Seeds
 
 Shop, Chest, Present and Combat show a seed. Enter the same seed with the same
-settings to get the same results again. The random number generator is the one from the
-game, but we do not know in which order the game uses its numbers. You cannot
-use a seed to predict the shops in your own run.
+settings to get the same results again. These seeds are not from the game. You cannot
+use them to predict the shops in your own run.
 
 ## Wiki
 
