@@ -1,19 +1,16 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { join } from 'node:path'
-import { burst, emptyQuery, entries, find, item, packs, pool, rate, revision, rollChance, search, seenChance, shopOdds } from './data'
+import { burst, emptyQuery, entries, find, item, luckByDay, packs, pool, rate, rollChance, search, seenChance, shopOdds } from './data'
 
 test('every wiki page has its own ID and links to pages that exist', () => {
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length)
   for (const entry of entries) for (const id of entry.links) assert.ok(id.startsWith('candy_') || find(id), `${entry.id}: ${id}`)
 })
 
-test('shop odds match the shop crate of oakentower-rs', () => {
-  const source = process.env.OAKENTOWER_RS ?? join(import.meta.dirname, '../../../../../oakentower-rs')
-  const code = execFileSync('git', ['-C', source, 'show', revision + ':crates/shop/src/lib.rs'], { encoding: 'utf8' })
-  const rows = [...code.matchAll(/\[(\d+), (\d+), (\d+), (\d+)\],\n/g)]
-  assert.deepEqual(rows.map(row => row.slice(1).map(Number)), shopOdds)
+test('shop odds and Luck come from oakentower-rs', () => {
+  assert.equal(shopOdds.length, 7)
+  assert.deepEqual(shopOdds[3], [50, 30, 15, 5])
+  assert.deepEqual(luckByDay, [{ day: 3, luck: 1 }, { day: 8, luck: 3 }, { day: 11, luck: 5 }, { day: 16, luck: 8 }])
 })
 
 test('the chances of all items at a shop level add up to one', () => {

@@ -10,9 +10,12 @@ crate-type = ["cdylib", "rlib"]
 
 # One revision pins the simulator and the catalog. packages/data/import.ts reads it from here.
 [dependencies]
-oakentower-catalog = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "874b5ffbb05060a845156feb4cb2e8b3330e0634" }
-oakentower-combat = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "874b5ffbb05060a845156feb4cb2e8b3330e0634" }
-oakentower-otfr = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "874b5ffbb05060a845156feb4cb2e8b3330e0634" }
+oakentower-catalog = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "c99f7d3db431094a6b63d5070e0a9572b94c3699" }
+oakentower-combat = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "c99f7d3db431094a6b63d5070e0a9572b94c3699" }
+oakentower-model = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "c99f7d3db431094a6b63d5070e0a9572b94c3699" }
+oakentower-records = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "c99f7d3db431094a6b63d5070e0a9572b94c3699" }
+oakentower-search = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "c99f7d3db431094a6b63d5070e0a9572b94c3699" }
+oakentower-shop = { git = "https://github.com/KyleDerZweite/oakentower-rs", rev = "c99f7d3db431094a6b63d5070e0a9572b94c3699" }
 serde_json = "1"
 wasm-bindgen = "=0.2.105"
 

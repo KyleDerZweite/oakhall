@@ -7,6 +7,7 @@ import { initSync, quirks, Simulator } from './generated/oakhall_simulator.js'
 
 initSync({ module: readFileSync(join(import.meta.dirname, 'generated/oakhall_simulator_bg.wasm')) })
 const simulator = new Simulator(JSON.stringify(catalog.items))
+const rules = JSON.parse(readFileSync(join(import.meta.dirname, 'generated/rules.json'), 'utf8'))
 const fixture = (id: string) => catalog.fights.find(fight => fight.id === id)!.fixture
 
 // oakentower-rs checks the same fights against their recordings.
@@ -33,6 +34,28 @@ test('sample n of a batch is the fight with seed start + n', () => {
     const last = JSON.parse(simulator.trace(json, 7 + n, [])).vitals.at(-1)[1]
     assert.deepEqual([last[0], last[2]].map(value => Math.max(0, value)), [player, opponent].map(value => Math.max(0, value)))
   })
+})
+
+test('the best order of items is a real order and never worse than the current one', () => {
+  const { current, best } = JSON.parse(simulator.arrange(JSON.stringify(fixture('03'))))
+  const items = fixture('03').player.slots.filter((slot: any) => slot.item)
+  assert.deepEqual(current.slots, items.map((slot: any) => slot.slot_index))
+  assert.equal(new Set(best.slots).size, items.length)
+  assert.ok(best.slots.every((slot: number) => slot >= 0 && slot < 6))
+  assert.ok(best.total >= current.total)
+})
+
+test('a fight returns what the items keep', () => {
+  const { gains } = JSON.parse(simulator.trace(JSON.stringify(fixture('26')), 0, []))
+  assert.deepEqual(gains.player.items, [{ id: 4, stats: { burn: 8 } }])
+})
+
+test('every item and slot has a support entry', () => {
+  for (const { id } of catalog.items) assert.equal(rules.items[id].length, 4, id)
+  for (const { id } of catalog.slots) assert.ok(rules.slots[id], id)
+  assert.deepEqual(rules.items.wild_magic, Array(4).fill('missing'))
+  assert.equal(rules.slots.frog.support, 'missing')
+  assert.equal(rules.slots.damage.values[9 - 1], 8 + 3 * 3)
 })
 
 test('unknown quirks are rejected', () => {

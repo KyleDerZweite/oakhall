@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ability, chance, find, item, number, packs, shopOdds, shopRarities, shopSize, stars } from './core/data'
+import { ability, chance, find, item, luckByDay, number, packs, shopOdds, shopRarities, shopSize, stars } from './core/data'
 import { bonuses, health, healthCheck, type Bonus } from './core/run/health'
 import { chestLoot, lootChances, open, openingsUntil, presentLoot, reward, type Loot } from './core/run/loot'
 import { newSeed, Rng } from './core/run/rng'
@@ -161,7 +161,7 @@ export function Shop() {
       <Input name="Stock perk"><Choice label="Stock perk" value={setup.size} options={[{ value: shopSize, name: 'No' }, { value: shopSize + 1, name: 'Yes, 8 items' }]} onChange={size => change({ size })} /></Input>
       <Input name="Reroll"><Choice label="First reroll price" value={setup.price} options={[{ value: 3, name: '3 gold' }, { value: 2, name: '2 with License', title: '2 gold with Discount License' }]} onChange={price => change({ price })} /></Input>
       <Input name="Rerolls left" say="Free ones are used first. Half price rounds down. Lucky ones always give a Lucky Shop."><div className="stack">{credit.map(([key, name]) => <Stepper key={key} label={name} value={credits[key]} max={99} onChange={value => change({ credits: { ...credits, [key]: value } })} />)}</div></Input>
-      <Input name="Luck" say="Chance that a reroll gives a Lucky Shop. In the game: 1% from day 3, 3% from day 8, 5% from day 11, 8% from day 16."><Stepper label="Lucky Shop" unit="%" value={setup.luck} max={25} onChange={luck => change({ luck })} /></Input>
+      <Input name="Luck" say={`Chance that a reroll gives a Lucky Shop. In the game: ${luckByDay.map(({ day, luck }) => `${luck}% from day ${day}`).join(', ')}.`}><Stepper label="Lucky Shop" unit="%" value={setup.luck} max={25} onChange={luck => change({ luck })} /></Input>
       <Input name="Packs"><div className="packs">{choosable.map(pack => { const on = !setup.off.includes(pack); return <button type="button" key={pack} aria-pressed={on} onClick={() => change({ off: on ? [...setup.off, pack] : setup.off.filter(each => each !== pack) })}><Tag pack={pack} /></button> })}</div></Input>
       <Input name="Seed"><SeedBox value={seed} onChange={seed => change({ seed })} /></Input></Inputs></section>
       <section><h2 className="title">Day {number(visit.day)}<small>Shop {number(visit.shops)}</small>{visit.lucky && <b className="lucky">Lucky Shop: {visit.lucky.text}</b>}<button type="button" className="quiet" onClick={() => putVisit(enter(setup))}>Start over</button></h2>

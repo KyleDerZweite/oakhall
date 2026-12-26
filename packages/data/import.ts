@@ -8,6 +8,12 @@ const cargo = readFileSync(join(root, 'packages/simulator/Cargo.toml'), 'utf8')
 const pins = new Set([...cargo.matchAll(/rev = "([0-9a-f]{40})"/g)].map(match => match[1]))
 assert.equal(pins.size, 1, 'All oakentower-rs dependencies must use the same revision')
 const revision = [...pins][0]
+/**
+ * The last revision with the recorded fights. Later ones removed them, because a lost fight is stored with 0 HP
+ * instead of the exact negative value. Our comparison counts those as 0 on both sides, so it can still use them.
+ * Move back to `revision` once oakentower-rs has new recordings.
+ */
+const fightsRevision = '874b5ffbb05060a845156feb4cb2e8b3330e0634'
 const source = resolve(process.env.OAKENTOWER_RS ?? join(root, '../oakentower-rs'))
 const output = join(import.meta.dirname, 'generated')
 const sprites = join(root, 'apps/web/public/sprites')
@@ -63,9 +69,11 @@ function recordedFights() {
 }
 
 try {
-  const paths = ['GAME_VERSION', 'data/fixtures', 'data/ui', 'data/locales/en.json', ...kinds.map(kind => 'data/' + kind)]
-  const archive = execFileSync('git', ['-C', source, 'archive', revision, ...paths], { maxBuffer: 64 * 1024 * 1024 })
-  execFileSync('tar', ['-xf', '-', '-C', stage], { input: archive })
+  const paths = ['GAME_VERSION', 'data/ui', 'data/locales/en.json', ...kinds.map(kind => 'data/' + kind)]
+  for (const [commit, wanted] of [[revision, paths], [fightsRevision, ['data/fixtures']]] as const) {
+    const archive = execFileSync('git', ['-C', source, 'archive', commit, ...wanted], { maxBuffer: 64 * 1024 * 1024 })
+    execFileSync('tar', ['-xf', '-', '-C', stage], { input: archive })
+  }
   const version = readFileSync(join(stage, 'GAME_VERSION'), 'utf8').trim()
   const [items, effects, encounters, packs, perks, potions, slots, chests, presents, candy] = kinds.map(records)
   const pages = [...items, ...effects, ...encounters, ...perks, ...potions, ...presents, ...candy]

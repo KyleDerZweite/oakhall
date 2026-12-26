@@ -1,5 +1,6 @@
 import catalog from '@oakhall/data';
 import type { Batch,Side } from '@oakhall/simulator';
+import engine from '@oakhall/simulator/rules';
 
 export type Stats = Record<string, number | undefined>
 export type Item = {
@@ -185,8 +186,10 @@ export function search(query: Query) {
 }
 
 /* Shop odds */
-/** Percentages from oakentower-rs, crates/shop: Common, Rare, Epic, Legendary for levels 1 to 7. */
-export const shopOdds = [[75, 25, 0, 0], [65, 30, 5, 0], [54, 35, 10, 1], [50, 30, 15, 5], [40, 30, 20, 10], [30, 30, 25, 15], [20, 30, 30, 20]]
+/** Percentages from the shop crate of oakentower-rs: Common, Rare, Epic, Legendary for levels 1 to 7. */
+export const shopOdds = engine.odds
+/** Luck a run has from each day on, without rewards that add more. */
+export const luckByDay = engine.luck.reduce<{ day: number; luck: number }[]>((days, [day, gain]) => [...days, { day, luck: (days.at(-1)?.luck ?? 0) + gain }], [])
 export const shopRarities = rarities.slice(0, 4)
 export const shopSize = 7
 export const pool = shopRarities.map(rarity => items.filter(entry => entry.availability === 'shop_pool' && entry.rarity === rarity))
