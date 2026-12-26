@@ -1,5 +1,5 @@
 import { useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
-import { ExternalLink,Search as SearchIcon } from 'lucide-react'
+import { Search as SearchIcon } from 'lucide-react'
 import { actions } from './combat'
 import { emptyQuery,entries,kindName,kinds,number,pathOf,search,upper,type Entry,type Kind } from './data'
 import { recent } from './menu'
@@ -21,7 +21,7 @@ const tries: Row[] = starts.map(({ id, name, text, act }, n) => ({ id, name, not
 const recorded: Row[] = fightCards.map(({ id, player, opponent }) => ({
   id: 'fight-' + id, name: `Fight ${id}`, note: [...player, ...opponent].map(entry => entry.name).join(', '), face: picture('/sprites/ui/skull.webp'), path: '/sim/combat/', act: () => actions.load(id),
 }))
-const outside: Row[] = elsewhere.map(({ name, url, text }) => ({ id: url, name, note: text, face: <ExternalLink aria-label="Opens in a new tab" />, path: url, external: true }))
+const outside: Row[] = elsewhere.map(({ name, url, text, image }) => ({ id: url, name, note: `${text}, opens in a new tab`, face: picture(image), path: url, external: true }))
 const rowOf = (entry: Entry, note = entry.text): Row => ({ id: entry.id, name: entry.name, note, rarity: entry.rarity, face: <Face entry={entry} />, path: pathOf(entry) })
 
 /** Everything that fits the text. Without a text: what was open last, ways to fight and every page. */

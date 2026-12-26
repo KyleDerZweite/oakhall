@@ -63,7 +63,8 @@ the row number strip on the left, and dark gaps separate the blocks.
 - On scrolling, the header folds into the line of the formula bar.
 - There is no footer. The tabs navigate, and the credits are on `/about/`.
 - Links to other sites about the game are in `elsewhere` in `core/site.ts`. The home page,
-  the search, the mobile menu and `/about/` show them. Do not use logos of those sites.
+  the search, the mobile menu and `/about/` show them. Their logos are in `public/links/`:
+  Discord and wiki.gg from [Simple Icons](https://simpleicons.org), oaken.gg from its own site.
 - Pages have no intro sentences or footnotes. Explain a number in the formula bar and an
   assumption in `core/run/rules.ts`. A short notice in the bottom bar links to those rules.
 - There is one search, `core/command.tsx`. Pages add filters, not a second search.

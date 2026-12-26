@@ -65,6 +65,6 @@ export function Menu({ page, path, label }: { page: string; path: string; label?
       {open === section.id && <div className="menu-panel"><MenuLinks section={section} active={path} /><div className="menu-extra"><MenuExtra id={section.id} /></div></div>}</li>)}</ul>
     <button type="button" className="menu-button" aria-expanded={open === 'all'} onClick={() => setOpen(open === 'all' ? null : 'all')}>{open === 'all' ? <X /> : <MenuIcon />}Menu</button>
     {open === 'all' && <div className="menu-sheet">{sections.map(section => <section key={section.id}><h2><a href={section.path}>{section.name}</a></h2><MenuLinks section={section} active={path} /></section>)}
-      <section><h2>{elsewhereTitle}</h2><ul className="menu-links">{elsewhere.map(({ name, url, text }) => <li key={url}><a href={url} target="_blank" rel="noreferrer"><ExternalLink aria-label="Opens in a new tab" /><span><b>{name}</b><small>{text}</small></span></a></li>)}</ul></section></div>}
+      <section><h2>{elsewhereTitle}</h2><ul className="menu-links">{elsewhere.map(({ name, url, text, image }) => <li key={url}><a href={url} target="_blank" rel="noreferrer"><img src={image} alt="" /><span><b>{name}<ExternalLink aria-label="Opens in a new tab" /></b><small>{text}</small></span></a></li>)}</ul></section></div>}
   </nav>
 }

@@ -215,6 +215,7 @@
 .sheet .block .life-plot {height:auto;min-height:0}
 .sheet .block .life svg {position:absolute;inset:0}
 .sheet .block[data-type=fight] {justify-content:center;background:var(--verdict);color:#121316}
+.sheet .block[data-type=link] img {flex:none;width:24px;height:24px}
 .sheet .block[data-type=link] small {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dim);font-size:15px}
 .sheet .block[data-type=link] svg {flex:none;width:15px;height:15px;color:var(--dim)}
 .sheet .block[data-type=verdict]>i {width:12px;height:12px;background:var(--verdict)}
@@ -366,6 +367,7 @@
 .sheet .cells[aria-label=Rewards] [data-num] {width:110px}
 .sheet main>.cells-wrap>.cells[aria-label=Rewards] :is(th,td):last-child {width:60%}
 .sheet .bars i {background:#567a39}
+.sheet .inline-links img {display:inline;width:18px;height:18px;vertical-align:-4px}
 .sheet .inline-links a {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
 .sheet .gold {display:inline-flex;white-space:nowrap;align-items:center;gap:4px}

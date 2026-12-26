@@ -37,9 +37,9 @@ export const sections: Section[] = [
 ]
 /** Other sites about the game. None of them belongs to Oakhall. */
 export const elsewhere = [
-  { name: 'Oaken Tower Discord', url: 'https://discord.gg/ahwc23Nj9n', text: 'Official Discord server of the game' },
-  { name: 'oaken.gg', url: 'https://www.oaken.gg', text: 'Community build editor' },
-  { name: 'Oaken Tower Wiki', url: 'https://oakentower.wiki.gg', text: 'Wiki for the game on wiki.gg' },
+  { name: 'Oaken Tower Discord', url: 'https://discord.gg/ahwc23Nj9n', text: 'Official server of the game', image: '/links/discord.svg' },
+  { name: 'oaken.gg', url: 'https://www.oaken.gg', text: 'Community builds', image: '/links/oaken-gg.png' },
+  { name: 'Oaken Tower Wiki', url: 'https://oakentower.wiki.gg', text: 'Game wiki on wiki.gg', image: '/links/wiki-gg.svg' },
 ]
 export const elsewhereTitle = 'More Oaken Tower'
 export const tabTitle = (name: string) => name === 'Oakhall' ? name : name + ' · Oakhall'
