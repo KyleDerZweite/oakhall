@@ -49,6 +49,7 @@
 .sheet .tabs a:first-child {border-left:1px solid var(--line)}
 .sheet .tabs [aria-current] {background:var(--back);color:var(--accent);font-weight:700;box-shadow:inset 0 -3px var(--accent)}
 .sheet .tabs>a {border:0;padding:0 24px;color:var(--dim);font-size:15px;white-space:nowrap}
+.sheet .tabs>.notice {padding-right:0;color:var(--accent)}
 .sheet .rail[data-page] {bottom:var(--bottom);background:var(--head);border-left:1px solid var(--line)}
 .sheet .rail i {border-radius:0;background:#6d7076;opacity:1}
 .sheet .rail:hover i,.sheet .rail[data-held] i {background:var(--accent)}
