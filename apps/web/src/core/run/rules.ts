@@ -21,6 +21,8 @@ export const rules: Rule[] = [
   { ...health, name: 'Max HP per level', status: 'checked', file: 'health.ts', text: 'Compared with the start HP of the recorded fights. The Health page shows the result. Growth slows down above 20,000 HP.' },
   { ...health, name: 'Max HP from items', status: 'missing', text: 'Max HP that items give you during fights is left out.' },
   { ...health, name: 'Income', status: 'older', file: 'health.ts', text: '45 gold at level 1, and 5 more for each level.' },
+  { page: 'Item rolls', path: '/stats/rolls/', name: 'Chance of one item', status: 'assumed', text: '7 items per shop, every pack in play and equal odds within a rarity. The rarity odds come from the game.' },
+  { ...combat, name: 'Shards', status: 'missing', text: 'We do not know how fast they grow.' },
   { ...combat, name: 'Perks', status: 'missing', text: 'Only healing and shield crits work.' },
   { ...combat, name: 'Encounters', status: 'missing', text: 'They are saved with a build, but do not change the fight.' },
 ]
