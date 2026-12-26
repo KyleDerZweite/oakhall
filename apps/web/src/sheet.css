@@ -48,8 +48,8 @@
 .sheet .tabs a {display:flex;align-items:center;gap:8px;padding:0 16px;border-right:1px solid var(--line);white-space:nowrap;color:var(--dim)}
 .sheet .tabs a:first-child {border-left:1px solid var(--line)}
 .sheet .tabs [aria-current] {background:var(--back);color:var(--accent);font-weight:700;box-shadow:inset 0 -3px var(--accent)}
-.sheet .tabs>a {border:0;padding:0 24px;color:var(--dim);font-size:15px;white-space:nowrap}
-.sheet .tabs>.notice {padding-right:0;color:var(--accent)}
+.sheet .tabs>a {border:0;padding:0 16px;color:var(--dim);font-size:15px;white-space:nowrap}
+.sheet .tabs>.notice {color:var(--accent)}
 .sheet .rail[data-page] {bottom:var(--bottom);background:var(--head);border-left:1px solid var(--line)}
 .sheet .rail i {border-radius:0;background:#6d7076;opacity:1}
 .sheet .rail:hover i,.sheet .rail[data-held] i {background:var(--accent)}
@@ -80,7 +80,8 @@
 .sheet .cells thead tr+tr>* {position:sticky;top:40px;z-index:4;height:38px;color:var(--ink)}
 .sheet .cells :is(.row-number,.corner),.sheet .cells .letters td:first-child {width:40px;min-width:40px;padding:0;text-align:center;font-size:14px;background:var(--head);color:var(--dim)}
 .sheet .cells [data-num] {text-align:right}
-.sheet .cells th button {display:inline-flex;align-items:center;justify-content:flex-end;width:100%;min-height:34px}
+.sheet .cells.cells th[scope]:has(>button) {padding:0}
+.sheet .cells th button {display:flex;align-items:center;justify-content:flex-end;width:100%;height:100%;min-height:34px;padding:2px 8px}
 .sheet .cells [aria-sort] {box-shadow:inset 0 -3px var(--accent)}
 .sheet .cells th img {width:20px;height:20px}
 .sheet .cells tbody tr:hover td {background-color:#1e2023}
@@ -122,8 +123,8 @@
 .sheet tbody [data-type=big] {font:26px/1 var(--display)!important;color:var(--accent)}
 .sheet .verdict {display:inline-flex;gap:8px;align-items:center}
 .sheet :is(.verdict,.verdicts) i {width:11px;height:11px;border-radius:0;background:var(--verdict)}
-.sheet .faces {display:flex;flex-wrap:wrap;gap:8px 16px}
-.sheet .faces a {display:flex;align-items:center;gap:8px}
+.sheet .faces {display:flex;flex-wrap:wrap;gap:8px 0;margin-inline:-8px}
+.sheet .faces a {display:flex;align-items:center;gap:8px;padding:0 8px}
 .sheet .faces img {width:35px;height:44px}
 /* Pack tags, drawn like the ones in the game */
 .sheet .tag {display:inline-block;padding:0 8px;font:17px/20px var(--display);color:#fff;white-space:nowrap;border:1px solid var(--bronze);border-top-color:#e0b98a;background:color-mix(in srgb,var(--pack,#f2dbb5) 42%,#26272a);box-shadow:0 0 0 1px #0b0b0c}
