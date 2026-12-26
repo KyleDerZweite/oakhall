@@ -61,6 +61,8 @@ the row number strip on the left, and dark gaps separate the blocks.
   Pages without numbers have no formula bar.
 - On scrolling, the header folds into the line of the formula bar.
 - There is no footer. The tabs navigate, and the credits are on `/about/`.
+- Pages have no intro sentences or footnotes. Explain a number in the formula bar and an
+  assumption in `core/run/rules.ts`. A short notice in the bottom bar links to those rules.
 - There is one search, `core/command.tsx`. Pages add filters, not a second search.
 - Rarities use their color and packs their tag everywhere, also in dropdowns.
 - A fight shows one simulated fight: the one with the median HP lead of 40. Do not

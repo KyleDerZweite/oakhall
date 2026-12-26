@@ -3,7 +3,7 @@ import { ArrowLeftRight,ArrowRight,Check,Link2,Search,Trash2,X } from 'lucide-re
 import { batch as runBatch,type Batch,type Side } from '@oakhall/simulator'
 import {
 ability,chance,compare,emptyQuery,entries,fights,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,perks,pool,rarities,related,rollChance,search,seenChance,siblings,stars,version,
-shopOdds,shopRarities,shopSize,slots,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query,type Verdict
+shopOdds,shopRarities,slots,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query,type Verdict
 } from './data'
 import { actions,keyOf,meetDays,recorded,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
 import { Scroll } from './scroll'
@@ -198,14 +198,12 @@ export function Ending({ result }: { result: Result }) {
   const sum = summary(result)
   const real = result.mode === 'duel' ? recorded(state.fight) : undefined
   const { batch } = result
-  return <table className="ending"><thead><tr><th /><th>Simulated, {batch.fights} fights</th>{real && <th>Recorded in game</th>}</tr></thead><tbody>
-    {result.mode === 'oak' ? <><tr><th>Damage per second</th><td>{number(sum.dps)}</td></tr><tr><th>You survive</th><td>{number(sum.seconds, 1)} s</td></tr><tr><th>Total damage</th><td>{number(sum.dealt)}</td></tr></>
-      : <><tr><th>Your HP left</th><td>{number(batch.playerHp.mean)} <small>± {number(batch.playerHp.stdDev)}</small></td>{real && <td>{number(real.player.end_hp)}</td>}</tr>
-        <tr><th>Rival HP left</th><td>{number(batch.opponentHp.mean)} <small>± {number(batch.opponentHp.stdDev)}</small></td>{real && <td>{number(real.opponent.end_hp)}</td>}</tr>
-        <tr><th>Length</th><td>{number(batch.seconds.mean, 1)} s</td>{real && <td>{real.duration_sec ? number(real.duration_sec, 1) + ' s' : 'Unknown'}</td>}</tr></>}
+  return <table className="ending"><thead><tr><th />{(result.mode === 'oak' ? ['Damage per second', 'You survive', 'Total damage'] : ['Your HP left', 'Rival HP left', 'Length']).map(name => <th key={name}>{name}</th>)}</tr></thead><tbody>
+    <tr><th>Simulated, {batch.fights} fights</th>{result.mode === 'oak' ? <><td>{number(sum.dps)}</td><td>{number(sum.seconds, 1)} s</td><td>{number(sum.dealt)}</td></>
+      : <><td>{number(batch.playerHp.mean)} <small>± {number(batch.playerHp.stdDev)}</small></td><td>{number(batch.opponentHp.mean)} <small>± {number(batch.opponentHp.stdDev)}</small></td><td>{number(batch.seconds.mean, 1)} s</td></>}</tr>
+    {real && <tr><th>Recorded in game</th><td>{number(real.player.end_hp)}</td><td>{number(real.opponent.end_hp)}</td><td>{real.duration_sec ? number(real.duration_sec, 1) + ' s' : 'Unknown'}</td></tr>}
   </tbody></table>
 }
-export const Notes = () => <small className="notes">You see one simulated fight, the one in the middle of {runs}. Averages come from all of them. In the simulator, perks only affect healing and shield crits. Encounters are saved with your build but have no effect.</small>
 
 /* Wiki */
 const kept = new Map<Kind | null, Query>()
@@ -223,14 +221,15 @@ export const encounterDays = [...new Set(entries.filter(entry => entry.kind === 
 /** Ability texts per star level, without levels that repeat the one before. */
 export const abilities = (entry: Item) => [0, 1, 2, 3].flatMap(star => entry.abilities[star] && entry.abilities[star] !== entry.abilities[star - 1] ? [{ star, text: entry.abilities[star]! }] : [])
 export const Links = ({ list }: { list: Entry[] }) => <ul className="links">{list.map(entry => <li key={entry.id}><a href={pathOf(entry)} data-rarity={entry.rarity}><Face entry={entry} /><span>{entry.name}</span></a></li>)}</ul>
-export function Connections({ entry }: { entry: Entry }) {
+/** `listed` says that the page already shows what is inside, so it is not repeated here. */
+export function Connections({ entry, listed }: { entry: Entry; listed?: boolean }) {
   const members = entry.links.map(id => find(id)).filter(found => !!found)
   const near = related(entry)
-  const naming = isLoot(entry) || entry.kind === 'encounter' || entry.kind === 'perk' || entry.kind === 'potion' ? [] : mentions(entry).slice(0, 12)
+  const naming = isLoot(entry) || entry.kind === 'encounter' || entry.kind === 'perk' || entry.kind === 'potion' ? [] : mentions(entry).filter(other => !listed || !entry.links.includes(other.id)).slice(0, 12)
   const inText = named(entry)
   const others = siblings(entry)
-  return <>{inText.length > 0 && <section><h2>Mentioned here</h2><Links list={inText} /></section>}{members.length > 0 && <section><h2>{entry.kind === 'pack' ? 'Items in this pack' : 'What can be inside'}</h2><Links list={members} /></section>}
-    {naming.length > 0 && <section><h2>{entry.kind === 'item' ? 'Items that react to its tags or packs' : 'Items that use it'}</h2><Links list={naming} /></section>}
+  return <>{inText.length > 0 && <section><h2>Mentioned here</h2><Links list={inText} /></section>}{!listed && members.length > 0 && <section><h2>{'What can be inside'}</h2><Links list={members} /></section>}
+    {naming.length > 0 && <section><h2>{entry.kind === 'item' ? 'Items that react to its tags or packs' : 'Items that mention it'}</h2><Links list={naming} /></section>}
     {near.length > 0 && <section><h2>Similar items</h2><Links list={near} /></section>}{others.list.length > 0 && <section><h2>{others.title}</h2><Links list={others.list} /></section>}</>
 }
 export const useStar = () => { const [star, setStar] = useState(0); return { star, setStar, picker: <Choice label="Star level" className="stars" value={star} options={starOptions} onChange={setStar} /> } }
@@ -255,7 +254,6 @@ export const LevelPicker = ({ odds }: { odds: Odds }) => <Choice label="Shop lev
 export const ShopSlider = ({ odds }: { odds: Odds }) => <Slider label="Shops you look at" value={odds.shops} min={1} max={60} text={String(odds.shops)} onChange={shops => odds.put({ shops })} />
 export const waitText = (odds: Odds) => Number.isFinite(odds.wait) ? `Once every ${number(odds.wait, odds.wait < 10 ? 1 : 0)} shops on average` : `Never at shop level ${odds.level}`
 export const rarityRows = (level: number) => shopRarities.map((rarity, n) => ({ rarity, percent: shopOdds[level - 1][n], size: pool[n].length, each: shopOdds[level - 1][n] / 100 / pool[n].length }))
-export const OddsNote = () => <small className="notes">Rarity chances come from the game. The chance of one item is an estimate. It assumes {shopSize} items per shop, every pack in play and equal odds within a rarity.</small>
 /** Chance to find one certain item in a chest or present, since every offer is a different candidate. */
 export const lootRows = () => entries.filter(entry => isLoot(entry) && entry.links.length > 1).map(entry => {
   const offers = +entry.facts.find(([name]) => name === 'Offers')![1]
@@ -307,24 +305,20 @@ export const StartLink = ({ start, children, className }: { start: typeof starts
 /** Numbers that say something on their own. Each one links to the page that explains it. */
 export const findings = (() => {
   const top = (key: string, star: number, low = false) => items.filter(entry => entry.star_stats[star][key]).reduce((best, entry) => (entry.star_stats[star][key]! < best.star_stats[star][key]!) === low ? entry : best)
-  const [hard, fast, loot] = [top('damage', 3), top('cooldown', 0, true), lootRows()[0]]
+  const [hard, fast] = [top('damage', 3), top('cooldown', 0, true)]
   const legendary = pool[3][0]
   return [
-    { value: shopOdds[6][3] + '%', text: 'of the items in a level 7 shop are Legendary', path: '/stats/rolls/', image: legendary.image },
-    { value: chance(seenChance(rollChance(legendary, 7), 1)), text: 'estimated chance that a level 7 shop shows the one Legendary you want', path: '/stats/rolls/?item=' + legendary.id, image: '/sprites/ui/gold.webp' },
-    { value: number(hard.star_stats[3].damage!), text: `damage per hit from ${hard.display_name} at 3 stars, the most of any item`, path: '/stats/items/', image: hard.image },
-    { value: number(fast.star_stats[0].cooldown!, 2) + ' s', text: `between two triggers of ${fast.display_name}, the shortest cooldown at 0 stars`, path: '/stats/items/', image: fast.image },
-    { value: number(loot.each * 100) + '%', text: `estimated chance that ${loot.entry.name} offers one specific reward, the highest of all chests and presents`, path: '/stats/rewards/', image: loot.entry.image! },
+    { value: chance(seenChance(rollChance(legendary, 7), 1)), text: 'estimated chance for one specific Legendary in a level 7 shop', path: '/stats/rolls/?item=' + legendary.id, image: '/sprites/ui/gold.webp' },
+    { value: number(hard.star_stats[3].damage!), text: `most damage per hit: ${hard.display_name}, 3 stars`, path: '/stats/items/', image: hard.image },
+    { value: number(fast.star_stats[0].cooldown!, 2) + ' s', text: `shortest cooldown: ${fast.display_name}, 0 stars`, path: '/stats/items/', image: fast.image },
   ]
 })()
 /** Method and limits of the site, for the about page. */
 export const about = [
-  { title: 'Where the data comes from', text: `Items, sprites, shop odds and recorded fights come from oakentower-rs, for game version ${version}. The simulator is the combat code of the same project, compiled for the browser.` },
-  { title: 'How a fight is simulated', text: `Every click on Fight runs ${runs} fights with new seeds. The page shows the one with the median HP lead: its winner, its HP chart and its damage per item. Win counts and averages cover all of them.` },
-  { title: 'How we check it', text: `We replay ${fights.length} fights that were recorded in the game and compare the HP at the end. The accuracy page shows every one of them, including those the simulator gets wrong.` },
-  { title: 'What the simulator leaves out', text: 'Perks only affect healing and shield crits. Encounters are saved with a build but do not change the fight. How fast Shards grow is missing from our data.' },
-  { title: 'What we estimate', text: `Rarity chances per shop level come from the game. The chance of one item assumes ${shopSize} items per shop, every pack in play and equal odds within a rarity. Chests and presents assume equal odds for every reward in a pool.` },
-  { title: 'What you will not find here', text: 'No tier lists, no win rates and no player statistics. We have no data on what other players do.' },
+  { title: 'Data', text: `Items, sprites, shop odds, recorded fights and the combat code come from oakentower-rs, for game version ${version}.` },
+  { title: 'Fights', text: `Each click on Fight runs ${runs} fights with new seeds. You see the one with the median HP lead. Win counts and averages cover all ${runs}.` },
+  { title: 'Accuracy', text: `We replay ${fights.length} recorded fights and compare the HP at the end. The accuracy page shows all of them, including the wrong ones.` },
+  { title: 'Not here', text: 'No tier lists, win rates or player statistics. We have no data on other players.' },
 ]
 
 export const verdictShort: Record<Verdict, string> = { exact: 'Exact HP', inside: 'HP in range', outside: 'HP off', winner: 'Wrong winner' }
