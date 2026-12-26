@@ -26,8 +26,10 @@ line below the result says how many of the 40 you win.
 - Select a slot, then click an item. You can also drag items between slots.
 - With a slot in focus, use the arrow keys to move, `0` to `3` to set the star
   level and Delete to clear it.
-- Change single stats, the slot type, HP, level and perk of each tower. The slot list
+- Change single stats, the slot type, HP, level and perks of each tower. The slot list
   shows the bonus on the day you set.
+- Use **Add stat** to give an item a stat it does not normally have.
+  Rotation is saved with the build but does not affect simulated combat.
 - **1x** and **2x** set the game speed. Some game timers differ between the two.
 - Load a recorded fight to see its real result next to the simulated one.
 - **Best order of your items** tries every order against a target that never falls and
