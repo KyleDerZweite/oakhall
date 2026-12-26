@@ -28,6 +28,7 @@ export function Picker({ label, value, options, onChange, none, children, classN
   const [text, setText] = useState('')
   const [at, setAt] = useState(0)
   const [up, setUp] = useState(false)
+  const [right, setRight] = useState(false)
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -39,6 +40,7 @@ export function Picker({ label, value, options, onChange, none, children, classN
   const show = () => {
     const rect = button.current!.getBoundingClientRect()
     setUp(innerHeight - rect.bottom < 460 && rect.top > innerHeight - rect.bottom)
+    setRight(rect.left + 260 > innerWidth && rect.right > innerWidth - rect.left)
     setText('')
     setAt(Math.max(0, all.findIndex(option => option.value === (value ?? ''))))
     setOpen(true)
@@ -71,7 +73,7 @@ export function Picker({ label, value, options, onChange, none, children, classN
     <button ref={button} type="button" className="pick-button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${current?.name ?? 'none'}`}
       onClick={() => open ? setOpen(false) : show()} onKeyDown={event => { if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); show() } }}>
       {children ?? <><span className="pick-label">{label}</span>{current?.image && <img src={current.image} alt="" />}<b data-rarity={current?.rarity}>{nameOf(current) ?? 'Any'}</b></>}<ChevronDown className="pick-arrow" /></button>
-    {open && <div className="pick-panel" data-up={up || undefined} onKeyDown={keys}>
+    {open && <div className="pick-panel" data-up={up || undefined} data-right={right || undefined} onKeyDown={keys}>
       {filterable && <input className="pick-filter" role="combobox" aria-expanded aria-controls={id} aria-activedescendant={active} aria-label={`Filter ${label}`} placeholder="Type to filter" value={text}
         onChange={event => { setText(event.target.value); setAt(0) }} />}
       <div className="scroll"><div className="pick-list" ref={list} id={id} role="listbox" aria-label={label} aria-activedescendant={active} tabIndex={filterable ? -1 : 0}>

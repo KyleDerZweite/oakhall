@@ -98,6 +98,7 @@ kbd {font:600 12px var(--body);padding:1px 8px;border:1px solid var(--line);bord
 .pick[data-open] .pick-arrow {rotate:180deg}
 .pick-panel {position:absolute;z-index:40;left:0;top:calc(100% + 6px);width:max-content;min-width:max(100%,210px);max-width:min(340px,86vw);background:var(--panel);border:1px solid var(--line);border-radius:var(--round);box-shadow:0 18px 50px #000a;overflow:hidden;color:var(--ink);text-align:left}
 .pick-panel[data-up] {top:auto;bottom:calc(100% + 6px)}
+.pick-panel[data-right] {left:auto;right:0}
 .pick-panel p {padding:12px 16px;color:var(--dim)}
 .pick-filter {width:100%;padding:12px 16px;border-bottom:1px solid var(--line);background:transparent;outline:none}
 .pick-list {max-height:min(400px,56vh);overflow:auto;padding:4px;overscroll-behavior:contain}

@@ -362,7 +362,7 @@
 .sheet .bars li {padding-right:8px}
 @media (min-width:1200px) {.sheet main>.bars {grid-template-rows:repeat(15,37px);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 32px}}
 .sheet .cells[aria-label=Rewards] [data-num] {width:110px}
-.sheet main>.cells[aria-label=Rewards] :is(th,td):last-child {width:60%}
+.sheet main>.cells-wrap>.cells[aria-label=Rewards] :is(th,td):last-child {width:60%}
 .sheet .bars i {background:#567a39}
 .sheet #credits a {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
@@ -405,7 +405,7 @@
 .sheet:has([data-bare]) main .record {min-height:calc(100dvh - 57px - var(--bottom))}
 .sheet main .record>aside {padding:16px;background:var(--back)}
 .sheet main .record-main {gap:16px}
-.sheet main .record-main>section {background:var(--back)}
+.sheet main .record-main>section {background:var(--back);min-width:0}
 .sheet main .arena {padding:16px;background:var(--back);border-bottom:1px solid var(--line)}
 .sheet main .arena .cells {border-left:1px solid var(--line);border-top:1px solid var(--line)}
 .sheet main .arena .title {min-height:0;padding:0;border:0;background:none;align-items:baseline;margin-bottom:8px}
@@ -414,8 +414,8 @@
 .sheet .sim .inputs dl>div {grid-template-columns:128px 1fr}
 .sheet .inputs .pick-label {display:none}
 .sheet main>.notes {display:block;max-width:none}
-.sheet main>.cells+.title {min-height:54px;border-top:16px solid var(--gap);background-clip:padding-box}
-.sheet main>.cells .name img {width:35px;height:35px;object-fit:contain}
+.sheet main>.cells-wrap+.title {min-height:54px;border-top:16px solid var(--gap);background-clip:padding-box}
+.sheet main>.cells-wrap .name img {width:35px;height:35px;object-fit:contain}
 .sheet .sim {--plot:200px}
 .sheet .sim.tall {--plot:290px}
 .sheet .odds {--plot:clamp(150px,calc((100dvh - 440px)/2),300px)}
@@ -547,14 +547,28 @@
   .sheet .kind-links {grid-template-columns:repeat(5,1fr)}
   .sheet .cells [data-type=text] {min-width:200px}
 }
+@media (pointer:coarse) {
+  .sheet:has(>.rail:not([hidden])) main {padding-right:0}
+}
 @media (max-width:900px) {
   .sheet {--edge:12px;--bottom:46px}
   .sheet {--axis:0px}
-  .sheet main {padding-bottom:70px}
+  .sheet main,.sheet:has(>.rail:not([hidden])) main {padding-right:0;padding-bottom:70px}
+  .sheet .menu-sheet {inset:57px 0 var(--bottom);padding-bottom:24px}
+  .sheet .cells-wrap {overflow-x:auto;max-width:100%;background:var(--back)}
   .sheet .tabs>span {display:none}
   .sheet .tabs {padding-left:0}
-  .sheet :is(.two,.after,.bench,.rolls,.record,.start-row) {grid-template-columns:minmax(0,1fr)}
+  .sheet :is(.two,.after,.bench,.rolls,.record,.start-row,.pair) {grid-template-columns:minmax(0,1fr)}
+  .sheet .two .verdicts {grid-template-columns:repeat(2,max-content)}
+  .sheet main .head .verdicts {flex:1 1 100%;flex-wrap:wrap;margin-left:0}
   .sheet main .start-row.more-sims {grid-template-columns:1fr}
+  .sheet .sim .inputs dl>div,.sheet .inputs dl>div {grid-template-columns:92px 1fr}
+  .sheet .inputs dt {padding:12px 8px 8px;font-size:15px}
+  .sheet .inputs .levels button,.sheet .sim .inputs .choice button {padding:0 9px}
+  .sheet .seed {flex-wrap:wrap}
+  .sheet .seed input {width:112px;padding:0 8px}
+  .sheet main section>.spread {overflow-x:auto;margin:16px 12px 16px 12px;padding-bottom:32px}
+  .sheet .sim .spread .columns {min-width:max(100%,calc(var(--n,16) * 52px));margin:0}
   .sheet .offers {grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:8px}
   .sheet .totals {flex-wrap:wrap}
   .sheet .loot {grid-template-columns:1fr}
@@ -576,6 +590,8 @@
   .sheet .tower-stats .stepper label {padding-left:8px;gap:4px}
   .sheet .journey {grid-template-columns:repeat(5,1fr)}
   .sheet .kind-links {grid-template-columns:repeat(3,1fr)}
+  .sheet .kind-links a {grid-template-columns:28px 1fr;gap:0 6px;padding:6px;font-size:15px}
+  .sheet .kind-links img {width:28px;height:28px}
   .sheet .ribbon {grid-template-columns:auto 1fr auto}
   .sheet .formula b {min-width:0}
   .sheet .ribbon .search-button {grid-area:1/3;width:auto;min-height:44px;padding:0 12px}
@@ -585,7 +601,9 @@
   .sheet .home {grid-template:none;grid-template-columns:repeat(9,minmax(0,1fr));height:auto;padding-bottom:16px}
   .sheet :is(.axis,.empty) {display:none}
   .sheet .block {grid-area:auto!important;grid-column:span min(var(--w),9)!important;min-height:44px;padding:0 4px;font-size:15px}
-  .sheet .block[data-type=kind] {grid-column:span 3!important}
+  .sheet .block[data-type=kind] {grid-column:span 3!important;grid-template-columns:28px 1fr;gap:0 6px;padding:0 6px}
+  .sheet .block[data-type=kind] img {width:28px;height:28px}
+  .sheet .block:is([data-type=outcome],[data-type=chart]) {grid-column:1/-1!important}
   .sheet .block h2 {font-size:17px}
   .sheet .block[data-type=chart] {height:200px}
   .sheet .command [role=option] {grid-template-columns:32px minmax(0,1fr)}
@@ -598,12 +616,13 @@
   .sheet .middle {grid-column:1/-1;grid-row:2}
   .sheet .slots>div,.sheet .slot {height:92px}
   .sheet .slot-kind {width:100%;height:100%}
-  .sheet .stepper button {width:26px}
+  .sheet .stepper button {width:34px}
+  .sheet .tower-stats .stepper button {width:28px}
   .sheet .tower-stats .stepper {min-height:40px}
   .sheet .tower-stats .stepper label span {display:none}
-      .sheet .range {min-width:90px}
+  .sheet .range {min-width:90px}
   .sheet .columns {gap:4px}
-  .sheet .columns:not([data-many]) :is(b,small) {font-size:13px}
+  .sheet .columns:not([data-many]) :is(b,small) {font-size:12px}
   .sheet .faces a {min-height:44px}
   .sheet .record .badge {width:40px;height:auto}
 }

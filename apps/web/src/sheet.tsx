@@ -57,7 +57,7 @@ export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group
   const spot = (ref: string, text: string) => { const tabIndex = entry ? 0 : -1; entry = false; return { ...fx(ref, text), tabIndex } }
   const top = cols.map(col => col.bar ? Math.max(...rows.map(row => col.value!(row) ?? 0), 1e-9) : 0)
   const press = ({ key, low }: Col<T>) => setSort(sort?.key !== key ? { key, up: !!low } : sort.up === !!low ? { key, up: !low } : null)
-  return <table className="cells" aria-label={name}><thead><tr className="letters" aria-hidden><td />{cols.map((col, n) => <td key={col.key} data-type={col.type} data-on={sort?.key === col.key || undefined}>{letter(n)}</td>)}</tr>
+  return <div className="cells-wrap"><table className="cells" aria-label={name}><thead><tr className="letters" aria-hidden><td />{cols.map((col, n) => <td key={col.key} data-type={col.type} data-on={sort?.key === col.key || undefined}>{letter(n)}</td>)}</tr>
     <tr><td className="corner" />{cols.map(col => <th key={col.key} scope="col" {...(col.value && col.title ? fx(`${name}!${letter(cols.indexOf(col))}`, `${col.title}. Click to sort.`) : {})} data-type={col.type} data-num={col.value ? true : undefined} aria-sort={sort?.key === col.key ? (sort.up ? 'ascending' : 'descending') : undefined}>
       {col.value ? <button type="button" title={col.title} aria-label={col.title} onClick={() => press(col)}>{col.head}</button> : col.head}</th>)}</tr></thead>
     <tbody>{parts.map(({ key, list, at }) => <Fragment key={key ?? ''}>{key !== null && <tr className="group"><td className="row-number" aria-hidden>{at}</td>{cols.map((col, n) => {
@@ -69,7 +69,7 @@ export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group
       const value = col.value?.(row)
       return <td key={col.key} data-type={col.type} data-num={col.value ? true : undefined} data-bar={col.bar && value ? true : undefined} style={col.bar && value ? share(value / top[n]) : undefined}
         {...(col.fx && (!col.value || value !== undefined) ? spot(`${name}!${letter(n)}${at + r + (key === null ? 0 : 1)}`, col.fx(row)) : {})}>{col.cell(row)}</td>
-    })}</tr>)}</Fragment>)}</tbody></table>
+    })}</tr>)}</Fragment>)}</tbody></table></div>
 }
 
 /** Moves between cells with the arrow keys, like any spreadsheet. */
@@ -159,7 +159,7 @@ const Bars = ({ list, name }: { list: Bar[]; name: string }) => {
 type Column = { id: number; value: number; name: string; text?: string; fx: string; on?: boolean }
 export const Columns = ({ list, name, onPick, unit: what }: { list: Column[]; name: string; onPick?: (id: number) => void; unit: string }) => {
   const top = Math.max(...list.map(each => each.value)) || 1
-  return <div className="columns" data-many={list.length > 20 || undefined}>{list.map((each, n) => {
+  return <div className="columns" style={{ '--n': list.length } as CSSProperties} data-many={list.length > 20 || undefined}>{list.map((each, n) => {
     const own = { style: share(each.value / top), 'data-on': each.on || undefined, ...fx(`${name}!B${n + 1}`, each.fx) }
     const body = <><b>{each.text}</b><i /><small>{each.name}</small></>
     return onPick ? <button type="button" key={each.id} aria-pressed={!!each.on} aria-label={`${what} ${each.id}: ${each.text || chance(each.value)}`} onClick={() => onPick(each.id)} {...own}>{body}</button> : <div key={each.id} {...own}>{body}</div>
