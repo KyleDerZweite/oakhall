@@ -52,29 +52,45 @@ const listeners = new Set<() => void>()
 
 function load(): State {
   if (typeof location === 'undefined') return initial()
+  const build = readBuild(location, () => localStorage.getItem(storeKey))
+  return { ...initial(), ...build }
+}
+
+type Build = Pick<State, 'mode' | 'day' | 'speed' | 'player' | 'opponent' | 'fight'>
+export function readBuild(url: Pick<Location, 'search' | 'hash'>, stored: () => string | null): Build | null {
   try {
-    const shared = new URLSearchParams(location.search).get('build')
-    const saved = shared ? JSON.parse(atob(shared.replaceAll('-', '+').replaceAll('_', '/'))) : JSON.parse(localStorage.getItem(storeKey) ?? 'null')
-    if (valid(saved)) return { ...initial(), mode: saved.mode, day: saved.day, speed: saved.speed === 1 ? 1 : 2, player: saved.player, opponent: saved.opponent, fight: saved.fight }
-  } catch { /* A damaged link or an old save falls back to the default towers. */ }
-  return initial()
+    const shared = new URLSearchParams(url.hash.slice(1)).get('build') ?? new URLSearchParams(url.search).get('build')
+    const raw = shared ? atob(shared.replaceAll('-', '+').replaceAll('_', '/')) : stored()
+    if (!raw) return null
+    const saved = JSON.parse(raw)
+    if (!valid(saved)) return null
+    const { mode, day, speed, player, opponent, fight } = saved
+    return { mode, day, speed: speed === 1 ? 1 : 2, player, opponent, fight: fights.some(entry => entry.id === fight) ? fight : null }
+  } catch { return null }
 }
 /** Links come from other people, so check everything the interface and the simulator rely on. */
-function valid(saved: any): saved is State {
+function valid(saved: any): saved is Build {
   const finite = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
   const tower = (value: any) => value && finite(value.hp) && value.hp > 0 && finite(value.level) && finite(value.shock) && value.items?.length === 6 && value.kinds?.length === 6
     && value.meets && typeof value.meets === 'object' && value.kinds.every((kind: string) => kind === 'normal' || slotTypes.some(slot => slot.id === kind))
     && value.items.every((placed: any) => placed === null || items.some(entry => entry.id === placed.id) && [0, 1, 2, 3].includes(placed.star) && placed.stats && Object.values(placed.stats).every(finite))
-  return saved && ['duel', 'oak'].includes(saved.mode) && finite(saved.day) && (saved.fight === null || fights.some(fight => fight.id === saved.fight)) && tower(saved.player) && tower(saved.opponent)
+  return saved && ['duel', 'oak'].includes(saved.mode) && finite(saved.day) && tower(saved.player) && tower(saved.opponent)
 }
-const saved = () => { const { mode, day, speed, player, opponent, fight } = state; return JSON.stringify({ mode, day, speed, player, opponent, fight }) }
+function serialize({ mode, day, speed, player, opponent, fight }: Build) {
+  return JSON.stringify({ mode, day, speed, player, opponent, fight })
+}
 function set(change: Partial<State>) {
   state = { ...state, ...change }
-  try { localStorage.setItem(storeKey, saved()) } catch { /* Private windows can refuse storage. */ }
+  try { localStorage.setItem(storeKey, serialize(state)) } catch { /* Private windows can refuse storage. */ }
   listeners.forEach(listener => listener())
 }
+// Opening another build on the same page changes only the fragment.
+if (typeof window !== 'undefined') addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#build=')) set(load())
+})
 export const useCombat = () => useSyncExternalStore(listener => { listeners.add(listener); return () => listeners.delete(listener) }, () => state, () => state)
-export const shareLink = () => `${location.origin}/sim/combat/?build=${btoa(saved()).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`
+export const shareLink = () => location.origin + buildPath(state)
+export const buildPath = (build: Build) => `/sim/combat/#build=${btoa(serialize(build)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`
 
 const tower = (side: Side, change: (tower: Tower) => Partial<Tower>) => set({ [side]: { ...state[side], ...change(state[side]) }, fight: null })
 const swap = <T,>(list: T[], index: number, value: T) => list.map((entry, n) => n === index ? value : entry)

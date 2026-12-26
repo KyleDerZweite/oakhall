@@ -21,3 +21,8 @@ handles navigation in the browser, so towers and filters survive a page change.
 
 Wiki entries reference stable item IDs. Display names can change with locale or
 game version. Keep recorded values distinct from simulated ones.
+
+Combat links store the build in the URL fragment (`#build=`) so the browser leaves
+it out of HTTP requests. The editor also reads older `?build=` links and browser
+saves. A recording ID is optional. Keep the towers when a recording disappears.
+Use distinct IDs for replacement recordings so old links cannot point to unrelated fights.

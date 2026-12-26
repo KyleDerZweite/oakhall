@@ -34,7 +34,8 @@ line below the result says how many of the 40 you win.
   shows the one with the most damage. Slot types stay in place. Both orders then fight
   your rival with the same seeds. Click **Use this order** to apply it.
 - **What stays after the fight** lists permanent changes, such as Burn an item gained.
-- **Copy link** puts both towers into a URL.
+- **Copy link** copies a URL with both towers, the day, and the game speed.
+  The link still loads both towers if the recorded fight is no longer available.
 
 Only the perks Chosen and Turtle change the fight itself. Others give items, slots or gold
 before it, so add those to your tower. Encounters are saved with the build but do not
