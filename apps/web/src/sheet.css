@@ -390,8 +390,15 @@
 .sheet main>.notes {display:block;max-width:none}
 .sheet main>.cells+.title {min-height:54px;border-top:16px solid var(--gap);background-clip:padding-box}
 .sheet main>.cells .name img {width:35px;height:35px;object-fit:contain}
-.sheet .sim .columns {height:300px}
-.sheet .sim .columns i {height:calc(var(--share)*260px)}
+.sheet .sim {--plot:200px}
+.sheet .sim.tall {--plot:260px}
+.sheet .sim .columns {height:calc(var(--plot) + 40px)}
+.sheet .sim .columns i {height:calc(var(--share)*var(--plot))}
+.sheet .sim .spread .columns {margin:0}
+.sheet main section>.spread {margin:16px 16px 40px calc(var(--axis) + 8px)}
+.sheet .search-for {display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px 8px calc(var(--axis) + 8px);border-bottom:1px solid var(--line)}
+.sheet .search-for small {color:var(--dim);margin-right:8px}
+.sheet .sim [data-old],.sheet .two [data-old] {opacity:.45}
 .sheet .packs {display:flex;flex-wrap:wrap;gap:4px}
 .sheet .packs button {padding:4px}
 .sheet .packs [aria-pressed=false] {opacity:.4}
@@ -410,16 +417,27 @@
 .sheet .offer b {font-weight:400;font-size:16px;line-height:1.15;color:var(--rare,var(--ink))}
 .sheet .offer small {font-size:16px;color:var(--dim)}
 .sheet .offer .gold {color:var(--ink)}
-.sheet .offer[data-mark] {border-color:var(--accent)}
-.sheet .offer[data-gone]>:not(small) {opacity:.3}
+.sheet .offer[data-mark] {background:#27331d;border-color:#5e8a38}
+.sheet .offer:is([data-state=Gone],[data-state=Bought])>:not(small) {opacity:.3}
+.sheet .offer[data-state] {cursor:default}
+.sheet .offer[data-state=Taken] {border-color:var(--accent)}
+.sheet .offer[data-state=Taken] small {color:var(--accent)}
+.sheet .loot {grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+.sheet .loot .offer {grid-template-rows:auto auto 1fr;grid-template-columns:86px 1fr;justify-items:start;align-items:start;gap:0 12px;height:132px;padding:12px;text-align:left}
+.sheet .loot .offer img {grid-row:1/-1;align-self:center;justify-self:center}
+.sheet .loot .offer b {font-size:18px}
+.sheet .loot .offer small {font-size:15px}
+.sheet .loot .offer span {font-size:15px;line-height:1.25;color:#cfcdc6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.sheet .loot .offer[data-empty] img {grid-column:1/-1}
 .sheet div.offer img {opacity:.25;grid-row:1/-1}
 .sheet .act {display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:16px 16px 16px calc(var(--axis) + 8px);border-bottom:1px solid var(--line)}
 .sheet .act .run {gap:8px;min-width:132px}
 .sheet .act .run img {width:24px;height:24px}
-.sheet .act dl {display:flex;margin-left:8px}
-.sheet .act dl div {padding:0 16px;border-left:1px solid var(--line)}
-.sheet .act dt {font-size:15px;line-height:1.2;color:var(--dim)}
-.sheet .act dd {font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums}
+.sheet .totals {display:flex;border-bottom:1px solid var(--line);padding-left:var(--axis)}
+.sheet .totals div {flex:1 1 0;min-width:0;padding:4px 8px;border-right:1px solid var(--line)}
+.sheet .totals div:first-child {border-left:1px solid var(--line)}
+.sheet .totals dt {font-size:15px;line-height:1.2;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet .totals dd {font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums}
 .sheet .taken {display:flex;flex-wrap:wrap;gap:4px 16px}
 .sheet .taken :is(a,span) {display:flex;align-items:center;gap:8px;color:var(--rare,var(--ink))}
 .sheet .taken li {display:flex;align-items:center;gap:4px}
@@ -482,7 +500,7 @@
 .sheet :is(a.name,.open,.title a,.crumbs a,.bars a,.answer a,.inspector h3 a,.block[data-type=heading]>a,[data-type=big] a):hover {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .sheet :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .sheet :is(input,[tabindex="-1"]:not(td,.block),.pick-list):focus-visible {outline:none}
-.sheet :is(td,.block,li,.columns>*,.hp,.answer,.act dl div,.fit)[data-active],.sheet .cells td[data-fx]:hover,.sheet .block[data-fx]:hover {outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
+.sheet :is(td,.block,li,.columns>*,.hp,.answer,.totals div,.offer,.fit)[data-active],.sheet .cells td[data-fx]:hover,.sheet .block[data-fx]:hover {outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
 .sheet :is(td,.block)[data-active]:after {content:"";position:absolute;right:-3px;bottom:-3px;width:7px;height:7px;background:var(--accent);border:1px solid var(--back)}
 .sheet .shop-bars i[data-active] {outline:2px solid var(--ink);outline-offset:-2px}
 
@@ -501,6 +519,8 @@
   .sheet :is(.two,.after,.bench,.rolls,.record,.start-row) {grid-template-columns:minmax(0,1fr)}
   .sheet main .start-row.more-sims {grid-template-columns:1fr}
   .sheet .offers {grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:8px}
+  .sheet .totals {flex-wrap:wrap}
+  .sheet .loot {grid-template-columns:1fr}
   .sheet .start-row a+a {border-left:0;border-top:1px solid var(--line)}
   .sheet .cells thead tr+tr>* {top:0;position:relative}
   .sheet .cells [data-type=extra],.sheet .cells [data-type=stat]:not([aria-sort]) {display:none}
