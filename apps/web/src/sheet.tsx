@@ -112,7 +112,7 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
     const look = () => {
       frame = 0
       const still = (cell: HTMLElement | null) => cell?.isConnected && cell.dataset.fx ? cell : null
-      hold(cell => still(cell) ?? [...box.querySelectorAll<HTMLElement>('[data-fx]:not(th)')].find(each => each.offsetWidth) ?? null)
+      hold(cell => still(cell) ?? [...box.querySelectorAll<HTMLElement>('[data-fx]:not(th,.inputs dl>div)')].find(each => each.offsetWidth) ?? null)
       point(still)
       renew(n => n + 1)
     }
@@ -311,7 +311,7 @@ const fightCols = (data: Checked): Col<typeof fightCards[number] & { check?: Row
 function SimHome() {
   const data = useAccuracy()
   const cols = useMemo(() => fightCols(data), [data.done])
-  return <><Head title="Simulator" text="Continue your build, start fresh, or open a fight that was recorded in the game." />
+  return <><Head title="Simulator" />
     <div className="start-row">{starts.map((start, n) => <StartLink key={start.id} start={start}><img src={['/sprites/items/log.webp', '/sprites/ui/star_tier_0.webp', '/sprites/ui/melee_damage.webp'][n]} alt="" /><b>{start.name}</b><span>{start.text}</span></StartLink>)}</div>
     <h2 className="title">Outside of fights</h2><ul className="start-row more-sims">{section('sim').links.slice(1).map(link => <li key={link.path}><a href={link.path}><img src={link.image} alt="" /><b>{link.name}</b><span>{link.text}</span></a></li>)}</ul>
     <h2 className="title">Recorded fights</h2><Cells name="Fights" cols={cols} rows={fightCards} id={fight => fight.id} /></>
