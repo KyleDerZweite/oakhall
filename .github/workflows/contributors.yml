@@ -16,9 +16,10 @@ jobs:
   labels:
     if: github.event_name != 'pull_request_target' || github.event.pull_request.user.id != github.event.repository.owner.id
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       # No checkout or execution of PR code. Read policy from the default branch.
-      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
             const repo = context.repo;
@@ -29,11 +30,13 @@ jobs:
             });
             const trusted = new Set(Buffer.from(data.content, 'base64').toString()
               .split(/\r?\n/).map(line => line.trim().toLowerCase()));
+            const dependabotId = 49699333; // The account dependabot[bot]. Other bots stay unlabeled.
             const event = context.payload.pull_request;
             const open = event ? [event] : await list(pulls.list, { state: 'open' });
             for (const pr of open) {
-              if (pr.user.type !== 'User' || pr.user.id === context.payload.repository.owner.id) continue;
-              const vouched = trusted.has('github:' + pr.user.login.toLowerCase());
+              const dependabot = pr.user.id === dependabotId;
+              if (pr.user.id === context.payload.repository.owner.id || (pr.user.type !== 'User' && !dependabot)) continue;
+              const vouched = dependabot || trusted.has('github:' + pr.user.login.toLowerCase());
               const target = { ...repo, issue_number: pr.number };
               const current = new Set((await list(issues.listLabelsOnIssue, target)).map(l => l.name));
               for (const [name, wanted] of Object.entries({

@@ -1,7 +1,7 @@
 /** Builds the WASM bindings, the catalog bundle and the static rules of oakentower-rs into `generated/`. */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { revision, unpack } from '@oakhall/data/source'
 
 const target = join(import.meta.dirname, 'target')
@@ -10,9 +10,27 @@ const generated = join(import.meta.dirname, 'generated')
 const stamp = join(target, 'revision')
 
 if (!existsSync(source) || !existsSync(stamp) || readFileSync(stamp, 'utf8') !== revision) {
-  rmSync(source, { recursive: true, force: true })
+  // Cargo compares file times, and git archive sets them to the commit time. A commit older than the last build
+  // would look unchanged. Only write files with new content, so they get the current time and the rest stays built.
+  const next = join(target, 'next')
+  rmSync(next, { recursive: true, force: true })
+  mkdirSync(next, { recursive: true })
   mkdirSync(source, { recursive: true })
-  unpack(revision, source)
+  unpack(revision, next)
+  // An empty directory would still match the crates/* of the workspace, so remove those too.
+  for (const path of readdirSync(source, { recursive: true, encoding: 'utf8' })) {
+    if (!existsSync(join(next, path))) rmSync(join(source, path), { recursive: true, force: true })
+  }
+  for (const entry of readdirSync(next, { recursive: true, withFileTypes: true })) {
+    const from = join(entry.parentPath, entry.name)
+    const to = join(source, relative(next, from))
+    if (entry.isDirectory()) mkdirSync(to, { recursive: true })
+    else if (!existsSync(to) || !readFileSync(from).equals(readFileSync(to))) {
+      mkdirSync(dirname(to), { recursive: true })
+      copyFileSync(from, to)
+    }
+  }
+  rmSync(next, { recursive: true, force: true })
   writeFileSync(stamp, revision)
 }
 mkdirSync(generated, { recursive: true })
