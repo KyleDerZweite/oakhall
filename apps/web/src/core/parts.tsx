@@ -76,9 +76,9 @@ export function GameCode({ side }: { side: Side }) {
   const read = async () => {
     if (!text.trim()) return
     try {
-      const warnings = await actions.readCode(side, text)
+      const { warnings, estimated_day } = await actions.readCode(side, text)
       setText('')
-      setNote({ text: ['Loaded. A build code has no day, so set it above.', ...warnings.map(({ message }) => upper(message) + '.')].join(' ') })
+      setNote({ text: [estimated_day === null ? 'Loaded. Check the day above. The code gives no estimate.' : 'Loaded. Check the estimated day above.', ...warnings.map(({ message }) => upper(message) + '.')].join(' ') })
     } catch (error) { setNote({ text: codeProblem(error), bad: true }) }
   }
   const write = async () => {
@@ -219,11 +219,18 @@ export function Tools() {
     try { await navigator.clipboard.writeText(shareLink()); setCopied('yes') } catch { setCopied('no') }
     setTimeout(() => setCopied(null), 2500)
   }
-  return <div className="tools"><Picker label="Recorded fight" none="Your own build" value={state.fight} options={options} onChange={id => id && actions.load(id)} />
-    <Stepper label="Day" value={state.day} min={1} max={99} onChange={actions.day} />
+  const wild = [state.player, rival(state)].some(tower => tower.items.some(item => item?.id === 'wild_magic'))
+  const active = state.packs ?? []
+  return <><div className="tools"><Picker label="Recorded fight" none="Your own build" value={state.fight} options={options} onChange={id => id && actions.load(id)} />
+    <Stepper label={state.estimated ? 'Day (estimated)' : 'Day'} value={state.day} min={1} max={99} onChange={actions.day} />
     <Choice label="Game speed" value={state.speed} options={[{ value: 1, name: '1x', title: 'Normal game speed' }, { value: 2, name: '2x', title: 'Double game speed' }]} onChange={actions.speed} />
     {state.mode === 'duel' && <button type="button" className="quiet" onClick={actions.flip}><ArrowLeftRight />Swap sides</button>}
     <button type="button" className="quiet" onClick={copy}>{copied === 'yes' ? <Check /> : <Link2 />}{copied === 'yes' ? 'Link copied' : copied === 'no' ? 'Copying was blocked' : 'Copy link'}</button></div>
+    {wild && <details><summary>Active packs for Wild Magic ({active.length})</summary>
+      <p>Select the packs in this run. Without them, the simulator skips Wild Magic.</p>
+      {packs.filter(pack => pack.id !== 'neutral').map(({ id, display_name }) => <label key={id}><input type="checkbox" checked={active.includes(id)}
+        onChange={event => actions.packs(event.target.checked ? [...active, id] : active.filter(pack => pack !== id))} /> {display_name} </label>)}
+    </details>}</>
 }
 /** The result of the current towers. Null until the first run, and marked as old once a tower changes. */
 export function useResult() {
@@ -380,8 +387,10 @@ export const findings = (() => {
 export const about = [
   { title: 'Data', text: `Items, sprites, shop odds, recorded fights and the combat code come from oakentower-rs, for game version ${version}.` },
   { title: 'Fights', text: `Each click on Fight runs ${runs} fights with new seeds. You see the one with the median HP lead, or the median length against the Oak. Win counts and averages cover all ${runs}.` },
+  { title: 'Item order', text: 'At the selected speed, short simulations narrow the field. Longer simulations compare the finalists with your current order. Against a rival, win rate comes first and average HP lead breaks ties. Against the Oak, the score combines early damage, sustained damage and gains for the next fight.' },
+  { title: 'Build codes', text: 'A code does not include the day. Check the estimate before you fight. Wild Magic needs the active packs for the run.' },
   { title: 'Accuracy', text: `We replay ${fights.length} recorded fights and compare the HP at the end. The accuracy page shows all of them, including the wrong ones.` },
-  { title: 'Not here', text: 'No tier lists, win rates or player statistics. We have no data on other players.' },
+  { title: 'Not here', text: 'No tier lists or player statistics. We have no data on other players.' },
 ]
 
 export const verdictShort: Record<Verdict, string> = { exact: 'Exact HP', inside: 'HP in range', outside: 'HP off', winner: 'Wrong winner' }

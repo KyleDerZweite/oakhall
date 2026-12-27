@@ -1,5 +1,5 @@
 /** Translates between the towers of the site and those of the simulator. */
-import { call, type ApiTower, type FightSetup, type LayoutScore, type Placement, type Side } from '@oakhall/simulator'
+import { call, type ApiTower, type FightSetup, type LayoutScore, type Side } from '@oakhall/simulator'
 import { encounters, item, type Fight, type FightSide } from './data'
 import type { Placed, State, Tower } from './combat'
 
@@ -68,8 +68,8 @@ export function fromRecord(side: FightSide): Tower {
 }
 
 const count = (tower: Tower) => tower.items.filter(Boolean).length
-export const setupOf = ({ mode, day, speed, player, opponent }: Pick<State, 'mode' | 'day' | 'speed' | 'player' | 'opponent'>): FightSetup => ({
-  day, speed, player: toApi(player), opponent: mode === 'oak' ? { type: 'oak' } : { type: 'tower', tower: toApi(opponent, count(player) + 1) },
+export const setupOf = ({ mode, day, speed, player, opponent, packs }: Pick<State, 'mode' | 'day' | 'speed' | 'packs' | 'player' | 'opponent'>): FightSetup => ({
+  day, speed, packs, player: toApi(player), opponent: mode === 'oak' ? { type: 'oak' } : { type: 'tower', tower: toApi(opponent, count(player) + 1) },
 })
 /** A recorded fight with the exact values of the recording. All of them ran at 2x speed. The recordings name no day. */
 export function recordedSetup({ fixture }: Fight): FightSetup {
@@ -137,19 +137,31 @@ export async function runTrace(setup: FightSetup, index: number): Promise<Trace>
 
 /** Few enough orders for a steady progress display. */
 const layoutsPerBlock = 24
-export type Progress = { done: number; total: number; /** The last step compares the best orders. It cannot be split, so the count stands still. */ finishing: boolean }
-/** Scores every order of the items in blocks. `report` returns false to stop early. The orders scored until then still count. */
-export async function placeItems(day: number, own: Tower, report: (progress: Progress) => boolean): Promise<Progress & { current: Placement; best: Placement }> {
-  const setup = { day, tower: toApi(own) }
+export type Progress = { done: number; total: number; finishing: boolean }
+
+/** Stop between worker calls, including the longer simulations of the finalists. */
+export async function placeItems(fight: FightSetup, report: (progress: Progress) => boolean) {
+  const { day, speed, player: tower, opponent, packs } = fight
+  const setup = { day, speed, tower, packs, rival: opponent.type === 'tower' ? opponent.tower : undefined }
   const candidates: LayoutScore[] = []
-  const progress = { done: 0, total: 1, finishing: false }
-  do {
-    const block = await call('placement.score', { setup, block: { offset: progress.done, count: layoutsPerBlock } })
+  let done = 0
+  while (true) {
+    const block = await call('placement.score', { setup, block: { offset: done, count: layoutsPerBlock } })
     candidates.push(...block.candidates)
-    progress.total = block.layouts
-    progress.done += block.scored
-  } while (progress.done < progress.total && report({ ...progress }))
-  progress.finishing = true
-  report({ ...progress })
-  return { ...progress, ...await call('placement.finish', { setup, candidates }) }
+    done += block.scored
+    if (!report({ done, total: block.layouts, finishing: false })) return null
+    if (done >= block.layouts) break
+  }
+
+  let winner: LayoutScore | undefined
+  let offset = 0
+  while (true) {
+    const { finalists, compared } = await call('placement.compare', { setup, candidates, block: { offset, count: 1 } })
+    for (const entry of compared) if (!winner || entry.score > winner.score) winner = entry
+    offset += compared.length
+    if (!report({ done: offset, total: finalists, finishing: true })) return null
+    if (offset >= finalists) break
+  }
+  // Ask for the full metrics and slots of just the winner and the current layout.
+  return call('placement.finish', { setup, candidates: winner ? [winner] : [] })
 }

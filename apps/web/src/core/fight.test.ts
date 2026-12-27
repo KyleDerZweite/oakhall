@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { call } from '../../test/simulator'
-import { actions, middle, missing, reorder, summary, team, type State, type Tower } from './combat'
+import { actions, combatSnapshot, middle, missing, reorder, summary, team, type State, type Tower } from './combat'
 import { compare, fights } from './data'
 import { emptyTower, fromApi, fromRecord, placeItems, recordedSetup, runBatch, runTrace, setupOf, toApi } from './fight'
 
@@ -97,23 +97,54 @@ test('a code with two perks is not possible and says why', async () => {
   await assert.rejects(call('build_code.encode', { tower: toApi(withItem('log', { perks: ['perk4', 'perk6'] })), date: { year: 2026, month: 12, day: 27 } }), { code: 'unclear_day' })
 })
 
-test('the best order is never worse than the current one, and the last step is announced', async () => {
-  const { player } = state()
-  const steps: string[] = []
-  const { current, best, done, total } = await placeItems(10, player, ({ done, total, finishing }) => { steps.push(finishing ? 'finish' : `${done}/${total}`); return true })
-  assert.equal(done, total)
-  assert.equal(steps.at(-1), 'finish')
-  assert.equal(steps.filter(step => step === 'finish').length, 1)
-  assert.ok(steps.length > 2)
-  assert.deepEqual(reorder(player.items, current.items), player.items)
-  assert.equal(new Set(best.items.map(({ slot }) => slot)).size, player.items.filter(Boolean).length)
-  assert.ok(best.score.total >= current.score.total)
+test('Multicast on the defender wins more fights than Multicast on the attacker', async () => {
+  const club = (damage: number, shield = 0) => ({ id: 'bone_club', star: 0, stats: { damage, shield, cooldown: 3, base_cooldown: 3 } })
+  const player = emptyTower(100)
+  player.items[0] = club(20)
+  player.items[1] = club(0, 40)
+  player.kinds[5] = 'multicast'
+  const opponent = emptyTower(300)
+  opponent.items[0] = club(80)
+  const damage = await placeItems(setupOf(state({ player, mode: 'oak' })), () => true)
+  assert.ok(damage)
+  assert.equal(damage.best.items[0].slot, 5)
+  player.items = reorder(player.items, damage.best.items)
+  const wins = await placeItems(setupOf(state({ player, opponent })), () => true)
+  assert.ok(wins)
+  assert.equal(wins.current.score.win_rate, 0)
+  assert.equal(wins.best.score.win_rate, 1)
+  assert.equal(reorder(player.items, wins.best.items)[5]?.stats.shield, 40)
+  assert.ok(wins.best.score.hp_lead! > wins.current.score.hp_lead!)
 })
 
-test('a stopped search compares the orders it has tried', async () => {
-  const { done, total, best, current } = await placeItems(10, state().player, () => false)
-  assert.ok(done < total)
-  assert.ok(best.score.total >= current.score.total)
+test('Stop cancels screening and finalist comparisons between blocks', async () => {
+  const setup = setupOf(state({ player: withItem('log'), speed: 1 }))
+  for (const stage of [false, true]) {
+    const steps: boolean[] = []
+    const result = await placeItems(setup, ({ finishing }) => {
+      steps.push(finishing)
+      return finishing !== stage
+    })
+    assert.equal(result, null)
+    assert.deepEqual(steps, stage ? [false, true] : [false])
+  }
+})
+
+test('known packs enable Wild Magic', () => {
+  const now = state({ player: withItem('wild_magic'), packs: ['flame'], mode: 'oak' })
+  assert.deepEqual(missing(now), [])
+  assert.deepEqual(setupOf(now).packs, ['flame'])
+})
+
+test('a loaded estimate can be edited', async () => {
+  const [code] = JSON.parse(readFileSync(join(import.meta.dirname, '../../../../packages/simulator/generated/build-codes/08.json'), 'utf8'))
+  const { estimated_day } = await actions.readCode('player', code)
+  assert.ok(estimated_day)
+  assert.equal(combatSnapshot().day, estimated_day)
+  assert.equal(combatSnapshot().estimated, true)
+  actions.day(3)
+  assert.equal(combatSnapshot().day, 3)
+  assert.equal(combatSnapshot().estimated, false)
 })
 
 test('a new order moves items, turns them and leaves empty slots empty', () => {
@@ -122,8 +153,12 @@ test('a new order moves items, turns them and leaves empty slots empty', () => {
 })
 
 test('a build code replaces one tower', async () => {
-  const { code } = await call('build_code.encode', { tower: toApi(withItem('log', { hp: 777 })), date: { year: 2026, month: 12, day: 27 } })
-  assert.deepEqual(await actions.readCode('opponent', ` ${code}\n`), [])
+  const { code } = await call('build_code.encode', { tower: toApi(withItem('log', { hp: 777, meets: { 3: { id: 'priest', option: 0 } } })), date: { year: 2026, month: 12, day: 27 } })
+  actions.day(7)
+  const read = await actions.readCode('opponent', ` ${code}\n`)
+  assert.deepEqual(read.warnings, [])
+  assert.equal(read.estimated_day, null)
+  assert.equal(combatSnapshot().day, 7)
   const written = await actions.writeCode('opponent')
   assert.equal(fromApi((await call('build_code.decode', { code: written })).tower).hp, 777)
 })

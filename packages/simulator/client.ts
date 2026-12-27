@@ -15,7 +15,7 @@ export type ApiTower = {
 }
 
 /* Fights */
-export type FightSetup = { day: number; player: ApiTower; opponent: { type: 'tower'; tower: ApiTower } | { type: 'oak' }; speed: 1 | 2; disabled_quirks?: string[] }
+export type FightSetup = { packs?: string[]; day: number; player: ApiTower; opponent: { type: 'tower'; tower: ApiTower } | { type: 'oak' }; speed: 1 | 2; disabled_quirks?: string[] }
 type Vitals = { hp: number; shield: number }
 type SideResult = {
   hp: number; max_hp_gain: number; shock_damage_gain: number
@@ -29,9 +29,9 @@ export type FightTrace = {
 export type FightTally = { fights: number; wins: number; losses: number; draws: number; samples: { index: number; winner: Winner; ticks: number; player: Vitals; opponent: Vitals }[] }
 
 /* Placement */
-type PlacementSetup = { day: number; tower: ApiTower }
+type PlacementSetup = Pick<FightSetup, 'day' | 'speed' | 'packs'> & { tower: ApiTower; rival?: ApiTower }
 export type LayoutScore = { layout: number; score: number }
-export type Placement = { items: { id: number; slot: number; rotation: Rotation | null }[]; score: { total: number; burst_dps: number; sustained_dps: number; carry_gain: number } }
+export type Placement = { items: { id: number; slot: number; rotation: Rotation | null }[]; score: { total: number; burst_dps?: number; sustained_dps?: number; carry_gain?: number; win_rate?: number; hp_lead?: number } }
 
 /* Build codes */
 export type CodeWarning = { code: string; message: string; slot: number | null; field: string | null }
@@ -62,8 +62,9 @@ export type Api = {
   'fight.run': [{ setup: FightSetup; random: Random }, FightTrace]
   'fight.batch': [{ setup: FightSetup; block: Block }, FightTally]
   'placement.score': [{ setup: PlacementSetup; block: { offset: number; count: number } }, { layouts: number; scored: number; candidates: LayoutScore[] }]
+  'placement.compare': [{ setup: PlacementSetup; candidates: LayoutScore[]; block: { offset: number; count: number } }, { finalists: number; compared: LayoutScore[] }]
   'placement.finish': [{ setup: PlacementSetup; candidates: LayoutScore[] }, { current: Placement; best: Placement }]
-  'build_code.decode': [{ code: string }, { tower: ApiTower; warnings: CodeWarning[] }]
+  'build_code.decode': [{ code: string }, { tower: ApiTower; estimated_day: number | null; warnings: CodeWarning[] }]
   'build_code.encode': [{ tower: ApiTower; date: { year: number; month: number; day: number } }, { code: string }]
   'shop.start': [{ setup: ShopSetup; random: Random }, ShopStep]
   'shop.apply': [{ saved: SavedShop; action: { type: 'reroll' } | { type: 'next_day' } | { type: 'buy'; index: number } }, ShopStep]

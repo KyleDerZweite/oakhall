@@ -30,7 +30,7 @@ test('search puts name matches first and applies filters', () => {
 })
 
 test('abilities outside of the simulator are named', () => {
-  assert.equal(support(item('wild_magic'), 0), 'missing')
+  assert.equal(support(item('wild_magic'), 0), 'simulated')
   assert.equal(support(item('anvil'), 0), 'outside')
   assert.equal(support(item('banana'), 0), 'simulated')
   // The Combat page passes on the price and the level that these two need.
