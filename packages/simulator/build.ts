@@ -1,6 +1,6 @@
 /** Builds the WASM bindings, the catalog bundle and the static rules of oakentower-rs into `generated/`. */
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { revision, unpack } from '@oakhall/data/source'
 
@@ -42,3 +42,5 @@ run('cargo', ['build', '--locked', '--release', '-p', 'oakentower-wasm', '--targ
 })
 run('wasm-bindgen', ['--target', 'web', '--out-dir', generated, join(target, 'wasm32-unknown-unknown/release/oakentower_wasm.wasm')])
 for (const file of ['bundle', 'rules']) run('cargo', ['run', '--locked', '--quiet', '-p', 'oakentower-cli', '--bin', 'oaken-rs', '--', file, join(generated, file + '.json')])
+// The tests read these examples. CI caches only `generated/`, so they cannot come from `target/`.
+cpSync(join(source, 'data/build-codes'), join(generated, 'build-codes'), { recursive: true })

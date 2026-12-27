@@ -86,7 +86,7 @@ test('a build code keeps the whole tower', async () => {
 
 test('codes copied from the game are valid fights', async () => {
   // Public examples of oakentower-rs. The first one of each day comes from the game.
-  const codes = ['01', '08', '12', '16'].map(day => JSON.parse(readFileSync(join(import.meta.dirname, `../../../../packages/simulator/target/source/data/build-codes/${day}.json`), 'utf8'))[0] as string)
+  const codes = ['01', '08', '12', '16'].map(day => JSON.parse(readFileSync(join(import.meta.dirname, `../../../../packages/simulator/generated/build-codes/${day}.json`), 'utf8'))[0] as string)
   for (const code of codes) {
     const player = fromApi((await call('build_code.decode', { code })).tower)
     assert.equal((await runBatch(setupOf(state({ mode: 'oak', player })), 0, 1)).wins, 1)
