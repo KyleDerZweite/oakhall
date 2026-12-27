@@ -4,7 +4,7 @@ import { healthCheck } from './health'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import { revision, unpack } from '@oakhall/data/source'
+import { revision, simulatorInputs, unpack } from '@oakhall/data/source'
 
 const target = join(import.meta.dirname, 'target')
 const source = join(target, 'source')
@@ -45,17 +45,17 @@ run('cargo', ['build', '--locked', '--release', '-p', 'oakentower-wasm', '--targ
 run('wasm-bindgen', ['--target', 'web', '--out-dir', generated, join(target, 'wasm32-unknown-unknown/release/oakentower_wasm.wasm')])
 for (const file of ['bundle', 'rules']) run('cargo', ['run', '--locked', '--quiet', '-p', 'oakentower-cli', '--bin', 'oaken-rs', '--', file, join(generated, file + '.json')])
 // The tests read these examples. CI caches only `generated/`, so they cannot come from `target/`.
+rmSync(join(generated, 'build-codes'), { recursive: true, force: true })
 cpSync(join(source, 'data/build-codes'), join(generated, 'build-codes'), { recursive: true })
 
-const key = createHash('sha256').update(revision)
+const key = createHash('sha256').update(simulatorInputs()).update(Bun.version).update(readFileSync(join(generated, 'oakentower_wasm_bg.wasm')))
 for (const file of ['build.ts', 'health.ts']) key.update(readFileSync(join(import.meta.dirname, file)))
 const digest = key.digest('hex')
 const cache = join(target, 'accuracy-key')
 const output = join(generated, 'accuracy.json')
 if (!existsSync(output) || !existsSync(cache) || readFileSync(cache, 'utf8') !== digest) {
-  const totals = execFileSync('cargo', ['run', '--locked', '--quiet', '-p', 'oakentower-combat', '--example', 'accuracy'], {
-    cwd: source, env: { ...process.env, CARGO_TARGET_DIR: target, OAKEN_DATA_DIR: source }, stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8',
-  })
+  const totals = JSON.parse(readFileSync(join(source, 'data/accuracy.json'), 'utf8'))
+  if (totals.game_version !== readFileSync(join(source, 'GAME_VERSION'), 'utf8').trim()) throw Error('Accuracy game version differs from the simulator')
   const { initSync, Simulator } = await import('./generated/oakentower_wasm.js')
   initSync({ module: readFileSync(join(generated, 'oakentower_wasm_bg.wasm')) })
   const simulator = new Simulator(readFileSync(join(generated, 'bundle.json'), 'utf8'))
@@ -65,6 +65,6 @@ if (!existsSync(output) || !existsSync(cache) || readFileSync(cache, 'utf8') !==
     return [player.start_hp, opponent.start_hp].filter(hp => hp > 0)
   })
   const health = await healthCheck(async request => JSON.parse(simulator.call('health.table', JSON.stringify(request))), starts)
-  writeFileSync(output, JSON.stringify({ ...JSON.parse(totals), health }))
+  writeFileSync(output, JSON.stringify({ ...totals, health }))
   writeFileSync(cache, digest)
 }

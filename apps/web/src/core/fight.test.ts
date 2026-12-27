@@ -1,5 +1,6 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { call } from '../../test/simulator'
@@ -269,9 +270,20 @@ test('a build code replaces one tower', async () => {
 })
 
 test('the pinned replay covers all duels and counts The Oak separately', async () => {
-  const { combat, oak, runs } = await import('@oakhall/simulator/accuracy')
-  assert.equal(runs, 40)
-  assert.deepEqual(combat, { count: 156, right: 155, exact: 47 })
-  assert.deepEqual(oak, { count: 14, exact: 6 })
+  const { default: report } = await import('@oakhall/simulator/accuracy')
+  const { revision } = await import('@oakhall/data/source')
+  const checkout = process.env.OAKENTOWER_RS ?? join(import.meta.dirname, '../../../../../oakentower-rs')
+  const upstream = JSON.parse(execFileSync('git', ['-C', checkout, 'show', revision + ':data/accuracy.json'], { encoding: 'utf8' }))
+  const { health, ...totals } = report
+  assert.deepEqual(totals, upstream)
+  assert.ok(health.matched <= health.count)
+  for (const encounter of [totals.combat, totals.oak]) {
+    for (const b of [encounter.deterministic, encounter.stochastic]) {
+      assert.ok(Object.values(b).every(x => Number.isSafeInteger(x) && x >= 0))
+      assert.equal(b.count, b.exact + b.under_five + b.under_fifty + b.at_least_fifty + b.wrong_winner)
+      assert.equal(b.points, 100*b.exact + 75*b.under_five + 50*b.under_fifty + 25*b.at_least_fifty)
+    }
+  }
+  assert.equal(totals.oak.deterministic.wrong_winner + totals.oak.stochastic.wrong_winner, 0)
   assert.ok(!('fights' in (await import('@oakhall/data')).default))
 })

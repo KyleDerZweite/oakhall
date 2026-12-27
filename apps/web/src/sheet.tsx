@@ -258,22 +258,46 @@ const homeOdds = [
   { name: 'See a Legendary', rarity: undefined, value: (n: number) => seenChance(shopOdds[n][3] / 100, 1), say: (n: number) => `= 1 - (1 - ${letter(n + 12)}10) ^ ${shopSize} = ${chance(seenChance(shopOdds[n][3] / 100, 1))}. Estimated chance for at least one Legendary in a shop with ${shopSize} items.` },
 ]
 const { combat, oak } = accuracy
-const total = combat.count + oak.count
+type Bands = typeof combat.deterministic
+const combine = (a: Bands, b: Bands): Bands => ({
+  count: a.count + b.count, exact: a.exact + b.exact, points: a.points + b.points,
+  under_five: a.under_five + b.under_five, under_fifty: a.under_fifty + b.under_fifty,
+  at_least_fifty: a.at_least_fifty + b.at_least_fifty, wrong_winner: a.wrong_winner + b.wrong_winner,
+})
+const deterministic = combine(combat.deterministic, oak.deterministic)
+const stochastic = combine(combat.stochastic, oak.stochastic)
+const overall = combine(deterministic, stochastic)
+const total = overall.count
 const results: [string, number][] = [
   ['Recorded fights', total],
-  ['Duels', combat.count],
-  ['Right winner', combat.right],
-  ['Wrong winner', combat.count - combat.right],
-  ['Exact HP in duels', combat.exact],
-  ['HP off in duels', combat.count - combat.exact],
-  ['Fights against the Oak', oak.count],
-  ['Exact HP against the Oak', oak.exact],
-  ['HP off against the Oak', oak.count - oak.exact],
+  ['Exact matches', overall.exact],
+  ['Deterministic fights', deterministic.count],
+  ['Deterministic matches', deterministic.exact],
+  ['Stochastic fights', stochastic.count],
+  ['Stochastic matches', stochastic.exact],
+  ['Duels', combat.deterministic.count + combat.stochastic.count],
+  ['Fights against the Oak', oak.deterministic.count + oak.stochastic.count],
+  ['Wrong winner', overall.wrong_winner],
 ]
-const Totals = () => <Cells name="Accuracy" rows={results} id={row => row[0]} cols={[
-  { key: 'measure', head: 'Result', cell: row => row[0] },
-  { key: 'count', head: 'Fights', cell: row => number(row[1]), fx: row => `${row[0]}: ${number(row[1])}` },
+const groups = [
+  { name: 'Overall', ...overall }, { name: 'Deterministic', ...deterministic }, { name: 'Stochastic', ...stochastic },
+  { name: 'Duels', ...combine(combat.deterministic, combat.stochastic) },
+  { name: 'The Oak', ...combine(oak.deterministic, oak.stochastic) },
+]
+const score = (row: Bands) => row.count ? number(row.points / row.count, 2) : 'N/A'
+const Totals = () => <Cells name="Accuracy" rows={groups} id={row => row.name} cols={[
+  { key: 'name', head: 'Fights', cell: row => row.name },
+  { key: 'exact', head: 'Exact / total', cell: row => `${row.exact} / ${row.count}`, fx: row => `${row.name}: ${row.exact} exact matches in ${row.count} fights` },
+  { key: 'percent', head: 'Exact %', cell: row => row.count ? number(100 * row.exact / row.count, 2) + '%' : 'N/A' },
+  { key: 'points', head: 'Score / 100', cell: row => score(row), fx: row => `${row.points} points across ${row.count} fights` },
 ]} />
+const bands = [
+  ['exact', 'Exact match', 100, '#199b69'],
+  ['under_five', 'Under 5%', 75, '#91bd47'],
+  ['under_fifty', '5% to under 50%', 50, '#eab936'],
+  ['at_least_fifty', '50% or more', 25, '#e67c34'],
+  ['wrong_winner', 'Wrong winner', 0, '#d34450'],
+] as const
 
 function Home() {
   const [star, setStar] = useState(0)
@@ -599,10 +623,16 @@ function Rewards() {
   return <><div className="toolbar"><h1>Rewards</h1>{picker}</div><Cells name="Rewards" cols={lootCols} rows={rows} id={row => row.entry.id} first="each" /></>
 }
 function Accuracy() {
-  return <><Head title="Simulator accuracy" text={`${total} recorded fights, ${accuracy.runs} simulations each`} />
+  return <><Head title="Simulator accuracy" text={`${overall.exact} of ${total} recordings reproduced exactly`} />
     <Totals />
-    <p className="notes">The winner counts as correct if at least half the simulations match the recording. Fights against the Oak have no winner to predict.
-      Exact HP means both sides finish with the recorded HP in every simulation.</p>
+    <p className="notes">A deterministic fight needs one replay. A fight counts as stochastic if a random choice could affect it. The simulator tries up to {number(accuracy.max_runs)} seeds and keeps the best result. A match shows what can happen, not how likely it is.</p>
+    <Cells name="Match quality" rows={[...bands]} id={row => row[0]} cols={[
+      { key: 'band', head: 'Best result', cell: ([, label, , color]) => <><span aria-hidden style={{ color }}>● </span>{label}</> },
+      { key: 'points', head: 'Points', cell: row => row[2] },
+      ...groups.slice(0, 3).map(group => ({ key: group.name, head: group.name, cell: ([key]: typeof bands[number]) => group[key], fx: ([key, label]: typeof bands[number]) => `${label}: ${group[key]} of ${group.count} fights` })),
+    ]} />
+    <p className="notes">An exact duel matches every recorded final value on one seed. Against the Oak, both your final HP and damage dealt must match. A duel scores zero if no seed gets the winner right.</p>
+    <p className="notes">For partial matches, the larger percentage error in the two final HP values sets the points. The Oak’s damage taken counts as its lost HP. Matching HP with a different shield or end time earns 75 points. The score is the average across fights.</p>
     <p className="notes">See the <a href={sourceUrl + '/data/fixtures'}>recorded results</a> or copy two <a href={sourceUrl + '/data/build-codes'}>build codes</a>.
       In <a href="/sim/combat/">Combat</a>, load one per tower with <b>Build code from the game</b>.</p></>
 }
