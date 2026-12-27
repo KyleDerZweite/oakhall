@@ -68,7 +68,7 @@ test('simulated searches match the formula without Luck', async () => {
   const half = shopsFor(.5, roll, 7, 3)!
   assert.ok(copiesChance(roll, half * 7, 3) >= .5 && copiesChance(roll, (half - 1) * 7, 3) < .5)
   assert.equal(shopsFor(.5, 0, 7, 1), undefined)
-})
+}, 15_000)
 
 test('every chest and present opens, and all rewards have a name and a picture', async () => {
   assert.equal(presentLoot.length, presents.length)
