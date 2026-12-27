@@ -1,6 +1,7 @@
+import { cachedOrder } from './order-cache'
 import { useSyncExternalStore } from 'react';
 import { call,SimulatorError,type Api,type OakPlacement,type Placement,type Rotation,type Side } from '@oakhall/simulator';
-import { encounters,item,items,number,packs as catalogPacks,perks,slots as slotTypes,slotSupport,support,type Item } from './data';
+import { revision,encounters,item,items,number,packs as catalogPacks,perks,slots as slotTypes,slotSupport,support,type Item } from './data';
 import { emptyTower,fromApi,placeAgainstOak,placeItems,runBatch,runTrace,setupOf,toApi,type Batch,type Progress,type Trace } from './fight';
 import { maxSeed } from './run/seed';
 
@@ -142,11 +143,13 @@ export const actions = {
         set({ ordering: { ...progress, stopped: false } })
         return true
       }
+      const setup = setupOf(now)
+      const stopped = () => !state.ordering || state.ordering.stopped
       if (now.mode === 'oak') {
-        const found = await placeAgainstOak(setupOf(now), report)
+        const found = await cachedOrder(setup, revision, () => placeAgainstOak(setup, report), stopped)
         return set({ ordering: null, ...(found && !combatSnapshot().ordering?.stopped && { oakOrders: compareOak(now, found) }) })
       }
-      const result = await placeItems(setupOf(now), report)
+      const result = await cachedOrder(setup, revision, () => placeItems(setup, report), stopped)
       if (!result || combatSnapshot().ordering?.stopped) return set({ ordering: null })
       const order = ({ items, score }: Placement): Order => ({ items: reorder(now.player.items, items), score })
       set({ orders: { key: keyOf(now), now: order(result.current), best: order(result.best) }, ordering: null })
