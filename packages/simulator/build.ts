@@ -1,4 +1,6 @@
 /** Builds the WASM bindings, the catalog bundle and the static rules of oakentower-rs into `generated/`. */
+import { createHash } from 'node:crypto'
+import { healthCheck } from './health'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -44,3 +46,29 @@ run('wasm-bindgen', ['--target', 'web', '--out-dir', generated, join(target, 'wa
 for (const file of ['bundle', 'rules']) run('cargo', ['run', '--locked', '--quiet', '-p', 'oakentower-cli', '--bin', 'oaken-rs', '--', file, join(generated, file + '.json')])
 // The tests read these examples. CI caches only `generated/`, so they cannot come from `target/`.
 cpSync(join(source, 'data/build-codes'), join(generated, 'build-codes'), { recursive: true })
+
+// Compile against the pinned workspace and its lockfile without adding a second set of Rust dependencies.
+const key = createHash('sha256').update(revision)
+for (const file of ['build.ts', 'accuracy.rs', 'health.ts']) key.update(readFileSync(join(import.meta.dirname, file)))
+const digest = key.digest('hex')
+const cache = join(target, 'accuracy-key')
+const output = join(generated, 'accuracy.json')
+if (!existsSync(output) || !existsSync(cache) || readFileSync(cache, 'utf8') !== digest) {
+  const examples = join(source, 'apps/cli/examples')
+  mkdirSync(examples, { recursive: true })
+  copyFileSync(join(import.meta.dirname, 'accuracy.rs'), join(examples, 'accuracy.rs'))
+  const totals = execFileSync('cargo', ['run', '--locked', '--quiet', '-p', 'oakentower-cli', '--example', 'accuracy'], {
+    cwd: source, env: { ...process.env, CARGO_TARGET_DIR: target }, stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8',
+  })
+  const { initSync, Simulator } = await import('./generated/oakentower_wasm.js')
+  initSync({ module: readFileSync(join(generated, 'oakentower_wasm_bg.wasm')) })
+  const simulator = new Simulator(readFileSync(join(generated, 'bundle.json'), 'utf8'))
+  const fixtures = join(source, 'data/fixtures')
+  const starts = readdirSync(fixtures, { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.json')).flatMap(file => {
+    const { player, opponent } = JSON.parse(readFileSync(join(fixtures, file), 'utf8'))
+    return [player.start_hp, opponent.start_hp].filter(hp => hp > 0)
+  })
+  const health = await healthCheck(async request => JSON.parse(simulator.call('health.table', JSON.stringify(request))), starts)
+  writeFileSync(output, JSON.stringify({ ...JSON.parse(totals), health }))
+  writeFileSync(cache, digest)
+}

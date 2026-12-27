@@ -5,9 +5,9 @@ Install the tools listed in the [README](../../README.md#run-locally). Then run
 
 | Command | Purpose |
 | --- | --- |
-| `bun run generate` | Import the catalog and sprites, then build the WASM simulator, its catalog bundle and its rules |
+| `bun run generate` | Import the catalog and sprites, then build the WASM simulator, its catalog bundle and its rules, then compare recorded fights |
 | `bun run check` | Generate, then check types |
-| `bun run test` | Generate, then test the catalog and compare the simulator with recorded fights |
+| `bun run test` | Generate, then test the catalog and check the accuracy totals |
 | `bun run build` | Generate, then write the static site to `apps/web/dist/` |
 
 ## Update oakentower-rs
@@ -23,7 +23,7 @@ update `WASM_BINDGEN` in `.github/workflows/ci.yml` and the README too.
 ## CI
 
 CI runs once per PR commit and once per merge to `main`. It caches
-`packages/simulator/generated` by pinned commit, `build.ts`, Rust version and
+`packages/simulator/generated` by pinned commit, the build and comparison code, Rust version and
 `wasm-bindgen` version, and skips the Rust build when they match. A new pinned commit
 reuses the Cargo packages and build output of an earlier one. PRs can only read caches
 from their own branch and `main`.

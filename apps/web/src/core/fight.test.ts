@@ -4,33 +4,16 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { call } from '../../test/simulator'
 import { actions, combatSnapshot, middle, missing, reorder, summary, team, type State, type Tower } from './combat'
-import { compare, fights } from './data'
-import { emptyTower, fromApi, fromRecord, placeItems, recordedSetup, runBatch, runTrace, setupOf, toApi } from './fight'
+import { emptyTower, fromApi, placeItems, runBatch, runTrace, setupOf, toApi } from './fight'
 
-const fight = (id: string) => fights.find(each => each.id === id)!
 const state = (change: Partial<State> = {}): State => ({
-  mode: 'duel', day: 10, speed: 2, player: fromRecord(fight('03').fixture.player), opponent: fromRecord(fight('03').fixture.opponent), spot: { side: 'player', slot: 0 }, fight: null,
+  mode: 'duel', day: 10, speed: 2, player: withItem('novice_blade'), opponent: withItem('bone_club'), spot: { side: 'player', slot: 0 },
   result: null, running: false, error: '', orders: null, ordering: null, ...change,
 })
 const withItem = (id: string, change: Partial<Tower> = {}, placed = {}): Tower => ({ ...emptyTower(), items: [{ id, star: 0, stats: {}, ...placed }, null, null, null, null, null], ...change })
 
-for (const id of ['11', '12', '14', '18', '19', '21', '22']) test(`fight ${id} ends as recorded`, async () => {
-  const { fixture } = fight(id)
-  const { ticks, vitals } = await runTrace(recordedSetup(fight(id)), 0)
-  const [player, opponent] = vitals.at(-1)![1]
-  assert.equal(ticks, Math.round(fixture.duration_sec! * 60))
-  assert.equal(Math.max(0, player), fixture.player.end_hp)
-  assert.equal(Math.max(0, opponent), fixture.opponent.end_hp)
-})
-
-test('most recorded fights have the right winner, and the wrong ones stay visible', async () => {
-  const verdicts = await Promise.all(fights.map(async each => compare(each, await runBatch(recordedSetup(each), 0, 40)).verdict))
-  const count = (verdict: string) => verdicts.filter(each => each === verdict).length
-  assert.ok(count('winner') <= 2 && count('exact') >= 7, JSON.stringify(verdicts))
-})
-
 test('sample n of a batch is the fight with seed start + n', async () => {
-  const setup = recordedSetup(fight('03'))
+  const setup = setupOf(state())
   const { samples } = await runBatch(setup, 7, 5)
   for (const [n, [player, opponent, seconds]] of samples.entries()) {
     const { vitals, ticks } = await runTrace(setup, 7 + n)
@@ -50,9 +33,12 @@ test('the Oak counts damage and always loses', async () => {
   assert.equal(rows.length, now.player.items.filter(Boolean).length)
 })
 
-test('a fight returns what the items keep, by the IDs of the team', async () => {
-  const { gains } = await runTrace(recordedSetup(fight('26')), 0)
-  assert.deepEqual(gains.player.items.filter(({ stats }) => Object.keys(stats).length), [{ id: 4, stats: { burn: 8 } }])
+test('permanent gains use the item ID of the team', async () => {
+  const { gains } = await runTrace(setupOf(state({ player: withItem('bat_wing') })), 0)
+  assert.deepEqual(gains.player.items, [{ id: 1, stats: { multicast: 3 } }])
+})
+
+test('damage uses the IDs of the team', async () => {
   const now = state()
   const trace = await runTrace(setupOf(now), 0)
   assert.deepEqual([...trace.damage.player, ...trace.damage.opponent].map(({ id }) => id), team(now).map(({ id }) => id))
@@ -161,4 +147,12 @@ test('a build code replaces one tower', async () => {
   assert.equal(combatSnapshot().day, 7)
   const written = await actions.writeCode('opponent')
   assert.equal(fromApi((await call('build_code.decode', { code: written })).tower).hp, 777)
+})
+
+test('the pinned replay covers all duels and counts The Oak separately', async () => {
+  const { combat, oak, runs } = await import('@oakhall/simulator/accuracy')
+  assert.equal(runs, 40)
+  assert.deepEqual(combat, { count: 156, right: 155, exact: 47 })
+  assert.deepEqual(oak, { count: 14, exact: 6 })
+  assert.ok(!('fights' in (await import('@oakhall/data')).default))
 })

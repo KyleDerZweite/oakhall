@@ -16,10 +16,9 @@ the winner to `placement.finish` for the two complete layouts. Errors keep the `
 Show the seed with every simulated result.
 
 `packages/data` imports item records and sprites from the same commit, which `source.ts`
-pins. The recorded fights come from an older commit, `fightsRevision` in `import.ts`.
-A lost fight has 0 HP there instead of the exact negative value, so we compare lost towers
-as 0 HP on both sides. oakentower-rs now has new recordings with exact values. Give them new IDs
-when you move to them.
+pins. The build replays each fixture with seeds 0 through 39 using the pinned Rust
+simulator. Compare both final HP values including negative HP. Only totals reach the site.
+Old Combat links include both towers, so the reader ignores the optional fight ID.
 
 `apps/web/src/core/fight.ts` translates between the towers of the site and those of the API.
 A build code from the game describes one tower without the day of the run, so it cannot

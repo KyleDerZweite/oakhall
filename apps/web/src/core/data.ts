@@ -1,21 +1,11 @@
 import catalog from '@oakhall/data';
-import type { Side } from '@oakhall/simulator';
 import engine from '@oakhall/simulator/rules';
-import type { Batch } from './fight';
 
 export type Stats = Record<string, number | undefined>
 export type Item = {
   id: string; display_name: string; image: string; rarity: string; damage_type?: string; tags: string[]; packs: string[]
   aliases?: string[]; availability: string; abilities: Record<string, string | undefined>; star_stats: Record<string, Stats>
 }
-type FightSlot = { slot_index: number; slot_kind?: string; item?: FightItem | null }
-export type FightItem = { slug: string; tier: number; cooldown?: number; damage?: number; crit_percent?: number; debuffs?: Record<string, number> }
-export type FightSide = { start_hp: number; end_hp: number; slots: FightSlot[] }
-export type Fight = {
-  id: string
-  fixture: { winner?: Side | 'draw'; duration_sec?: number; player: FightSide; opponent: FightSide }
-}
-
 export const { version, revision } = catalog
 export const sourceUrl = 'https://github.com/KyleDerZweite/oakentower-rs/tree/' + revision
 export const items = catalog.items as unknown as Item[]
@@ -24,7 +14,6 @@ for (const { abilities } of items) for (const star in abilities) abilities[star]
 // Items and potions call the Frost pack Frosty. The site uses the name of the pack itself.
 const packNames: Record<string, string> = { Frosty: 'Frost' }
 for (const entry of [...items, ...catalog.potions]) entry.packs = entry.packs.map(pack => packNames[pack] ?? pack)
-export const fights = catalog.fights as unknown as Fight[]
 export const packs = catalog.packs as { id: string; display_name: string; image: string | null; items: string[] }[]
 export const perks = catalog.perks
 export const slots = catalog.slots
@@ -224,22 +213,3 @@ export const slotEffect = (id: string, day: number) => { const { effect } = slot
 
 /** Behavior of the game that looks unintended. The simulator repeats all of it. */
 export const quirks = engine.quirks
-
-/* Simulator accuracy */
-export type Verdict = 'exact' | 'inside' | 'outside' | 'winner'
-export const verdictText: Record<Verdict, string> = {
-  exact: 'Exact HP in every simulated fight', inside: 'Recorded HP is within the simulated range', outside: 'Right winner, but the HP is off', winner: 'Wrong winner',
-}
-/** Compares the HP lead of the player with the recording, as a share of the larger tower. */
-export function compare({ fixture }: Fight, batch: Batch) {
-  const scale = Math.max(fixture.player.start_hp, fixture.opponent.start_hp)
-  const recorded = fixture.player.end_hp - fixture.opponent.end_hp
-  const leads = batch.samples.map(([player, opponent]) => player - opponent)
-  const mean = leads.reduce((sum, lead) => sum + lead, 0) / leads.length
-  const low = Math.min(...leads)
-  const high = Math.max(...leads)
-  const same = batch.samples.every(([player, opponent]) => Math.round(player) === fixture.player.end_hp && Math.round(opponent) === fixture.opponent.end_hp)
-  const rate = fixture.winner === 'player' ? batch.wins / batch.fights : fixture.winner === 'opponent' ? batch.losses / batch.fights : 1
-  const verdict: Verdict = same ? 'exact' : rate < .5 ? 'winner' : low <= recorded && recorded <= high ? 'inside' : 'outside'
-  return { verdict, recorded, mean, low, high, residual: (mean - recorded) / scale, from: (low - recorded) / scale, to: (high - recorded) / scale }
-}

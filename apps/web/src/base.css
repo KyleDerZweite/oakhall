@@ -209,17 +209,10 @@ kbd {font:600 12px var(--body);padding:1px 8px;border:1px solid var(--line);bord
 .sources h3 {margin:16px 0 8px;font-size:19px}
 .add {display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;background:var(--accent);color:var(--on);font-weight:700;border-radius:var(--round)}
 /* Stats parts */
-[data-verdict] {--verdict:#8a8a96}
-[data-verdict=exact] {--verdict:var(--exact,#fff3cf)}[data-verdict=inside] {--verdict:var(--inside,#ffc65c)}[data-verdict=outside] {--verdict:var(--outside,#ff7a4d)}[data-verdict=winner] {--verdict:var(--wrong,#ff3d6b)}
-.verdicts {flex:none;display:grid;grid-template-columns:auto auto;gap:8px 24px}
-.verdicts li {display:flex;gap:8px;align-items:center;white-space:nowrap}
-.verdicts i {width:10px;height:10px;border-radius:50%;background:var(--verdict)}
 .mini {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:none}
 .mini span {min-height:0;aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--round);background:var(--field)}
 .mini img {width:76%;height:76%}
 /* Blocks for the start pages */
-.team {display:flex;gap:2px}
-.team img {width:34px;height:34px}
 .days {flex-wrap:wrap}
 }
 @media (max-width:900px) {

@@ -1,5 +1,4 @@
-import type { Api, HpReward } from '@oakhall/simulator'
-import { fights } from '../data'
+import type { Api, HpReward } from './client'
 
 const percent = (level: number): HpReward => ({ type: 'percent', level, percent: 85 })
 const add = (amount: number) => (level: number): HpReward => ({ type: 'add', level, amount })
@@ -11,14 +10,13 @@ export const bonuses = [
 ] as const
 
 type Table = (request: Api['health.table'][0]) => Promise<Api['health.table'][1]>
-export type HealthCheck = { below: number; possible: number; recorded: number[]; missed: number[] }
 /** Compares the levels with the HP at the start of the recorded fights. Only low values, where few results are possible. */
-export async function healthCheck(table: Table): Promise<HealthCheck> {
+export async function healthCheck(table: Table, starts: number[]) {
   const below = 5000
   const rewards = [[], ...bonuses[0].options.flatMap(({ at }) => [1, 2, 3, 4].map(level => [at(level)]))]
   const tables = await Promise.all([500, 400].flatMap(start_max_hp => rewards.map(rewards => table({ start_max_hp, to_level: 8, rewards }))))
   // A recording can be from before or after the reward of its level.
   const possible = new Set(tables.flatMap(({ levels }) => levels.flatMap(({ max_hp, reward_gain }) => [max_hp, max_hp - reward_gain])))
-  const recorded = [...new Set(fights.flatMap(({ fixture }) => [fixture.player.start_hp, fixture.opponent.start_hp]))].filter(hp => hp < below).sort((a, b) => a - b)
-  return { below, possible: [...possible].filter(hp => hp < below).length, recorded, missed: recorded.filter(hp => !possible.has(hp)) }
+  const recorded = [...new Set(starts)].filter(hp => hp < below)
+  return { below, count: recorded.length, matched: recorded.filter(hp => possible.has(hp)).length }
 }

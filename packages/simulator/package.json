@@ -4,6 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./client.ts",
+    "./health": "./health.ts",
+    "./accuracy": "./generated/accuracy.json",
     "./rules": "./generated/rules.json"
   },
   "dependencies": {

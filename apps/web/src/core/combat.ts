@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { call,SimulatorError,type Placement,type Rotation,type Side } from '@oakhall/simulator';
-import { encounters,fights,item,items,number,packs as catalogPacks,perks,slots as slotTypes,slotSupport,support,type Item } from './data';
-import { emptyTower,fromApi,fromRecord,placeItems,runBatch,runTrace,setupOf,toApi,type Batch,type Progress,type Trace } from './fight';
+import { encounters,item,items,number,packs as catalogPacks,perks,slots as slotTypes,slotSupport,support,type Item } from './data';
+import { emptyTower,fromApi,placeItems,runBatch,runTrace,setupOf,toApi,type Batch,type Progress,type Trace } from './fight';
 import { maxSeed } from './run/seed';
 
 export const directions = ['up', 'right', 'down', 'left'] as const satisfies readonly Rotation[]
@@ -16,7 +16,7 @@ export type Result = { key: string; mode: Mode; trace: Trace; batch: Batch; /** 
 export type Member = { id: number; side: Side; slot: number; star: number; item: Item }
 export type Order = { items: (Placed | null)[]; score: Placement['score'] }
 export type State = {
-  mode: Mode; day: number; estimated?: boolean; packs?: string[]; /** Game speed. Some rules of the game differ between 1x and 2x. */ speed: 1 | 2; player: Tower; opponent: Tower; spot: Spot; fight: string | null
+  mode: Mode; day: number; estimated?: boolean; packs?: string[]; /** Game speed. Some rules of the game differ between 1x and 2x. */ speed: 1 | 2; player: Tower; opponent: Tower; spot: Spot
   result: Result | null; running: boolean; error: string
   orders: { key: string; now: Order; best: Order } | null; ordering: Progress & { stopped: boolean } | null
 }
@@ -24,10 +24,14 @@ export type State = {
 export const sides = ['player', 'opponent'] as const
 export const sideName = (side: Side, mode: Mode) => side === 'player' ? 'Your tower' : mode === 'oak' ? 'The Oak' : 'Rival tower'
 export const runs = 40
-const example = fights.find(fight => fight.id === '26')!
+function starter(id: string): Tower {
+  const tower = emptyTower()
+  tower.items[0] = { id, star: 0, stats: {} }
+  return tower
+}
 
 const initial = (): State => ({
-  mode: 'duel', day: 10, speed: 2, player: fromRecord(example.fixture.player), opponent: fromRecord(example.fixture.opponent), spot: { side: 'player', slot: 0 }, fight: example.id,
+  mode: 'duel', day: 10, speed: 2, player: starter('novice_blade'), opponent: starter('bone_club'), spot: { side: 'player', slot: 0 },
   result: null, running: false, error: '', orders: null, ordering: null,
 })
 const storeKey = 'oakhall-combat'
@@ -40,7 +44,7 @@ function load(): State {
   return { ...initial(), ...build }
 }
 
-type Build = Pick<State, 'mode' | 'day' | 'estimated' | 'packs' | 'speed' | 'player' | 'opponent' | 'fight'>
+type Build = Pick<State, 'mode' | 'day' | 'estimated' | 'packs' | 'speed' | 'player' | 'opponent'>
 export function readBuild(url: Pick<Location, 'search' | 'hash'>, stored: () => string | null): Build | null {
   try {
     const shared = new URLSearchParams(url.hash.slice(1)).get('build') ?? new URLSearchParams(url.search).get('build')
@@ -53,8 +57,8 @@ export function readBuild(url: Pick<Location, 'search' | 'hash'>, stored: () => 
       delete tower.perk
     }
     if (!valid(saved)) return null
-    const { mode, day, speed, player, opponent, fight } = saved
-    return { mode, day, ...(saved.estimated === true && { estimated: true }), ...(saved.packs && { packs: saved.packs }), speed: speed === 1 ? 1 : 2, player, opponent, fight: fights.some(entry => entry.id === fight) ? fight : null }
+    const { mode, day, speed, player, opponent } = saved
+    return { mode, day, ...(saved.estimated === true && { estimated: true }), ...(saved.packs && { packs: saved.packs }), speed: speed === 1 ? 1 : 2, player, opponent }
   } catch { return null }
 }
 /** Links come from other people, so check everything the interface and the simulator rely on. */
@@ -68,8 +72,8 @@ function valid(saved: any): saved is Build {
   return saved && (saved.packs === undefined || Array.isArray(saved.packs) && new Set(saved.packs).size === saved.packs.length
     && saved.packs.every((id: string) => catalogPacks.some(pack => pack.id === id && id !== 'neutral'))) && ['duel', 'oak'].includes(saved.mode) && finite(saved.day) && tower(saved.player) && tower(saved.opponent)
 }
-function serialize({ mode, day, estimated, packs, speed, player, opponent, fight }: Build) {
-  return JSON.stringify({ mode, day, estimated, packs, speed, player, opponent, fight })
+function serialize({ mode, day, estimated, packs, speed, player, opponent }: Build) {
+  return JSON.stringify({ mode, day, estimated, packs, speed, player, opponent })
 }
 function set(change: Partial<State>) {
   state = { ...state, ...change }
@@ -85,15 +89,15 @@ export const useCombat = () => useSyncExternalStore(listener => { listeners.add(
 export const shareLink = () => location.origin + buildPath(state)
 export const buildPath = (build: Build) => `/sim/combat/#build=${btoa(serialize(build)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`
 
-const tower = (side: Side, change: (tower: Tower) => Partial<Tower>) => set({ [side]: { ...state[side], ...change(state[side]) }, fight: null })
+const tower = (side: Side, change: (tower: Tower) => Partial<Tower>) => set({ [side]: { ...state[side], ...change(state[side]) } })
 const swap = <T,>(list: T[], index: number, value: T) => list.map((entry, n) => n === index ? value : entry)
 
 export const actions = {
   select: (spot: Spot) => set({ spot }),
   mode: (mode: Mode) => set({ mode, spot: { side: 'player', slot: state.spot.slot } }),
-  day: (day: number) => set({ day, estimated: false, fight: null }),
-  packs: (packs: string[]) => set({ packs, fight: null }),
-  speed: (speed: 1 | 2) => set({ speed, fight: null }),
+  day: (day: number) => set({ day, estimated: false }),
+  packs: (packs: string[]) => set({ packs }),
+  speed: (speed: 1 | 2) => set({ speed }),
   tower,
   /** Puts an item into a slot, then moves on to the next empty slot of that tower. */
   place(id: string, spot: Spot = state.spot) {
@@ -112,11 +116,7 @@ export const actions = {
   kind: ({ side, slot }: Spot, kind: string) => tower(side, ({ kinds }) => ({ kinds: swap(kinds, slot, kind) })),
   remove: ({ side, slot }: Spot) => tower(side, ({ items }) => ({ items: swap(items, slot, null) })),
   clear: (side: Side) => tower(side, () => ({ items: Array(6).fill(null), kinds: Array(6).fill('normal') })),
-  flip: () => set({ player: state.opponent, opponent: state.player, fight: null }),
-  load(id: string) {
-    const { player, opponent } = fights.find(fight => fight.id === id)!.fixture
-    set({ mode: 'duel', packs: undefined, estimated: false, speed: 2, player: fromRecord(player), opponent: fromRecord(opponent), fight: id, result: null })
-  },
+  flip: () => set({ player: state.opponent, opponent: state.player }),
   /** Replaces a tower with the one from a build code of the game. Returns what the code leaves open. */
   async readCode(side: Side, code: string) {
     const read = await call('build_code.decode', { code })
@@ -230,5 +230,4 @@ export function summary({ mode, batch, shown, trace, team, startHp }: Result) {
     : `One simulated fight, ${number(length, 1)} s long. You win ${wins} of ${batch.fights}.`
   return { rows, seconds, dealt, dps: dealt / Math.max(seconds, .1), headline, note, best: Math.max(...rows.map(row => row.damage), 1) }
 }
-export const recorded = (id: string | null) => fights.find(fight => fight.id === id)?.fixture
 export const slotName = (id: string) => slotTypes.find(slot => slot.id === id)?.display_name ?? 'Plain slot'

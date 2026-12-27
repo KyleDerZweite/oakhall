@@ -4,12 +4,6 @@ import assert from 'node:assert/strict'
 import { revision, unpack } from './source'
 
 const root = resolve(import.meta.dirname, '../..')
-/**
- * The last revision with these recorded fights. A lost fight has 0 HP there instead of the exact negative value.
- * Our comparison counts those as 0 on both sides, so it can still use them. `revision` has newer recordings
- * with exact values, which need IDs of their own.
- */
-const fightsRevision = '874b5ffbb05060a845156feb4cb2e8b3330e0634'
 const output = join(import.meta.dirname, 'generated')
 const sprites = join(root, 'apps/web/public/sprites')
 const kinds = ['items', 'status-effects', 'encounters', 'packs', 'perks', 'potions', 'slots', 'chest', 'presents', 'candy'] as const
@@ -55,23 +49,13 @@ function records(kind: Kind) {
   }).sort((a, b) => a.display_name.localeCompare(b.display_name, 'en'))
 }
 
-function recordedFights() {
-  const dir = join(stage, 'data/fixtures')
-  return readdirSync(dir).filter(name => name.endsWith('.json')).sort().map(name => ({
-    id: name.replace(/^fight_|\.json$/g, ''),
-    fixture: JSON.parse(readFileSync(join(dir, name), 'utf8')),
-  }))
-}
-
 try {
   const paths = ['GAME_VERSION', 'data/ui', ...kinds.map(kind => 'data/' + kind)]
   unpack(revision, stage, paths)
-  unpack(fightsRevision, stage, ['data/fixtures'])
   const version = readFileSync(join(stage, 'GAME_VERSION'), 'utf8').trim()
   const [items, effects, encounters, packs, perks, potions, slots, chests, presents, candy] = kinds.map(records)
   const pages = [...items, ...effects, ...encounters, ...perks, ...potions, ...presents, ...candy]
   assert.equal(new Set(pages.map(entry => entry.id)).size, pages.length, 'Wiki IDs must be unique')
-  const fights = recordedFights()
   const known = new Set(items.map(item => item.id))
   for (const pack of packs) for (const id of pack.items) assert.ok(known.has(id), `${pack.id}: ${id}`)
   const drinks = new Set(potions.map(potion => potion.id))
@@ -89,13 +73,6 @@ try {
     delete present.base_pool
     delete present.conditional_additions
   }
-  for (const { id, fixture } of fights) {
-    assert.equal('v' + fixture.meta.game_version, version, id)
-    for (const { item } of [...fixture.player.slots, ...fixture.opponent.slots]) {
-      if (item) assert.ok(known.has(item.slug), `${id}: ${item.slug}`)
-    }
-  }
-
   const next = join(stage, 'sprites')
   const sets = [items, effects, encounters, packs, perks, potions, slots, chests, presents, candy]
   for (const [index, kind] of kinds.entries()) {
@@ -110,7 +87,7 @@ try {
     copyFileSync(join(stage, 'data/ui', name), join(next, 'ui', name))
   }
   writeFileSync(join(stage, 'catalog.json'), JSON.stringify({
-    version, revision, items, effects, encounters, packs, perks, potions, slots, chests, presents, candy, fights,
+    version, revision, items, effects, encounters, packs, perks, potions, slots, chests, presents, candy,
   }))
   mkdirSync(resolve(sprites, '..'), { recursive: true })
   const previous = join(output, 'previous-sprites')
@@ -124,7 +101,7 @@ try {
     throw error
   }
   rmSync(previous, { recursive: true, force: true })
-  console.log(version, `${items.length} items, ${effects.length} status effects, ${encounters.length} encounters, ${packs.length} packs, ${perks.length} perks, ${potions.length} potions, ${slots.length} slots, ${chests.length + presents.length} chests and presents, ${fights.length} fights`)
+  console.log(version, `${items.length} items, ${effects.length} status effects, ${encounters.length} encounters, ${packs.length} packs, ${perks.length} perks, ${potions.length} potions, ${slots.length} slots, ${chests.length + presents.length} chests and presents`)
 } finally {
   rmSync(stage, { recursive: true, force: true })
 }

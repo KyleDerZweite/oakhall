@@ -6,7 +6,7 @@ column head to sort, and use the tabs at the bottom to change pages.
 
 The menu has three sections. Click a name to open the start page of the section.
 Hover over it or use the arrow next to it to see all pages. Press `Ctrl+K` (`Cmd+K` on a
-Mac) to search every wiki entry, page and recorded fight. `/` does the same, but
+Mac) to search all wiki entries and pages. `/` does the same, but
 jumps to the filter on pages that have one.
 
 Look for **More Oaken Tower** at the bottom of the home page to find the official Oaken Tower
@@ -15,8 +15,7 @@ Discord server, oaken.gg and the Oaken Tower Wiki. You can also find these links
 
 ## Combat simulator
 
-The start page under **Simulator** opens your last build, empty towers, the Oak or
-a recorded fight. Under **Combat** you build two towers, or fight the Oak to measure damage. Every click on **Fight**
+The start page under **Simulator** opens your last build, empty towers or the Oak. Under **Combat** you build two towers, or fight the Oak to measure damage. Every click on **Fight**
 simulates 40 fights with new seeds and shows the one in the middle, sorted by HP
 lead. Against the Oak, it is sorted by length. In a duel, the
 line below the result says how many of the 40 you win.
@@ -31,7 +30,6 @@ line below the result says how many of the 40 you win.
 - Use **Add stat** to give an item a stat it does not normally have.
   Set **Rotation** if you turned an item, since some items act on the slot they face.
 - **1x** and **2x** set the game speed. Some game timers differ between the two.
-- Load a recorded fight to see its real result next to the simulated one.
 - **Best order of your items** ranks orders by simulated win rate against your rival.
   Average HP lead breaks ties. Against the Oak, it ranks by simulated damage. The search uses
   your game speed and keeps slot types in place. Items can turn if you chose Packing
@@ -44,7 +42,7 @@ line below the result says how many of the 40 you win.
   for your tower. A code holds one perk and one encounter per day, and we have not tried these codes in the game yet.
 - **What stays after the fight** lists permanent changes, such as Burn an item gained.
 - **Copy link** copies a URL with both towers, the day, and the game speed.
-  The link still loads both towers if the recorded fight is no longer available.
+  Older links that name a recorded fight still load both towers.
 
 Only the perks Chosen, Turtle and Electric change the fight itself. Others give items, slots or gold
 before it, so add those to your tower. For Electric, enter the higher Shock damage. Encounters do not
@@ -95,7 +93,11 @@ and links to items that work with it.
 - **Item comparison**: top items by one stat. Items with charges stop when the
   charges run out, so they are listed under Burst instead of damage per second.
 - **Rewards**: which chests and presents can offer a reward, and how often.
-- **Simulator accuracy**: every recorded fight next to its simulation.
+- **Simulator accuracy**: see how often the simulator gets the winner and final HP right.
+  Each recorded fight is simulated 40 times when the site is built. The winner counts as
+  correct if at least 20 runs match the recorded winner. Exact HP requires both sides to match in all 40 runs. Fights against
+  the Oak count separately because there is no winner to predict. Follow **recorded results**
+  to inspect the recordings or **build codes** to try two towers in **Combat**.
 - **Game quirks**: things the game probably does by mistake, and how much each one
   changes your HP lead in the fight on the Combat page.
 - **Method and limits**: where the numbers come from and what is missing.
