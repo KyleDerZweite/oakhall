@@ -3,8 +3,8 @@ import '@fontsource/carlito/400.css'
 import '@fontsource/carlito/700.css'
 import './sheet.css'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ChevronDown, ArrowRight, ExternalLink, Pause, Play } from 'lucide-react'
-import { actions,keyOf,runs,sideName,team,type Order,type Result } from './core/combat'
+import { ChevronDown, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ExternalLink, Pause, Play } from 'lucide-react'
+import { actions,difference,keyOf,oakOrderInUse,runs,sideName,team,type OakOrder,type Order,type Placed,type Result } from './core/combat'
 import { burst, isLoot, rate, kindName, tags, ability, chance, entries, find, holders, items, kinds, label, number, packs, pathOf, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, version, type Entry, type Item, type Kind } from './core/data'
 import type { Design } from './core/design'
 import {
@@ -12,6 +12,7 @@ abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,
 ShopSlider,SlotButton,StartLink,starts,starOptions,supportText,Tools,TowerStats,useFirstRun,useOdds,useQuirks,useResult,useRewards,useStar,useWiki,vitals,waitText,type LootRow,
 } from './core/parts'
 import { Picker, Choice, Face, SeedBox, Tag } from './core/ui'
+import { oakFights } from '@oakhall/simulator'
 import accuracy from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
@@ -382,11 +383,37 @@ function Keeps({ result }: { result: Result }) {
     { key: 'value', head: 'Change', type: 'end', cell: row => <b>{row.value}</b>, fx: row => `Permanent change to ${row.stat === 'Max HP' ? 'max HP' : row.stat.toLowerCase()} in one simulated fight.` },
   ]} /> : <p className="dim">Nothing permanent in this fight.</p>}</>
 }
+const arrows = { up: ArrowUp, right: ArrowRight, down: ArrowDown, left: ArrowLeft }
+/** Items by slot. An arrow shows where a turned item faces. */
+const OrderSlots = ({ items }: { items: (Placed | null)[] }) => <span className="order">{items.map((placed, n) => {
+  const Arrow = placed?.rotation && arrows[placed.rotation]
+  return <i key={n}>{placed && <img src={find(placed.id)!.image!} alt={`Slot ${n + 1}: ${find(placed.id)!.name}${placed.rotation ? `, facing ${placed.rotation}` : ''}`} />}{Arrow && <Arrow aria-hidden />}</i>
+})}</span>
+const goalNames = { opening: 'Best first 30 s', total: 'Best total', both: 'Best for both' }
+const useNames = { opening: 'the best order for the first 30 s', total: 'the best order for total damage', both: 'the best order for both goals', now: 'your previous order' }
+/** Compares the current order with the best ones against the Oak. The table stays when one of them is in use. */
+function OakOrders({ rows, used, speed }: { rows: OakOrder[]; used: OakOrder; speed: 1 | 2 }) {
+  const opening = speed === 2 ? 'First 30 s of game time (15 s at 2x)' : 'First 30 s'
+  // The row keeps its place after a suggestion is applied, but it is no longer the current order.
+  const start = used.id === 'now' ? 'Now' : 'Before'
+  const col = (key: 'opening' | 'total', head: ReactNode, title: string, say: string): Col<OakOrder> => ({
+    key, head, title, value: row => row[key], cell: row => <>{number(row[key])}{row.id !== 'now' && <small>{difference(row[key], rows[0][key])}</small>}</>,
+    fx: row => `${say}, averaged over ${oakFights} simulated fights. Includes Sudden Death.${row.id !== 'now' && rows[0][key] ? ` ${difference(row[key], rows[0][key])} compared with ${start}.` : ''}`,
+  })
+  return <Cells name="Order" rows={rows} id={row => row.id} mark={row => row === used} cols={[
+    { key: 'name', head: 'Order', type: 'oak-order', cell: row => <><span><b>{row.id === 'now' ? start : goalNames[row.id]}</b>{row.id === 'now' && row.best.length > 0 && <small>{goalNames[row.best.length > 1 ? 'both' : row.best[0]]}</small>}</span><OrderSlots items={row.items} /></> },
+    col('opening', speed === 2 ? <span>First 30 s<small>15 s at 2x</small></span> : opening, opening, `HP the Oak lost in the first 30 s${speed === 2 ? ' of game time (15 s at 2x)' : ''}`),
+    col('total', 'Total', 'Total damage', 'HP the Oak lost until your tower fell'),
+    // The button stays when its order is in use, so that it keeps the focus.
+    { key: 'use', head: 'Use', type: 'use', cell: row => <button type="button" className="quiet" aria-disabled={row === used} aria-label={row !== used ? `Use ${useNames[row.id]}` : `In use: ${row.id === 'now' ? 'your current order' : useNames[row.id]}`} onClick={() => { if (row !== used) actions.useOrder(row) }}>{row === used ? 'In use' : 'Use'}</button> },
+  ]} />
+}
 /** Compare the suggested order with the current one. */
 function BestOrder() {
   const { state } = useResult()
-  const found = state.orders?.key === keyOf(state) ? state.orders : null
   const duel = state.mode === 'duel'
+  const found = duel && state.orders?.key === keyOf(state) ? state.orders : null
+  const used = duel ? undefined : oakOrderInUse(state)
   const same = found && JSON.stringify(found.best.items) === JSON.stringify(found.now.items)
   const search = state.ordering
   const rows = found ? [{ name: 'Now', order: found.now }, ...(same ? [] : [{ name: 'Best', order: found.best }])] : []
@@ -394,21 +421,18 @@ function BestOrder() {
     key, head, value: row => row.order.score[key]!, fx: () => say,
     cell: row => key === 'win_rate' ? number(row.order.score[key]! * 100, 1) + '%' : number(row.order.score[key]!, 1),
   })
-  const ranking = duel ? 'Ranked by simulated win rate. Average HP lead breaks ties.' : 'Ranked by simulated damage.'
-  return <section className="orders"><div className="title"><h2>Best order of your items</h2>{found && !same ? <button type="button" className="quiet" onClick={() => actions.useOrder(found.best)}>Use this order</button> : !found && <button type="button" className="quiet" disabled={search ? search.stopped : !state.player.items.some(Boolean)} onClick={search ? actions.stopOrder : actions.findOrder}>{search ? 'Stop' : 'Find it'}</button>}</div>
+  const ranking = duel ? 'Ranked by simulated win rate. Average HP lead breaks ties.' : 'Ranked by simulated damage, Sudden Death included. Total counts until your tower falls.'
+  const highest = duel ? same : state.oakOrders?.length === 1
+  const unfinished = !!used && state.oakOrders!.some(order => order.unfinished > 0)
+  return <section className="orders"><div className="title"><h2>Best order of your items</h2>{found && !same ? <button type="button" className="quiet" onClick={() => actions.useOrder(found.best)}>Use this order</button> : !found && !used && <button type="button" className="quiet" disabled={search ? search.stopped : !state.player.items.some(Boolean)} onClick={search ? actions.stopOrder : actions.findOrder}>{search ? 'Stop' : 'Find it'}</button>}</div>
     {rows.length > 0 && <Cells name="Order" rows={rows} id={row => row.name} cols={[
       { key: 'name', head: 'Order', type: 'order', cell: row => <><b>{row.name}</b><span className="order">{row.order.items.map((placed, n) => <i key={n}>{placed && <img src={find(placed.id)!.image!} alt={`Slot ${n + 1}: ${find(placed.id)!.name}`} />}</i>)}</span></> },
-      ...(duel ? [
-        col('win_rate', 'Win rate', 'Share of simulated fights won against this rival.'),
-        col('hp_lead', 'HP lead', 'Your remaining HP minus the rival’s, averaged over simulated fights.'),
-      ] : [
-        col('burst_dps', 'First 10 s', 'Simulated damage per second in the first 10 seconds.'),
-        col('sustained_dps', 'After that', 'Simulated damage per second from second 10 to 30.'),
-        col('carry_gain', 'Next fight', 'Simulated damage per second that permanent gains add to the next fight.'),
-      ]),
+      col('win_rate', 'Win rate', 'Share of simulated fights won against this rival.'),
+      col('hp_lead', 'HP lead', 'Your remaining HP minus the rival’s, averaged over simulated fights.'),
     ]} />}
+    {used && <OakOrders rows={state.oakOrders!} used={used} speed={state.speed} />}
     <p className="dim" role="status">{search ? search.stopped ? 'Stopping…' : search.total ? `${search.finishing ? 'Compared' : 'Tried'} ${number(search.done)} of ${number(search.total)} ${search.finishing ? 'finalists' : 'orders'}.` : 'Trying every order.'
-      : found ? ranking + (same ? ' Your current order scored highest.' : '') : 'Tries every order of your items and keeps the slot types in place.'}</p></section>
+      : found || used ? ranking + (highest ? ' Your current order scored highest.' : '') + (unfinished ? ' Some fights reached the simulator’s time limit before your tower fell. Their total only counts damage up to that point.' : '') : 'Tries every order of your items and keeps the slot types in place.'}</p></section>
 }
 type View = 'result' | 'build'
 function Combat() {

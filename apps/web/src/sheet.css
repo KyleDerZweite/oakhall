@@ -302,6 +302,15 @@
 .sheet .order {display:inline-grid;grid-template-columns:32px 32px;gap:2px;vertical-align:middle;margin:6px 0}
 .sheet .order i {height:32px;background:#2a2422;border:1px solid #5a4038;display:grid;place-items:center}
 .sheet .order img {width:26px;height:26px}
+/* Orders against the Oak */
+.sheet .order i {position:relative}
+.sheet .order svg {position:absolute;right:0;bottom:0;width:14px;height:14px;padding:1px;background:var(--back);color:var(--accent)}
+.sheet .cells td[data-type=oak-order]>span:first-child {display:inline-block;width:108px;vertical-align:middle;white-space:normal}
+.sheet .orders .cells small {display:block;font-size:15px;line-height:1.1;color:var(--dim)}
+.sheet .orders .cells th small {font-size:14px}
+.sheet .cells td[data-type=use] {width:76px;padding:0 4px}
+.sheet .cells td[data-type=use] .quiet {width:100%;justify-content:center;color:var(--accent)}
+.sheet .cells td[data-type=use] .quiet[aria-disabled=true] {color:var(--dim);background:none;cursor:default}
 /* Slot frames are dark. They need a lighter ground outside of the towers. */
 .sheet img[src^="/sprites/slots/"]:not(.slot-kind) {background:#6b6e78}
 .sheet .notes {font-size:15px}

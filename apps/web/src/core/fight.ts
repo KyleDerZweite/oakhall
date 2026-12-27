@@ -1,5 +1,5 @@
 /** Translates between the towers of the site and those of the simulator. */
-import { call, type ApiTower, type FightSetup, type LayoutScore, type Side } from '@oakhall/simulator'
+import { call, type ApiTower, type FightSetup, type LayoutScore, type OakScore, type Side } from '@oakhall/simulator'
 import { encounters, item } from './data'
 import type { Placed, State, Tower } from './combat'
 
@@ -141,4 +141,43 @@ export async function placeItems(fight: FightSetup, report: (progress: Progress)
   }
   // Ask for the full metrics and slots of just the winner and the current layout.
   return call('placement.finish', { setup, candidates: winner ? [winner] : [] })
+}
+
+/** Milliseconds per block. Short enough for a steady progress display and a quick stop. */
+const blockTime = 250
+/** Ties go to the other goal, then to the layout that comes first. */
+function bestFor(goal: 'opening_damage' | 'total_damage', scores: OakScore[]) {
+  const other = goal === 'opening_damage' ? 'total_damage' : 'opening_damage'
+  return [...scores].sort((a, b) => b[goal] - a[goal] || b[other] - a[other] || a.layout - b.layout)[0]
+}
+
+/** Finds the orders with the most damage to the Oak in the first 30 s and in total. Tests replace `ask`. */
+export async function placeAgainstOak(setup: FightSetup, report: (progress: Progress) => boolean, ask: typeof call = call) {
+  const candidates: OakScore[] = []
+  let done = 0
+  let count = layoutsPerBlock
+  while (true) {
+    const start = performance.now()
+    const block = await ask('placement.oak_score', { setup, block: { offset: done, count } })
+    candidates.push(...block.candidates)
+    done += block.scored
+    if (!report({ done, total: block.layouts, finishing: false })) return null
+    if (done >= block.layouts) break
+    // Every call lists all layouts again, so make blocks as large as the time allows. Their size does not change the result.
+    count = Math.max(1, Math.min(count * 2, Math.round(count * blockTime / (performance.now() - start))))
+  }
+
+  const scores: OakScore[] = []
+  let offset = 0
+  while (true) {
+    const { finalists, compared } = await ask('placement.oak_compare', { setup, candidates, block: { offset, count: 1 } })
+    scores.push(...compared)
+    offset += compared.length
+    if (!report({ done: offset, total: finalists, finishing: true })) return null
+    if (offset >= finalists) break
+  }
+  // The simulator always adds the current layout. One order can win both goals.
+  const rest = scores.filter(({ layout }) => layout)
+  const winners = rest.length ? [...new Set([bestFor('opening_damage', rest), bestFor('total_damage', rest)])] : []
+  return ask('placement.oak_finish', { setup, candidates: winners })
 }

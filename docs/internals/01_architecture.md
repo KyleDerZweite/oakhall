@@ -12,7 +12,9 @@ to WebAssembly and writes two files next to them:
 `client.ts` types the [API](https://github.com/KyleDerZweite/oakentower-rs/blob/main/docs/internals/12_api.md)
 and passes calls to the worker. The worker runs one call after another. Split long work into blocks, so
 that a click never waits long. Use `placement.compare` for one finalist at a time, then pass only
-the winner to `placement.finish` for the two complete layouts. Errors keep the `code` of the API. Check that code, not the message.
+the winner to `placement.finish` for the two complete layouts. Against the Oak, use `placement.oak_score`,
+`placement.oak_compare` and `placement.oak_finish` the same way, but pass the winners of both goals. Each
+`oak_score` call lists all layouts again, so the page picks block sizes by time. Errors keep the `code` of the API. Check that code, not the message.
 Show the seed with every simulated result.
 
 `packages/data` imports item records and sprites from the same commit, which `source.ts`
