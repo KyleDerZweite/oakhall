@@ -47,18 +47,14 @@ for (const file of ['bundle', 'rules']) run('cargo', ['run', '--locked', '--quie
 // The tests read these examples. CI caches only `generated/`, so they cannot come from `target/`.
 cpSync(join(source, 'data/build-codes'), join(generated, 'build-codes'), { recursive: true })
 
-// Compile against the pinned workspace and its lockfile without adding a second set of Rust dependencies.
 const key = createHash('sha256').update(revision)
-for (const file of ['build.ts', 'accuracy.rs', 'health.ts']) key.update(readFileSync(join(import.meta.dirname, file)))
+for (const file of ['build.ts', 'health.ts']) key.update(readFileSync(join(import.meta.dirname, file)))
 const digest = key.digest('hex')
 const cache = join(target, 'accuracy-key')
 const output = join(generated, 'accuracy.json')
 if (!existsSync(output) || !existsSync(cache) || readFileSync(cache, 'utf8') !== digest) {
-  const examples = join(source, 'apps/cli/examples')
-  mkdirSync(examples, { recursive: true })
-  copyFileSync(join(import.meta.dirname, 'accuracy.rs'), join(examples, 'accuracy.rs'))
-  const totals = execFileSync('cargo', ['run', '--locked', '--quiet', '-p', 'oakentower-cli', '--example', 'accuracy'], {
-    cwd: source, env: { ...process.env, CARGO_TARGET_DIR: target }, stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8',
+  const totals = execFileSync('cargo', ['run', '--locked', '--quiet', '-p', 'oakentower-combat', '--example', 'accuracy'], {
+    cwd: source, env: { ...process.env, CARGO_TARGET_DIR: target, OAKEN_DATA_DIR: source }, stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8',
   })
   const { initSync, Simulator } = await import('./generated/oakentower_wasm.js')
   initSync({ module: readFileSync(join(generated, 'oakentower_wasm_bg.wasm')) })

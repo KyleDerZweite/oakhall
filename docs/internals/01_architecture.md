@@ -16,8 +16,8 @@ the winner to `placement.finish` for the two complete layouts. Errors keep the `
 Show the seed with every simulated result.
 
 `packages/data` imports item records and sprites from the same commit, which `source.ts`
-pins. The build replays each fixture with seeds 0 through 39 using the pinned Rust
-simulator. Compare both final HP values including negative HP. Only totals reach the site.
+pins. The build runs the accuracy example from `oakentower-combat`. It checks the winner and
+final HP for both sides, including negative HP, across seeds 0 through 39. Only totals reach the site.
 Old Combat links include both towers, so the reader ignores the optional fight ID.
 
 `apps/web/src/core/fight.ts` translates between the towers of the site and those of the API.
