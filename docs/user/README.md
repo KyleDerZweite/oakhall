@@ -16,7 +16,7 @@ Discord server, oaken.gg and the Oaken Tower Wiki. You can also find these links
 ## Combat simulator
 
 The start page under **Simulator** opens your last build, empty towers, the Oak or
-a recorded fight. Under **Combat** you build two towers, or fight the Oak to measure damage. Every click on Fight
+a recorded fight. Under **Combat** you build two towers, or fight the Oak to measure damage. Every click on **Fight**
 simulates 40 fights with new seeds and shows the one in the middle, sorted by HP
 lead. Against the Oak, it is sorted by length. In a duel, the
 line below the result says how many of the 40 you win.
@@ -26,7 +26,7 @@ line below the result says how many of the 40 you win.
 - Select a slot, then click an item. You can also drag items between slots.
 - With a slot in focus, use the arrow keys to move, `0` to `3` to set the star
   level and Delete to clear it.
-- Change single stats, the slot type, HP, start Shield, level and perks of each tower. The slot list
+- Change single stats, the slot type, HP, starting Shield, level and perks of each tower. The slot list
   shows the bonus on the day you set.
 - Use **Add stat** to give an item a stat it does not normally have.
   Set **Rotation** if you turned an item, since some items act on the slot they face.

@@ -206,7 +206,7 @@ export function team(now: State): Member[] {
 /** Heavy Armor starts a fight with Shield. How much is up to the player to enter. */
 const givesShield = ({ id, option }: Tower['meets'][string]) => !!encounters.find(entry => entry.id === id)?.options[option]?.effects.some(effect => effect.rule === 'fight_shield')
 /** Abilities and slots in this fight that the simulator leaves out. */
-export const missing = (now: State) => [...new Set([now.player, rival(now)].flatMap(({ items, kinds, meets, shield }) => [...shield ? [] : Object.values(meets).filter(givesShield).map(() => 'the Shield of Heavy Armor'), ...items.flatMap((placed, n) => !placed ? [] : [
+export const missing = (now: State) => [...new Set([now.player, rival(now)].flatMap(({ items, kinds, meets, shield }) => [...shield ? [] : Object.values(meets).filter(givesShield).map(() => 'Shield from Heavy Armor'), ...items.flatMap((placed, n) => !placed ? [] : [
   ...(support(item(placed.id), placed.star) === 'missing' ? [item(placed.id).display_name] : []), ...(slotSupport(kinds[n]) === 'missing' ? [slotName(kinds[n])] : []),
 ])]))]
 
