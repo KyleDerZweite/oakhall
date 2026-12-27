@@ -357,7 +357,7 @@ export const findings = (() => {
 export const about = [
   { title: 'Data', text: `Items, sprites, shop odds, recorded fights and the combat code come from oakentower-rs, for game version ${version}.` },
   { title: 'Fights', text: `Each click on Fight runs ${runs} fights with new seeds. You see the one with the median HP lead, or the median length against the Oak. Win counts and averages cover all ${runs}.` },
-  { title: 'Item order', text: 'At the selected speed, short simulations narrow the field. Longer simulations compare the finalists with your current order. Against a rival, win rate comes first and average HP lead breaks ties. Against the Oak, the score combines early damage, sustained damage and gains for the next fight.' },
+  { title: 'Item order', text: 'At the selected speed, short simulations narrow the field. Longer simulations compare the finalists with your current order. The search can miss an order that is almost as good or slightly better. Against a rival, win rate comes first and average HP lead breaks ties. Against the Oak, there are two goals: damage in the first 30 s of game time (15 s at 2x), and total damage until your tower falls. Both count all HP the Oak loses, including Sudden Death.' },
   { title: 'Build codes', text: 'A code does not include the day. Check the estimate before you fight. Wild Magic needs the active packs for the run.' },
   { title: 'Accuracy', text: `Simulator accuracy shows how often the simulator predicts the winner and matches the final HP of both towers.` },
   { title: 'Not here', text: 'No tier lists or player statistics. We have no data on other players.' },

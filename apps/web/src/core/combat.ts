@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { call,SimulatorError,type Placement,type Rotation,type Side } from '@oakhall/simulator';
+import { call,SimulatorError,type Api,type OakPlacement,type Placement,type Rotation,type Side } from '@oakhall/simulator';
 import { encounters,item,items,number,packs as catalogPacks,perks,slots as slotTypes,slotSupport,support,type Item } from './data';
-import { emptyTower,fromApi,placeItems,runBatch,runTrace,setupOf,toApi,type Batch,type Progress,type Trace } from './fight';
+import { emptyTower,fromApi,placeAgainstOak,placeItems,runBatch,runTrace,setupOf,toApi,type Batch,type Progress,type Trace } from './fight';
 import { maxSeed } from './run/seed';
 
 export const directions = ['up', 'right', 'down', 'left'] as const satisfies readonly Rotation[]
@@ -15,10 +15,13 @@ export type Spot = { side: Side; slot: number }
 export type Result = { key: string; mode: Mode; trace: Trace; batch: Batch; /** The simulated fight on show: HP of both sides and seconds. */ shown: Batch['samples'][number]; team: Member[]; startHp: [number, number] }
 export type Member = { id: number; side: Side; slot: number; star: number; item: Item }
 export type Order = { items: (Placed | null)[]; score: Placement['score'] }
+export type Goal = 'opening' | 'total'
+/** One order against the Oak. `best` lists the goals it wins, `key` is the build that uses it. */
+export type OakOrder = { id: 'now' | 'both' | Goal; best: Goal[]; key: string; items: (Placed | null)[]; opening: number; total: number; unfinished: number }
 export type State = {
   mode: Mode; day: number; estimated?: boolean; packs?: string[]; /** Game speed. Some rules of the game differ between 1x and 2x. */ speed: 1 | 2; player: Tower; opponent: Tower; spot: Spot
   result: Result | null; running: boolean; error: string
-  orders: { key: string; now: Order; best: Order } | null; ordering: Progress & { stopped: boolean } | null
+  orders: { key: string; now: Order; best: Order } | null; oakOrders: OakOrder[] | null; ordering: Progress & { stopped: boolean } | null
 }
 
 export const sides = ['player', 'opponent'] as const
@@ -32,7 +35,7 @@ function starter(id: string): Tower {
 
 const initial = (): State => ({
   mode: 'duel', day: 10, speed: 2, player: starter('novice_blade'), opponent: starter('bone_club'), spot: { side: 'player', slot: 0 },
-  result: null, running: false, error: '', orders: null, ordering: null,
+  result: null, running: false, error: '', orders: null, oakOrders: null, ordering: null,
 })
 const storeKey = 'oakhall-combat'
 let state: State = load()
@@ -134,11 +137,16 @@ export const actions = {
     const now = state
     set({ ordering: { done: 0, total: 0, finishing: false, stopped: false }, error: '' })
     try {
-      const result = await placeItems(setupOf(now), progress => {
+      const report = (progress: Progress) => {
         if (!state.ordering || state.ordering.stopped) return false
         set({ ordering: { ...progress, stopped: false } })
         return true
-      })
+      }
+      if (now.mode === 'oak') {
+        const found = await placeAgainstOak(setupOf(now), report)
+        return set({ ordering: null, ...(found && !combatSnapshot().ordering?.stopped && { oakOrders: compareOak(now, found) }) })
+      }
+      const result = await placeItems(setupOf(now), report)
       if (!result || combatSnapshot().ordering?.stopped) return set({ ordering: null })
       const order = ({ items, score }: Placement): Order => ({ items: reorder(now.player.items, items), score })
       set({ orders: { key: keyOf(now), now: order(result.current), best: order(result.best) }, ordering: null })
@@ -148,8 +156,8 @@ export const actions = {
   },
   /** Ends the search after the current block. */
   stopOrder: () => state.ordering && set({ ordering: { ...state.ordering, stopped: true } }),
-  /** Moves the items to the best order found and repeats the fights with the same seeds. */
-  useOrder(order: Order) {
+  /** Moves the items to an order from the search and repeats the fights with the same seeds. */
+  useOrder(order: Pick<Order, 'items'>) {
     const start = state.result?.batch.start ?? 0
     tower('player', () => ({ items: order.items }))
     return actions.runFrom(start)
@@ -183,6 +191,24 @@ export function reorder(items: (Placed | null)[], places: Pick<Placement['items'
   return next
 }
 export const keyOf = ({ mode, day, speed, packs, player, opponent }: State) => JSON.stringify([mode, day, speed, packs, player, mode === 'duel' && opponent])
+/** The orders to compare against the Oak, the current one first. An order that wins both goals appears once. */
+export function compareOak(now: State, { current, best_opening, best_total }: Pick<Api['placement.oak_finish'][1], 'current' | 'best_opening' | 'best_total'>): OakOrder[] {
+  const row = (id: OakOrder['id'], { layout, opening_damage, total_damage, unfinished }: OakPlacement, items: OakOrder['items']): OakOrder => ({
+    id, items, unfinished, opening: opening_damage, total: total_damage, key: keyOf({ ...now, player: { ...now.player, items } }),
+    best: [...best_opening.layout === layout ? ['opening' as const] : [], ...best_total.layout === layout ? ['total' as const] : []],
+  })
+  const better = (id: OakOrder['id'], order: OakPlacement) => order.layout === current.layout ? [] : [row(id, order, reorder(now.player.items, order.items))]
+  return [row('now', current, now.player.items), ...best_opening.layout === best_total.layout ? better('both', best_total) : [...better('opening', best_opening), ...better('total', best_total)]]
+}
+/** The order in the tower. Without one, the build changed since the search. */
+export const oakOrderInUse = (now: State) => now.oakOrders?.find(({ key }) => key === keyOf(now))
+/** Difference in percent, with more digits for tiny ones. */
+export function difference(value: number, base: number) {
+  if (!base) return ''
+  const percent = (value / base - 1) * 100
+  const text = number(percent, Math.abs(percent) < .1 ? 2 : 1)
+  return `${percent > 0 && text !== '0' ? '+' : ''}${text === '-0' ? '0' : text}%`
+}
 /** The Oak has no items. It takes damage until the player falls. */
 const oak: Tower = emptyTower(0)
 export const rival = (now: State) => now.mode === 'oak' ? oak : now.opponent

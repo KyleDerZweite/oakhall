@@ -33,6 +33,17 @@ type PlacementSetup = Pick<FightSetup, 'day' | 'speed' | 'packs'> & { tower: Api
 export type LayoutScore = { layout: number; score: number }
 export type Placement = { items: { id: number; slot: number; rotation: Rotation | null }[]; score: { total: number; burst_dps?: number; sustained_dps?: number; carry_gain?: number; win_rate?: number; hp_lead?: number } }
 
+/** Mean HP the Oak lost, Sudden Death included: in the first 30 s of game time, and until the tower falls. */
+export type OakScore = { layout: number; opening_damage: number; total_damage: number }
+/** Layout 0 is the current one. `unfinished` counts the fights that hit the time limit, out of `oakFights`. */
+export type OakPlacement = OakScore & { items: Placement['items']; unfinished: number }
+export const oakFights = 32
+/** What the simulator leaves out of a fight or cannot prove. `detail` is for developers. */
+export type SupportNote = {
+  side: Side; coverage: 'unsupported' | 'missing_input' | 'out_of_combat' | 'unconfirmed'; missing?: 'price' | 'level' | 'start_shield' | 'packs'; detail?: string
+  part: { type: 'item'; id: number; item: string; star: number; slot: number } | { type: 'slot'; slot: number; kind: string } | { type: 'encounter'; id: string }
+}
+
 /* Build codes */
 export type CodeWarning = { code: string; message: string; slot: number | null; field: string | null }
 
@@ -64,6 +75,9 @@ export type Api = {
   'placement.score': [{ setup: PlacementSetup; block: { offset: number; count: number } }, { layouts: number; scored: number; candidates: LayoutScore[] }]
   'placement.compare': [{ setup: PlacementSetup; candidates: LayoutScore[]; block: { offset: number; count: number } }, { finalists: number; compared: LayoutScore[] }]
   'placement.finish': [{ setup: PlacementSetup; candidates: LayoutScore[] }, { current: Placement; best: Placement }]
+  'placement.oak_score': [{ setup: FightSetup; block: { offset: number; count: number } }, { layouts: number; scored: number; candidates: OakScore[] }]
+  'placement.oak_compare': [{ setup: FightSetup; candidates: OakScore[]; block: { offset: number; count: number } }, { finalists: number; compared: OakScore[] }]
+  'placement.oak_finish': [{ setup: FightSetup; candidates: OakScore[] }, { current: OakPlacement; best_opening: OakPlacement; best_total: OakPlacement; notes: SupportNote[] }]
   'build_code.decode': [{ code: string }, { tower: ApiTower; estimated_day: number | null; warnings: CodeWarning[] }]
   'build_code.encode': [{ tower: ApiTower; date: { year: number; month: number; day: number } }, { code: string }]
   'shop.start': [{ setup: ShopSetup; random: Random }, ShopStep]
