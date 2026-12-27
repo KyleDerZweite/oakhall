@@ -4,7 +4,7 @@
 <p align="center"><a href="LICENSE">AGPL v3</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="docs/README.md">Docs</a></p>
 
 Oakhall runs the combat simulator from [oakentower-rs](https://github.com/KyleDerZweite/oakentower-rs)
-in the browser and compares it with recorded fights. It also has a
+in the browser. When the site is built, Oakhall compares the simulator with all recorded fights. It also has a
 wiki with every item at each star level and the odds behind shops, chests and presents.
 
 The [user guide](docs/user/README.md) explains every page.

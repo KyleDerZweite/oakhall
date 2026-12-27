@@ -40,7 +40,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: packages/simulator/generated
-          key: simulator-${{ runner.os }}-rust${{ steps.pin.outputs.rust }}-bindgen${{ env.WASM_BINDGEN }}-${{ hashFiles('packages/simulator/build.ts') }}-${{ steps.pin.outputs.revision }}
+          key: simulator-${{ runner.os }}-rust${{ steps.pin.outputs.rust }}-bindgen${{ env.WASM_BINDGEN }}-${{ hashFiles('packages/simulator/build.ts', 'packages/simulator/accuracy.rs', 'packages/simulator/health.ts') }}-${{ steps.pin.outputs.revision }}
       - name: Cache Cargo packages and build output
         if: steps.simulator.outputs.cache-hit != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

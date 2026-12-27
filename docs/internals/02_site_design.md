@@ -68,7 +68,7 @@ the row number strip on the left, and dark gaps separate the blocks.
 - There is one search, `core/command.tsx`. Pages add filters, not a second search.
 - Rarities use their color and packs their tag everywhere, also in dropdowns.
 - A fight shows one simulated fight: the one with the median HP lead of 40. Do not
-  chart all of them there. The accuracy page shows the spread.
+  chart all of them there. The accuracy page shows totals for all recorded fights.
 
 Spacing uses 4, 8, 12, 16, 24 and 32 px. Corners are square. Hover, focus,
 selection and transition times are defined once, under States in `sheet.css`.

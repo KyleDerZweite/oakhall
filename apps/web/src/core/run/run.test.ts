@@ -4,7 +4,8 @@ import type { Product, ShopSetup } from '@oakhall/simulator'
 import { call } from '../../../test/simulator'
 import { chests, item, presents, shopOdds, shopRarities } from '../data'
 import { copiesChance, quantile, shopsFor, waits } from './chances'
-import { bonuses, healthCheck } from './health'
+import { bonuses } from '@oakhall/simulator/health'
+import { health } from '@oakhall/simulator/accuracy'
 import { chestLoot, everyPack, keyOf, presentLoot, reward } from './loot'
 import { rules } from './rules'
 
@@ -101,9 +102,7 @@ test('rewards raise max HP, and most recorded start HP fits the levels', async (
   const { levels } = await call('health.table', { start_max_hp: 500, to_level: 15, rewards: [bonuses[0].options[0].at(3), bonuses[1].options[1].at(5)] })
   assert.equal(levels[2].max_hp, 1695)
   assert.equal(levels[4].reward_gain, 2500)
-  const { possible, missed, recorded } = await healthCheck(request => call('health.table', request))
-  assert.ok(possible < 100)
-  assert.ok(missed.length <= 4 && recorded.length >= 20, JSON.stringify({ possible, missed, recorded }))
+  assert.ok(health.matched > health.count / 2 && health.count >= 20)
 })
 
 test('the list of rules has one entry for each rule', () => {

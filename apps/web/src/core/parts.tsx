@@ -2,11 +2,11 @@ import { useEffect,useMemo,useState,useSyncExternalStore,type ReactNode } from '
 import { ArrowLeftRight,ArrowRight,Check,Link2,Search,Trash2,X } from 'lucide-react'
 import { SimulatorError,type Side } from '@oakhall/simulator'
 import {
-ability,chance,compare,emptyQuery,entries,fights,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,pool,quirks,rarities,related,rollChance,search,seenChance,siblings,stars,version,
-shopOdds,shopRarities,slotEffect,slots,slotSupport,support,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query,type Verdict
+ability,chance,emptyQuery,entries,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,pool,quirks,rarities,related,rollChance,search,seenChance,siblings,stars,version,
+shopOdds,shopRarities,slotEffect,slots,slotSupport,support,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query
 } from './data'
-import { actions,directions,keyOf,quirkEffects,missing,recorded,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
-import { meetDays,recordedSetup,runBatch,type Batch } from './fight'
+import { actions,directions,keyOf,quirkEffects,missing,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
+import { meetDays } from './fight'
 import { Scroll } from './scroll'
 import { Choice,Face,Picker,Slider,Stepper } from './ui'
 
@@ -214,14 +214,13 @@ export function RunButton({ children }: { children?: ReactNode }) {
 export function Tools() {
   const state = useCombat()
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
-  const options = fights.map(({ id, fixture }) => ({ value: id, name: `Fight ${id}`, note: `${number(fixture.player.start_hp)} against ${number(fixture.opponent.start_hp)} HP` }))
   const copy = async () => {
     try { await navigator.clipboard.writeText(shareLink()); setCopied('yes') } catch { setCopied('no') }
     setTimeout(() => setCopied(null), 2500)
   }
   const wild = [state.player, rival(state)].some(tower => tower.items.some(item => item?.id === 'wild_magic'))
   const active = state.packs ?? []
-  return <><div className="tools"><Picker label="Recorded fight" none="Your own build" value={state.fight} options={options} onChange={id => id && actions.load(id)} />
+  return <><div className="tools">
     <Stepper label={state.estimated ? 'Day (estimated)' : 'Day'} value={state.day} min={1} max={99} onChange={actions.day} />
     <Choice label="Game speed" value={state.speed} options={[{ value: 1, name: '1x', title: 'Normal game speed' }, { value: 2, name: '2x', title: 'Double game speed' }]} onChange={actions.speed} />
     {state.mode === 'duel' && <button type="button" className="quiet" onClick={actions.flip}><ArrowLeftRight />Swap sides</button>}
@@ -249,16 +248,13 @@ export function Damage({ result, side }: { result: Result; side: Side }) {
   return <div className="damage" data-side={side}><h3>{sideName(side, result.mode)}<small>{number(total)} damage</small></h3>
     {list.length ? <ul>{list.map(row => <li key={row.id} style={{ '--share': row.damage / best } as React.CSSProperties}><img src={row.item.image} alt="" /><a href={pathOf(row.item)}>{row.item.display_name}</a><small>{row.triggers} {row.triggers === 1 ? 'trigger' : 'triggers'}</small><b>{number(row.damage)}</b><i /></li>)}</ul> : <p>No items in this tower.</p>}</div>
 }
-/** Facts below the headline: how the runs ended, plus the recording if this is one. */
+/** Facts below the headline: how the simulated fights ended. */
 export function Ending({ result }: { result: Result }) {
-  const state = useCombat()
   const sum = summary(result)
-  const real = result.mode === 'duel' ? recorded(state.fight) : undefined
   const { batch } = result
   return <table className="ending"><thead><tr><th />{(result.mode === 'oak' ? ['Damage per second', 'You survive', 'Total damage'] : ['Your HP left', 'Rival HP left', 'Length']).map(name => <th key={name}>{name}</th>)}</tr></thead><tbody>
     <tr><th>Simulated, {batch.fights} fights</th>{result.mode === 'oak' ? <><td>{number(sum.dps)}</td><td>{number(sum.seconds, 1)} s</td><td>{number(sum.dealt)}</td></>
       : <><td>{number(batch.playerHp.mean)} <small>± {number(batch.playerHp.stdDev)}</small></td><td>{number(batch.opponentHp.mean)} <small>± {number(batch.opponentHp.stdDev)}</small></td><td>{number(batch.seconds.mean, 1)} s</td></>}</tr>
-    {real && <tr><th>Recorded in game</th><td>{number(real.player.end_hp)}</td><td>{number(real.opponent.end_hp)}</td><td>{real.duration_sec ? number(real.duration_sec, 1) + ' s' : 'Unknown'}</td></tr>}
   </tbody></table>
 }
 
@@ -326,23 +322,6 @@ export function useRewards() {
   return { target, want, rows: target ? all.filter(row => row.entry.links.includes(target.ref)) : all, picker: <Picker label="Reward" none="Any" value={wanted} options={options} onChange={want} /> }
 }
 
-export type Row = { id: string; n: number; batch?: Batch; result?: ReturnType<typeof compare> }
-let finished: Record<string, Batch> = {}
-/** Runs every recorded fight once per visit and compares the outcome with the recording. */
-export function useAccuracy() {
-  const [batches, setBatches] = useState(finished)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let live = true
-    for (const fight of fights) if (!finished[fight.id]) runBatch(recordedSetup(fight), 0, runs).then(result => { finished = { ...finished, [fight.id]: result }; if (live) setBatches(finished) }, reason => live && setError(String(reason.message ?? reason)))
-    return () => { live = false }
-  }, [])
-  const rows: Row[] = fights.map((fight, n) => ({ id: fight.id, n, batch: batches[fight.id], result: batches[fight.id] && compare(fight, batches[fight.id]) }))
-  const count = (verdict: Verdict) => rows.filter(row => row.result?.verdict === verdict).length
-  const done = rows.filter(row => row.result).length
-  return { rows, count, done, total: fights.length, error, winners: done - count('winner') }
-}
-export type Accuracy = ReturnType<typeof useAccuracy>
 /** What each game quirk changes in the fight that is set up on the Combat page. */
 export function useQuirks() {
   const state = useCombat()
@@ -356,15 +335,6 @@ export function useQuirks() {
   }, [])
   return { effects, error, done: Object.keys(effects).length }
 }
-export const FightLink = ({ id, children }: { id: string; children: ReactNode }) => <a href="/sim/combat/" onClick={() => actions.load(id)}>{children}</a>
-/** What stands out about a recorded fight, for lists that lead into the simulator. */
-export const fightCards = fights.map(({ id, fixture }) => {
-  const { player, opponent, winner, duration_sec: seconds } = fixture
-  const team = (side: Side) => fixture[side].slots.flatMap(slot => slot.item ? find(slot.item.slug) ?? [] : [])
-  const left = winner === 'opponent' ? opponent : player
-  return { id, winner, seconds, hp: [player.start_hp, opponent.start_hp] as const, end: [player.end_hp, opponent.end_hp] as const, player: team('player'), opponent: team('opponent'), margin: left.end_hp / left.start_hp }
-})
-/** Ways to start a fight. Each one prepares the towers, then the link opens the simulator. */
 export const starts = [
   { id: 'keep', name: 'Continue your build', text: 'Both towers are still as you left them.', act: () => {} },
   { id: 'empty', name: 'Start with empty towers', text: 'Pick six items for each side.', act: () => { actions.mode('duel'); actions.clear('player'); actions.clear('opponent') } },
@@ -389,12 +359,10 @@ export const about = [
   { title: 'Fights', text: `Each click on Fight runs ${runs} fights with new seeds. You see the one with the median HP lead, or the median length against the Oak. Win counts and averages cover all ${runs}.` },
   { title: 'Item order', text: 'At the selected speed, short simulations narrow the field. Longer simulations compare the finalists with your current order. Against a rival, win rate comes first and average HP lead breaks ties. Against the Oak, the score combines early damage, sustained damage and gains for the next fight.' },
   { title: 'Build codes', text: 'A code does not include the day. Check the estimate before you fight. Wild Magic needs the active packs for the run.' },
-  { title: 'Accuracy', text: `We replay ${fights.length} recorded fights and compare the HP at the end. The accuracy page shows all of them, including the wrong ones.` },
+  { title: 'Accuracy', text: `Simulator accuracy shows how often the simulator predicts the winner and matches the final HP of both towers.` },
   { title: 'Not here', text: 'No tier lists or player statistics. We have no data on other players.' },
 ]
 
-export const verdictShort: Record<Verdict, string> = { exact: 'Exact HP', inside: 'HP in range', outside: 'HP off', winner: 'Wrong winner' }
-export const Verdicts = ({ data }: { data: Accuracy }) => <ul className="verdicts">{(['exact', 'inside', 'outside', 'winner'] as const).map(verdict => <li key={verdict} data-verdict={verdict}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</li>)}</ul>
 /** The towers as plain pictures, for previews. */
 export function MiniTower({ side }: { side: Side }) {
   const state = useCombat()

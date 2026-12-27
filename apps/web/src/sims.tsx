@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { call, SimulatorError, type Credits, type LuckyShop, type Offer as Goods, type Product, type SavedShop, type ShopSetup as Rules, type ShopStep } from '@oakhall/simulator'
 import { ability, chance, find, item, label, luckByDay, maxLuck, number, pool as shopItems, shopOdds, shopRarities, shopSize, stars } from './core/data'
 import { copiesChance, quantile, shopsFor, waits } from './core/run/chances'
-import { bonuses, healthCheck, type Bonus, type HealthCheck } from './core/run/health'
+import { bonuses, type Bonus } from '@oakhall/simulator/health'
+import { health } from '@oakhall/simulator/accuracy'
 import { chestLoot, choosable, everyPack, keyOf, presentLoot, reward, type Loot } from './core/run/loot'
 import { newSeed } from './core/run/seed'
 import { tries, useAsync, useCall, useSearches } from './core/run/use'
@@ -299,8 +300,7 @@ export function Health() {
   const start = { start_max_hp: setup.start, to_level: levels }
   const table = useCall('health.table', { ...start, rewards: own.map(({ reward }) => reward) })
   const plain = useCall('health.table', { ...start, rewards: [] })
-  const check = useAsync('check', () => healthCheck(request => call('health.table', request)))
-  const error = table.error ?? plain.error ?? check.error
+  const error = table.error ?? plain.error
   const rows = (table.value?.levels ?? []).map((row, n) => ({
     level: row.level, xp: row.total_xp, next: row.xp_to_next, income: row.income, gain: row.level_gain, bonus: row.reward_gain, hp: row.max_hp,
     more: row.max_hp - (plain.value?.levels[n].max_hp ?? row.max_hp), from: own.filter(({ reward }) => reward.level === row.level),
@@ -321,6 +321,5 @@ export function Health() {
       <Input name="Other"><Stepper label="Max HP" icon="/sprites/ui/health.webp" value={setup.extra.hp} min={0} max={50000} step={50} onChange={hp => put({ ...setup, extra: { ...setup.extra, hp } })} />{setup.extra.hp > 0 && <Stepper label="At level" value={setup.extra.level} min={1} max={levels} onChange={level => put({ ...setup, extra: { ...setup.extra, level } })} />}</Input></Inputs></section>
       <section><h2 className="title">Max HP by level</h2>{error && <p role="alert">{failed(error)}</p>}<div className="spread" data-old={table.old || undefined}><Columns name="HP" unit="Level" list={rows.map(row => ({ id: row.level, value: row.hp, name: String(row.level), text: number(row.hp), on: row.bonus > 0, fx: `Level ${row.level}: ${number(row.hp)} max HP${row.bonus ? `, ${number(row.bonus)} of it from ${row.from.map(({ name }) => name).join(' and ')}` : ''}.` }))} /></div></section></div>
     <h2 className="title">Level by level</h2><Cells name="Health" cols={cols} rows={rows} id={row => String(row.level)} mark={row => row.bonus > 0} />
-    {check.value && <Fit {...check.value} />}</>
+    <h2 className="title">Does it fit real fights?</h2><p className="fit"><b>{health.matched} of {health.count}</b> distinct starting HP values below {number(health.below)} in recorded fights match the level formula with at most one Priest reward.</p></>
 }
-const Fit = ({ recorded, missed, possible, below }: HealthCheck) => <><h2 className="title">Does it fit real fights?</h2><p className="fit" {...fx('Health!Fit', `= matches / recorded = ${recorded.length - missed.length} / ${recorded.length}. No match for ${missed.map(hp => number(hp)).join(', ')}. The level formula allows only ${possible} values below ${number(below)} HP, so chance does not explain it. The rest may come from potions, items or other rewards.`)}><b>{recorded.length - missed.length} of {recorded.length}</b> start HP values below {number(below)} in recorded fights match with at most one Priest reward. Higher values prove nothing because too many combinations fit.</p></>

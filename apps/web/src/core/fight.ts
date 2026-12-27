@@ -1,6 +1,6 @@
 /** Translates between the towers of the site and those of the simulator. */
 import { call, type ApiTower, type FightSetup, type LayoutScore, type Side } from '@oakhall/simulator'
-import { encounters, item, type Fight, type FightSide } from './data'
+import { encounters, item } from './data'
 import type { Placed, State, Tower } from './combat'
 
 const encounterOptions = encounters.flatMap(({ id, first_day, options }) => options.map(({ locale_key }, option) => ({ key: locale_key, id, option, day: first_day })))
@@ -56,33 +56,10 @@ export function fromApi({ max_hp, start_shield, level, shock_damage, perks = [],
     }),
   }
 }
-const statsOfRecord = ({ cooldown, damage, crit_percent: crit, debuffs }: NonNullable<FightSide['slots'][number]['item']>) => ({ cooldown, damage, crit, ...debuffs })
-export function fromRecord(side: FightSide): Tower {
-  const tower = emptyTower(side.start_hp)
-  for (const { slot_index, item: placed } of side.slots) {
-    if (!placed) continue
-    const star = Math.max(0, placed.tier - 1)
-    tower.items[slot_index] = { id: placed.slug, star, stats: changed(placed.slug, star, statsOfRecord(placed)) }
-  }
-  return tower
-}
-
 const count = (tower: Tower) => tower.items.filter(Boolean).length
 export const setupOf = ({ mode, day, speed, player, opponent, packs }: Pick<State, 'mode' | 'day' | 'speed' | 'packs' | 'player' | 'opponent'>): FightSetup => ({
   day, speed, packs, player: toApi(player), opponent: mode === 'oak' ? { type: 'oak' } : { type: 'tower', tower: toApi(opponent, count(player) + 1) },
 })
-/** A recorded fight with the exact values of the recording. All of them ran at 2x speed. The recordings name no day. */
-export function recordedSetup({ fixture }: Fight): FightSetup {
-  let id = 1
-  const side = ({ start_hp, slots }: FightSide): ApiTower => {
-    const filled = slots.filter(slot => slot.item).sort((a, b) => a.slot_index - b.slot_index)
-    const own: NonNullable<ApiTower['slots']> = Array.from({ length: 6 }, () => ({}))
-    for (const { slot_index, item: placed } of filled) own[slot_index] = { item: { id: id++, item: placed!.slug, star: placed!.tier - 1, stats: JSON.parse(JSON.stringify(statsOfRecord(placed!))) } }
-    return { max_hp: start_hp, slots: own }
-  }
-  return { day: 1, speed: 2, player: side(fixture.player), opponent: { type: 'tower', tower: side(fixture.opponent) } }
-}
-
 /* Results */
 export type Estimate = { mean: number; stdDev: number }
 export type Batch = {

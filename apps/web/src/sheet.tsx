@@ -5,14 +5,14 @@ import './sheet.css'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, ArrowRight, ExternalLink, Pause, Play } from 'lucide-react'
 import { actions,keyOf,runs,sideName,team,type Order,type Result } from './core/combat'
-import { burst, isLoot, rate, kindName, tags, ability, chance, entries, fights, find, holders, items, kinds, label, number, packs, pathOf, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, verdictText, version, type Entry, type Item, type Kind } from './core/data'
+import { burst, isLoot, rate, kindName, tags, ability, chance, entries, find, holders, items, kinds, label, number, packs, pathOf, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, version, type Entry, type Item, type Kind } from './core/data'
 import type { Design } from './core/design'
 import {
-abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,FightLink,GameCode,fightCards,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Palette,RunButton,
-ShopSlider,SlotButton,StartLink,starts,starOptions,supportText,Tools,TowerStats,useAccuracy,useFirstRun,useOdds,useQuirks,useResult,useRewards,useStar,useWiki,verdictShort,Verdicts,vitals,waitText,type Accuracy as Checked,type LootRow,type Row,
+abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,GameCode,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Palette,RunButton,
+ShopSlider,SlotButton,StartLink,starts,starOptions,supportText,Tools,TowerStats,useFirstRun,useOdds,useQuirks,useResult,useRewards,useStar,useWiki,vitals,waitText,type LootRow,
 } from './core/parts'
 import { Picker, Choice, Face, SeedBox, Tag } from './core/ui'
-import { Team } from './core/blocks'
+import accuracy from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
 import { rules, statusText } from './core/run/rules'
@@ -188,8 +188,6 @@ function Life({ result, at, onAt }: { result: Result; at: number | null; onAt: (
 
 export const Head = ({ title, text, hidden, children }: { title: string; text?: ReactNode; /** The tabs already show the name. */ hidden?: boolean; children?: ReactNode }) => <header className="head" data-hidden={hidden || undefined}><div><h1>{title}</h1>{text && <p>{text}</p>}</div>{children}</header>
 
-/** One square for every recorded fight, colored by how well the simulator does. */
-const Squares = ({ data }: { data: Checked }) => <div className="squares">{data.rows.map(({ id, result }) => <FightLink key={id} id={id}><i data-verdict={result?.verdict} {...fx(`Accuracy!A${id}`, `Fight ${id}. ${result ? verdictText[result.verdict] + '.' : 'Running.'}`)}>{id}</i></FightLink>)}</div>
 
 /** Every kind of entry as a picture. */
 const KindLinks = () => <ul className="kind-links">{section('wiki').links.map(link => <li key={link.path}><a href={link.path}><img src={link.image} alt="" /><b>{link.name}</b><small>{link.count}</small></a></li>)}</ul>
@@ -202,12 +200,12 @@ const parse = (range: string) => {
   const [from, to = from] = range.split(':').map(ref => [ref.charCodeAt(0) - 64, +ref.slice(1)])
   return { x: from[0], y: from[1], w: to[0] - from[0] + 1, h: to[1] - from[1] + 1 }
 }
-type CellProps = { at: string; say?: string; href?: string; type?: string; rarity?: string; verdict?: string; bar?: number; first?: boolean; act?: () => void; children?: ReactNode }
+type CellProps = { at: string; say?: string; href?: string; type?: string; rarity?: string; bar?: number; first?: boolean; act?: () => void; children?: ReactNode }
 /** One block of the home sheet. `say` is what the formula bar shows for it. */
-function At({ at, say, href, type, rarity, verdict, bar, first, act, children }: CellProps) {
+function At({ at, say, href, type, rarity, bar, first, act, children }: CellProps) {
   const { x, y, w, h } = parse(at)
   const own = {
-    className: 'block', 'data-at': at, 'data-type': type, 'data-rarity': rarity, 'data-verdict': verdict, 'data-bar': bar === undefined ? undefined : true, ...(say ? fx('Home!' + at.split(':')[0], say) : {}),
+    className: 'block', 'data-at': at, 'data-type': type, 'data-rarity': rarity, 'data-bar': bar === undefined ? undefined : true, ...(say ? fx('Home!' + at.split(':')[0], say) : {}),
     style: { gridArea: `${y + 1}/${x + 1}/span ${h}/span ${w}`, '--w': w, ...(bar === undefined ? {} : share(bar)) } as CSSProperties,
   }
   return href ? <a href={href} onClick={act} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} {...own}>{children}</a> : <div tabIndex={say ? first ? 0 : -1 : undefined} {...own}>{children}</div>
@@ -258,16 +256,31 @@ const homeOdds = [
   { name: 'Epic or better', rarity: undefined, value: (n: number) => (shopOdds[n][2] + shopOdds[n][3]) / 100, say: (n: number) => `= ${letter(n + 12)}9 + ${letter(n + 12)}10 = ${shopOdds[n][2]}% + ${shopOdds[n][3]}%` },
   { name: 'See a Legendary', rarity: undefined, value: (n: number) => seenChance(shopOdds[n][3] / 100, 1), say: (n: number) => `= 1 - (1 - ${letter(n + 12)}10) ^ ${shopSize} = ${chance(seenChance(shopOdds[n][3] / 100, 1))}. Estimated chance for at least one Legendary in a shop with ${shopSize} items.` },
 ]
-const verdicts = ['exact', 'inside', 'outside', 'winner'] as const
+const { combat, oak } = accuracy
+const total = combat.count + oak.count
+const results: [string, number][] = [
+  ['Recorded fights', total],
+  ['Duels', combat.count],
+  ['Right winner', combat.right],
+  ['Wrong winner', combat.count - combat.right],
+  ['Exact HP in duels', combat.exact],
+  ['HP off in duels', combat.count - combat.exact],
+  ['Fights against the Oak', oak.count],
+  ['Exact HP against the Oak', oak.exact],
+  ['HP off against the Oak', oak.count - oak.exact],
+]
+const Totals = () => <Cells name="Accuracy" rows={results} id={row => row[0]} cols={[
+  { key: 'measure', head: 'Result', cell: row => row[0] },
+  { key: 'count', head: 'Fights', cell: row => number(row[1]), fx: row => `${row[0]}: ${number(row[1])}` },
+]} />
+
 function Home() {
   const [star, setStar] = useState(0)
   const [at, setAt] = useState<number | null>(null)
   const { state, result, sum } = useResult()
-  const data = useAccuracy()
   const rows = useRows()
   useFirstRun()
   const best = useMemo(() => items.filter(item => rate(item, star)).sort((a, b) => rate(b, star)! - rate(a, star)!).slice(0, 7), [star])
-  const checked = data.done >= data.total
   return <div className="home" style={{ '--rows': rows } as CSSProperties}>
     <i className="axis" />{Array.from({ length: wide }, (_, n) => <i key={n} className="axis" aria-hidden data-gap={n + 1 === gaps.column || undefined} style={{ gridArea: `1/${n + 2}` }}>{letter(n)}</i>)}
     {Array.from({ length: rows }, (_, n) => <i key={n} className="axis" aria-hidden data-gap={gaps.rows.includes(n + 1) || undefined} style={{ gridArea: `${n + 2}/1` }}>{n + 1}</i>)}
@@ -295,34 +308,18 @@ function Home() {
         <At key={item.id + 'r'} at={`F${y}:I${y}`} type="number" bar={rate(item, star)! / rate(best[0], star)!} say={`= D${y} / E${y} = ${number(damage!, 1)} / ${number(cooldown!, 2)} s. Without crits, multicast and effects.`}>{number(rate(item, star)!, 1)}</At>]
     })}
 
-    <At at="K14:S14" type="heading"><h2>Simulator vs. real fights</h2><More href="/stats/accuracy/">Every fight</More></At>
-    <At at="K15:S15" type="text">{checked ? <span>Right winner in <b>{data.winners} of {data.total}</b> recorded fights.</span> : `Checking recorded fight ${data.done + 1} of ${data.total}.`}</At>
-    {data.rows.map(({ id, result: check }, n) => <At key={id} at={`${letter(10 + n % 9)}${16 + Math.floor(n / 9)}`} type="fight" href="/sim/combat/" act={() => actions.load(id)} verdict={check?.verdict ?? 'none'} say={`Recorded fight ${id}. ${check ? verdictText[check.verdict] + '.' : 'Still running.'}`}>{id}</At>)}
-    {verdicts.map((verdict, n) => <At key={verdict} at={`${n % 2 ? 'P' : 'K'}${20 + (n >> 1)}:${n % 2 ? 'S' : 'O'}${20 + (n >> 1)}`} type="verdict" verdict={verdict} say={`= COUNTIF(K16:S19, "${verdictShort[verdict]}") = ${data.count(verdict)}`}><i /><b>{data.count(verdict)}</b>{verdictShort[verdict]}</At>)}
+    <At at="K14:S14" type="heading"><h2>Simulator vs. real fights</h2><More href="/stats/accuracy/">Accuracy</More></At>
+    {results.slice(1).map(([label, count], n) => <At key={label} at={`K${15 + n}:S${15 + n}`} type="accuracy" say={`${label}: ${number(count)}`}>{label}<b>{number(count)}</b></At>)}
 
     <At at="A24:C24" type="heading"><h2>{elsewhereTitle}</h2></At>
     {elsewhere.map(({ name, url, text, image }, n) => <At key={url} at={['D24:I24', 'K24:N24', 'O24:S24'][n]} type="link" href={url} say={`${text}. Opens in a new tab.`}><img src={image} alt="" /><b>{name}</b><small>{text}</small><ExternalLink aria-label="Opens in a new tab" /></At>)}
   </div>
 }
 
-const fightCols = (data: Checked): Col<typeof fightCards[number] & { check?: Row }>[] => [
-  { key: 'id', head: 'Fight', cell: fight => <FightLink id={fight.id}><b className="open">{fight.id}</b></FightLink> },
-  { key: 'you', head: 'Your side', type: 'team', cell: fight => <FightLink id={fight.id}><Team list={fight.player} /></FightLink> },
-  { key: 'hp', head: 'HP', type: 'side', value: fight => fight.hp[0], cell: fight => number(fight.hp[0]), fx: fight => `Your HP at the start of fight ${fight.id}. Recorded in the game.` },
-  { key: 'end', head: 'HP left', type: 'extra', value: fight => fight.end[0], cell: fight => number(fight.end[0]), fx: fight => `Your HP at the end of fight ${fight.id}. Recorded in the game.` },
-  { key: 'rival', head: 'Rival', type: 'team', cell: fight => <FightLink id={fight.id}><Team list={fight.opponent} /></FightLink> },
-  { key: 'rhp', head: 'HP', type: 'rival', value: fight => fight.hp[1], cell: fight => number(fight.hp[1]), fx: fight => `Rival HP at the start of fight ${fight.id}. Recorded in the game.` },
-  { key: 'rend', head: 'HP left', type: 'extra', value: fight => fight.end[1], cell: fight => number(fight.end[1]), fx: fight => `Rival HP at the end of fight ${fight.id}. Recorded in the game.` },
-  { key: 'time', head: 'Length', type: 'extra', value: fight => fight.seconds, cell: fight => fight.seconds ? number(fight.seconds, 1) + ' s' : '', fx: fight => `Length of fight ${fight.id}. Recorded in the game.` },
-  { key: 'check', head: 'Simulator', type: 'extra', cell: fight => { const verdict = data.rows.find(row => row.id === fight.id)?.result?.verdict; return <span className="verdict" data-verdict={verdict}><i />{verdict ? verdictShort[verdict] : 'Running'}</span> } },
-]
 function SimHome() {
-  const data = useAccuracy()
-  const cols = useMemo(() => fightCols(data), [data.done])
   return <><Head title="Simulator" hidden />
     <div className="start-row">{starts.map((start, n) => <StartLink key={start.id} start={start}><img src={['/sprites/items/log.webp', '/sprites/ui/star_tier_0.webp', '/sprites/ui/melee_damage.webp'][n]} alt="" /><b>{start.name}</b><span>{start.text}</span></StartLink>)}</div>
-    <h2 className="title">Outside of fights</h2><ul className="start-row more-sims">{section('sim').links.slice(1).map(link => <li key={link.path}><a href={link.path}><img src={link.image} alt="" /><b>{link.name}</b><span>{link.text}</span></a></li>)}</ul>
-    <h2 className="title">Recorded fights</h2><Cells name="Fights" cols={cols} rows={fightCards} id={fight => fight.id} /></>
+    <h2 className="title">Outside of fights</h2><ul className="start-row more-sims">{section('sim').links.slice(1).map(link => <li key={link.path}><a href={link.path}><img src={link.image} alt="" /><b>{link.name}</b><span>{link.text}</span></a></li>)}</ul></>
 }
 
 function Loadout({ side }: { side: 'player' | 'opponent' }) {
@@ -545,10 +542,9 @@ const Record: Design['Record'] = ({ entry }) => {
 
 const More = ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children} <ArrowRight /></a>
 function StatsHome() {
-  const data = useAccuracy()
   return <><Head title="Stats" hidden /><div className="two">
     <section><RarityTitle><More href="/stats/rolls/">Odds for one item</More></RarityTitle><RarityColumns />
-      <h2 className="title">Simulator vs. real fights<More href="/stats/accuracy/">Every fight</More></h2><Squares data={data} /><Verdicts data={data} /></section>
+      <h2 className="title">Simulator vs. real fights<More href="/stats/accuracy/">Accuracy</More></h2><Totals /></section>
     <section><h2 className="title">Extremes<More href="/stats/items/">Compare items</More></h2><Cells name="Extremes" rows={findings} id={row => row.text} cols={[
       { key: 'value', head: 'Number', type: 'big', cell: row => <a href={row.path}>{row.value}</a> }, { key: 'text', head: 'What it is', type: 'wrap', cell: row => <span className="name"><img src={row.image} alt="" /><span>{upper(row.text)}</span></span> }]} />
       <h2 className="title">Best sources for one reward<More href="/stats/rewards/">Find a reward</More></h2><Cells name="Rewards" cols={lootCols} rows={bestLoot} id={row => row.entry.id} /></section></div></>
@@ -579,17 +575,12 @@ function Rewards() {
   return <><div className="toolbar"><h1>Rewards</h1>{picker}</div><Cells name="Rewards" cols={lootCols} rows={rows} id={row => row.entry.id} first="each" /></>
 }
 function Accuracy() {
-  const data = useAccuracy()
-  const lead = (row: Row) => { const { player, opponent } = fights[row.n].fixture; return player.end_hp - opponent.end_hp }
-  const place = (value: number) => 50 + Math.max(-1, Math.min(1, value / .65)) * 50
-  return <><Head title="Simulator accuracy" text={data.error ? `The simulator could not run: ${data.error}` : data.done < data.total ? `Running recorded fight ${data.done + 1} of ${data.total}.` : `Right winner in ${data.winners} of ${data.total} recorded fights`}><Verdicts data={data} /></Head>
-    <Cells name="Accuracy" rows={data.rows} id={row => row.id} cols={[
-      { key: 'id', head: 'Fight', cell: row => <FightLink id={row.id}><b className="open">{row.id}</b></FightLink> },
-      { key: 'real', head: 'HP lead, recorded', title: 'Your HP minus rival HP at the end of the fight', value: lead, cell: row => signed(lead(row)), fx: row => `= ${number(fights[row.n].fixture.player.end_hp)} - ${number(fights[row.n].fixture.opponent.end_hp)}. Recorded in the game.` },
-      { key: 'sim', head: 'HP lead, simulated', title: 'Your HP minus rival HP at the end, average of 40 simulated fights', value: row => row.result?.mean, cell: row => row.result ? signed(Math.round(row.result.mean)) : '', fx: row => `= AVERAGE of 40 simulated fights. They range from ${signed(Math.round(row.result!.low))} to ${signed(Math.round(row.result!.high))}.` },
-      { key: 'off', head: 'Simulator too low | too high', type: 'range', value: row => row.result && Math.abs(row.result.residual), cell: row => row.result && <span className="range" data-verdict={row.result.verdict}><i style={{ left: place(row.result.from) + '%', right: 100 - place(row.result.to) + '%' }} /><b style={{ left: place(row.result.residual) + '%' }} /></span>, fx: row => `= (simulated - recorded) / HP of the larger tower = ${number(row.result!.residual * 100, 1)}%. The band shows all 40 simulated fights. The center line is the recording.` },
-      { key: 'verdict', head: 'Result', type: 'extra', cell: row => <span className="verdict" data-verdict={row.result?.verdict}><i />{row.result ? verdictShort[row.result.verdict] : 'Running'}</span>, fx: row => row.result ? verdictText[row.result.verdict] + '.' : 'Running.' },
-    ]} /></>
+  return <><Head title="Simulator accuracy" text={`${total} recorded fights, ${accuracy.runs} simulations each`} />
+    <Totals />
+    <p className="notes">The winner counts as correct if at least half the simulations match the recording. Fights against the Oak have no winner to predict.
+      Exact HP means both sides finish with the recorded HP in every simulation.</p>
+    <p className="notes">See the <a href={sourceUrl + '/data/fixtures'}>recorded results</a> or copy two <a href={sourceUrl + '/data/build-codes'}>build codes</a>.
+      In <a href="/sim/combat/">Combat</a>, load one per tower with <b>Build code from the game</b>.</p></>
 }
 function Quirks() {
   const { effects, error, done } = useQuirks()

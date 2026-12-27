@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { buildPath, readBuild, type Tower } from './combat'
 
 const tower: Tower = { hp: 500, level: 2, shock: 20, perks: [], meets: {}, items: Array(6).fill(null), kinds: Array(6).fill('normal') }
-const build = { mode: 'duel', day: 7, speed: 1, player: tower, opponent: { ...tower, hp: 900 }, fight: '26' } as const
+const build = { mode: 'duel', day: 7, speed: 1, player: tower, opponent: { ...tower, hp: 900 } } as const
 const url = (path: string) => new URL(path, 'https://example.org')
 
 test('a shared build stays in the fragment and takes precedence over storage', () => {
@@ -13,10 +13,10 @@ test('a shared build stays in the fragment and takes precedence over storage', (
 })
 
 test('old links and browser saves retain both towers when a recording disappears', () => {
-  const raw = JSON.stringify({ ...build, fight: 'removed' })
-  const expected = { ...build, fight: null }
-  assert.deepEqual(readBuild(url('?build=' + encodeURIComponent(btoa(raw))), () => null), expected)
-  assert.deepEqual(readBuild(url(''), () => raw), expected)
+  const raw = JSON.stringify({ ...build, fight: '26' })
+  assert.deepEqual(readBuild(url('#build=' + btoa(raw)), () => null), build)
+  assert.deepEqual(readBuild(url('?build=' + encodeURIComponent(btoa(raw))), () => null), build)
+  assert.deepEqual(readBuild(url(''), () => raw), build)
 })
 
 test('invalid towers and damaged links still fall back to the example', () => {
