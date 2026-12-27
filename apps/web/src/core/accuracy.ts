@@ -1,6 +1,7 @@
 import accuracy from '@oakhall/simulator/accuracy'
+import { number } from './data'
 
-const { combat, oak } = accuracy
+const { combat, oak, weights } = accuracy
 export type Bands = typeof combat.deterministic
 const combine = (a: Bands, b: Bands): Bands => ({
   count: a.count + b.count, exact: a.exact + b.exact, points: a.points + b.points,
@@ -19,20 +20,20 @@ export const breakdown = [
 export const groups = [...breakdown, { name: 'Duels', ...duels }, { name: 'The Oak', ...againstOak }]
 
 export const bands = [
-  ['exact', 'Exact match', 100, '#199b69'],
-  ['under_five', 'Under 5%', 75, '#91bd47'],
-  ['under_fifty', '5% to under 50%', 50, '#eab936'],
-  ['at_least_fifty', '50% or more', 25, '#e67c34'],
-  ['wrong_winner', 'Wrong winner', 0, '#d34450'],
+  ['exact', 'Exact match', weights.exact, '#199b69'],
+  ['under_five', 'Under 5%', weights.under_five, '#91bd47'],
+  ['under_fifty', '5% to under 50%', weights.under_fifty, '#eab936'],
+  ['at_least_fifty', '50% or more', weights.at_least_fifty, '#e67c34'],
+  ['wrong_winner', 'Winner never reproduced', weights.wrong_winner, '#d34450'],
 ] as const
 
 export const results: [string, number][] = [
-  ['Exact matches', overall.exact],
+  [`Exact matches (up to ${number(accuracy.max_runs)} seeds)`, overall.exact],
   ['Deterministic fights', deterministic.count],
   ['Deterministic matches', deterministic.exact],
   ['Stochastic fights', stochastic.count],
   ['Stochastic matches', stochastic.exact],
   ['Duels', duels.count],
   ['Fights against the Oak', againstOak.count],
-  ['Wrong winner', overall.wrong_winner],
+  ['Winner never reproduced', overall.wrong_winner],
 ]

@@ -598,7 +598,7 @@ function Accuracy() {
       ...breakdown.map(group => ({ key: group.name, head: group.name, cell: ([key]: typeof bands[number]) => group[key], fx: ([key, label]: typeof bands[number]) => `${label}: ${group[key]} of ${group.count} fights` })),
     ]} />
     <p className="notes">An exact duel matches every recorded final value on one seed. Against the Oak, both your final HP and damage dealt must match. A duel scores zero if no seed gets the winner right.</p>
-    <p className="notes">For partial matches, the larger percentage error in the two final HP values sets the points. The Oak’s damage taken counts as its lost HP. Matching HP with a different shield or end time earns 75 points. The score is the average across fights.</p>
+    <p className="notes">For partial matches, the larger percentage error in the two final HP values sets the points. The Oak’s damage taken counts as its lost HP. Matching HP with a different shield or end time earns {accuracy.weights.under_five} points. The score is the average across fights.</p>
     <p className="notes">See the <a href={sourceUrl + '/data/fixtures'}>recorded results</a> or copy two <a href={sourceUrl + '/data/build-codes'}>build codes</a>.
       In <a href="/sim/combat/">Combat</a>, load one per tower with <b>Build code from the game</b>.</p></>
 }

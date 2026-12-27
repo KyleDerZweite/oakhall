@@ -1,13 +1,11 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { join } from 'node:path'
+import { checkout, revision } from '@oakhall/data/source'
 import { bands, groups, overall } from './accuracy'
 
 test('the pinned replay covers all duels and counts The Oak separately', async () => {
   const { default: report } = await import('@oakhall/simulator/accuracy')
-  const { revision } = await import('@oakhall/data/source')
-  const checkout = process.env.OAKENTOWER_RS ?? join(import.meta.dirname, '../../../../../oakentower-rs')
   const upstream = JSON.parse(execFileSync('git', ['-C', checkout, 'show', revision + ':data/accuracy.json'], { encoding: 'utf8' }))
   const { health, ...totals } = report
   assert.deepEqual(totals, upstream)
