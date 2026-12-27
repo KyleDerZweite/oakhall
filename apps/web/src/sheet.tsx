@@ -13,6 +13,7 @@ ShopSlider,SlotButton,StartLink,starts,starOptions,supportText,Tools,TowerStats,
 } from './core/parts'
 import { Picker, Choice, Face, SeedBox, Tag } from './core/ui'
 import { oakFights } from '@oakhall/simulator'
+import { bands, breakdown, groups, overall, results, type Bands } from './core/accuracy'
 import accuracy from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
@@ -257,33 +258,6 @@ const homeOdds = [
   { name: 'Epic or better', rarity: undefined, value: (n: number) => (shopOdds[n][2] + shopOdds[n][3]) / 100, say: (n: number) => `= ${letter(n + 12)}9 + ${letter(n + 12)}10 = ${shopOdds[n][2]}% + ${shopOdds[n][3]}%` },
   { name: 'See a Legendary', rarity: undefined, value: (n: number) => seenChance(shopOdds[n][3] / 100, 1), say: (n: number) => `= 1 - (1 - ${letter(n + 12)}10) ^ ${shopSize} = ${chance(seenChance(shopOdds[n][3] / 100, 1))}. Estimated chance for at least one Legendary in a shop with ${shopSize} items.` },
 ]
-const { combat, oak } = accuracy
-type Bands = typeof combat.deterministic
-const combine = (a: Bands, b: Bands): Bands => ({
-  count: a.count + b.count, exact: a.exact + b.exact, points: a.points + b.points,
-  under_five: a.under_five + b.under_five, under_fifty: a.under_fifty + b.under_fifty,
-  at_least_fifty: a.at_least_fifty + b.at_least_fifty, wrong_winner: a.wrong_winner + b.wrong_winner,
-})
-const deterministic = combine(combat.deterministic, oak.deterministic)
-const stochastic = combine(combat.stochastic, oak.stochastic)
-const overall = combine(deterministic, stochastic)
-const total = overall.count
-const results: [string, number][] = [
-  ['Recorded fights', total],
-  ['Exact matches', overall.exact],
-  ['Deterministic fights', deterministic.count],
-  ['Deterministic matches', deterministic.exact],
-  ['Stochastic fights', stochastic.count],
-  ['Stochastic matches', stochastic.exact],
-  ['Duels', combat.deterministic.count + combat.stochastic.count],
-  ['Fights against the Oak', oak.deterministic.count + oak.stochastic.count],
-  ['Wrong winner', overall.wrong_winner],
-]
-const groups = [
-  { name: 'Overall', ...overall }, { name: 'Deterministic', ...deterministic }, { name: 'Stochastic', ...stochastic },
-  { name: 'Duels', ...combine(combat.deterministic, combat.stochastic) },
-  { name: 'The Oak', ...combine(oak.deterministic, oak.stochastic) },
-]
 const score = (row: Bands) => row.count ? number(row.points / row.count, 2) : 'N/A'
 const Totals = () => <Cells name="Accuracy" rows={groups} id={row => row.name} cols={[
   { key: 'name', head: 'Fights', cell: row => row.name },
@@ -291,14 +265,6 @@ const Totals = () => <Cells name="Accuracy" rows={groups} id={row => row.name} c
   { key: 'percent', head: 'Exact %', cell: row => row.count ? number(100 * row.exact / row.count, 2) + '%' : 'N/A' },
   { key: 'points', head: 'Score / 100', cell: row => score(row), fx: row => `${row.points} points across ${row.count} fights` },
 ]} />
-const bands = [
-  ['exact', 'Exact match', 100, '#199b69'],
-  ['under_five', 'Under 5%', 75, '#91bd47'],
-  ['under_fifty', '5% to under 50%', 50, '#eab936'],
-  ['at_least_fifty', '50% or more', 25, '#e67c34'],
-  ['wrong_winner', 'Wrong winner', 0, '#d34450'],
-] as const
-
 function Home() {
   const [star, setStar] = useState(0)
   const [at, setAt] = useState<number | null>(null)
@@ -334,7 +300,7 @@ function Home() {
     })}
 
     <At at="K14:S14" type="heading"><h2>Simulator vs. real fights</h2><More href="/stats/accuracy/">Accuracy</More></At>
-    {results.slice(1).map(([label, count], n) => <At key={label} at={`K${15 + n}:S${15 + n}`} type="accuracy" say={`${label}: ${number(count)}`}>{label}<b>{number(count)}</b></At>)}
+    {results.map(([label, count], n) => <At key={label} at={`K${15 + n}:S${15 + n}`} type="accuracy" say={`${label}: ${number(count)}`}>{label}<b>{number(count)}</b></At>)}
 
     <At at="A24:C24" type="heading"><h2>{elsewhereTitle}</h2></At>
     {elsewhere.map(({ name, url, text, image }, n) => <At key={url} at={['D24:I24', 'K24:N24', 'O24:S24'][n]} type="link" href={url} say={`${text}. Opens in a new tab.`}><img src={image} alt="" /><b>{name}</b><small>{text}</small><ExternalLink aria-label="Opens in a new tab" /></At>)}
@@ -623,13 +589,13 @@ function Rewards() {
   return <><div className="toolbar"><h1>Rewards</h1>{picker}</div><Cells name="Rewards" cols={lootCols} rows={rows} id={row => row.entry.id} first="each" /></>
 }
 function Accuracy() {
-  return <><Head title="Simulator accuracy" text={`${overall.exact} of ${total} recordings reproduced exactly`} />
+  return <><Head title="Simulator accuracy" text={`${overall.exact} of ${overall.count} recordings reproduced exactly`} />
     <Totals />
     <p className="notes">A deterministic fight needs one replay. A fight counts as stochastic if a random choice could affect it. The simulator tries up to {number(accuracy.max_runs)} seeds and keeps the best result. A match shows what can happen, not how likely it is.</p>
     <Cells name="Match quality" rows={[...bands]} id={row => row[0]} cols={[
       { key: 'band', head: 'Best result', cell: ([, label, , color]) => <><span aria-hidden style={{ color }}>● </span>{label}</> },
       { key: 'points', head: 'Points', cell: row => row[2] },
-      ...groups.slice(0, 3).map(group => ({ key: group.name, head: group.name, cell: ([key]: typeof bands[number]) => group[key], fx: ([key, label]: typeof bands[number]) => `${label}: ${group[key]} of ${group.count} fights` })),
+      ...breakdown.map(group => ({ key: group.name, head: group.name, cell: ([key]: typeof bands[number]) => group[key], fx: ([key, label]: typeof bands[number]) => `${label}: ${group[key]} of ${group.count} fights` })),
     ]} />
     <p className="notes">An exact duel matches every recorded final value on one seed. Against the Oak, both your final HP and damage dealt must match. A duel scores zero if no seed gets the winner right.</p>
     <p className="notes">For partial matches, the larger percentage error in the two final HP values sets the points. The Oak’s damage taken counts as its lost HP. Matching HP with a different shield or end time earns 75 points. The score is the average across fights.</p>
