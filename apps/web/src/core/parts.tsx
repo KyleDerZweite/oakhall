@@ -106,7 +106,7 @@ export function Journey({ side }: { side: Side }) {
     {available.length > 0 && <Picker label="Add perk" value={null} options={available} onChange={id => {
       if (id) actions.tower(side, () => ({ perks: [...own.perks, id] }))
     }}>Add perk</Picker>}
-  </div><div className="journey" role="group" aria-label={`Run of ${sideName(side, state.mode).toLowerCase()}`}>
+  </div><div className="journey" role="group" aria-label={`${sideName(side, state.mode)}: encounters`}>
     <span aria-hidden>Day</span>
     {meetDays.map(day => {
       const met = own.meets[day]
@@ -379,7 +379,7 @@ export const findings = (() => {
 /** Method and limits of the site, for the about page. */
 export const about = [
   { title: 'Data', text: `Items, sprites, shop odds, recorded fights and the combat code come from oakentower-rs, for game version ${version}.` },
-  { title: 'Fights', text: `Each click on Fight runs ${runs} fights with new seeds. You see the one with the median HP lead. Win counts and averages cover all ${runs}.` },
+  { title: 'Fights', text: `Each click on Fight runs ${runs} fights with new seeds. You see the one with the median HP lead, or the median length against the Oak. Win counts and averages cover all ${runs}.` },
   { title: 'Accuracy', text: `We replay ${fights.length} recorded fights and compare the HP at the end. The accuracy page shows all of them, including the wrong ones.` },
   { title: 'Not here', text: 'No tier lists, win rates or player statistics. We have no data on other players.' },
 ]

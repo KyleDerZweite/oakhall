@@ -331,7 +331,7 @@ function Loadout({ side }: { side: 'player' | 'opponent' }) {
   const total = rows.reduce((all, row) => all + row.damage, 0)
   const cols: Col<typeof rows[number]>[] = [
     { key: 'item', head: 'Item', cell: row => <a className="name" href={pathOf(row.item)}><img src={row.item.image} alt="" /><span>{row.item.display_name}</span></a> },
-    { key: 'uses', head: 'Triggers', value: row => row.triggers, cell: row => row.triggers, fx: row => `${row.item.display_name} triggered ${row.triggers} times in one simulated fight.` },
+    { key: 'uses', head: 'Triggers', value: row => row.triggers, cell: row => row.triggers, fx: row => `${row.item.display_name} triggered ${row.triggers} ${row.triggers === 1 ? 'time' : 'times'} in one simulated fight.` },
     { key: 'damage', head: 'Damage', value: row => row.damage, bar: true, type: side === 'player' ? 'side' : 'rival', cell: row => number(row.damage), fx: row => `Damage of ${row.item.display_name} in one simulated fight, effects included.` },
     { key: 'share', head: 'Share', value: row => total ? row.damage / total : 0, cell: row => total ? number(row.damage / total * 100) + '%' : '0%', fx: row => `= damage / total = ${number(row.damage)} / ${number(total)}` },
   ]
@@ -382,7 +382,7 @@ function Keeps({ result }: { result: Result }) {
     { key: 'side', head: 'Side', cell: row => <span className="side" data-side={row.side}>{sideName(row.side, result.mode)}</span> },
     { key: 'name', head: 'Item', cell: row => row.name },
     { key: 'stat', head: 'Stat', cell: row => row.stat },
-    { key: 'value', head: 'Change', type: 'end', cell: row => <b>{row.value}</b>, fx: row => `Permanent change to ${row.stat.toLowerCase()} in one simulated fight.` },
+    { key: 'value', head: 'Change', type: 'end', cell: row => <b>{row.value}</b>, fx: row => `Permanent change to ${row.stat === 'Max HP' ? 'max HP' : row.stat.toLowerCase()} in one simulated fight.` },
   ]} /> : <p className="dim">Nothing permanent in this fight.</p>}</>
 }
 /** The order of the player's items that deals the most damage, next to the current one. */
@@ -550,7 +550,7 @@ function Rolls() {
   const odds = useOdds()
   return <><div className="rolls odds"><section className="inputs"><h1 className="title">Item rolls</h1><dl><div><dt>Item</dt><dd><ItemPicker odds={odds} /></dd></div><div><dt>Shop level</dt><dd><LevelPicker odds={odds} /></dd></div><div><dt>Shops</dt><dd><ShopSlider odds={odds} /></dd></div></dl>
       <div className="answer" {...fx('Odds!B4', seenText(odds.entry, odds.level, odds.shops))}><a href={pathOf(odds.entry)}><img src={odds.entry.image} alt={odds.entry.display_name} /></a><strong>{chance(odds.seen)}</strong><p>Estimated. {waitText(odds)}.</p></div></section>
-      <section><h2 className="title">After this many shops</h2><Columns name="Shops" unit="Shops" onPick={shops => odds.put({ shops })} list={counts.map(n => ({ id: n, value: seenAt(odds.entry, odds.level, n), name: n % 10 ? '' : String(n), text: n === odds.shops ? chance(odds.seen) : '', fx: seenText(odds.entry, odds.level, n), on: n === odds.shops }))} />
+      <section><h2 className="title">After this many shops</h2><Columns name="Shops" unit="Shop" onPick={shops => odds.put({ shops })} list={counts.map(n => ({ id: n, value: seenAt(odds.entry, odds.level, n), name: n % 10 ? '' : String(n), text: n === odds.shops ? chance(odds.seen) : '', fx: seenText(odds.entry, odds.level, n), on: n === odds.shops }))} />
         <div className="pair"><section><h2 className="title">In one shop</h2><LevelColumns item={odds.entry} level={odds.level} onPick={level => odds.put({ level })} /></section>
           <section><RarityTitle /><RarityColumns level={odds.level} onPick={level => odds.put({ level })} /></section></div></section></div></>
 }
@@ -578,7 +578,7 @@ function Accuracy() {
       { key: 'id', head: 'Fight', cell: row => <FightLink id={row.id}><b className="open">{row.id}</b></FightLink> },
       { key: 'real', head: 'HP lead, recorded', title: 'Your HP minus rival HP at the end of the fight', value: lead, cell: row => signed(lead(row)), fx: row => `= ${number(fights[row.n].fixture.player.end_hp)} - ${number(fights[row.n].fixture.opponent.end_hp)}. Recorded in the game.` },
       { key: 'sim', head: 'HP lead, simulated', title: 'Your HP minus rival HP at the end, average of 40 simulated fights', value: row => row.result?.mean, cell: row => row.result ? signed(Math.round(row.result.mean)) : '', fx: row => `= AVERAGE of 40 simulated fights. They range from ${signed(Math.round(row.result!.low))} to ${signed(Math.round(row.result!.high))}.` },
-      { key: 'off', head: 'Simulator too low | too high', type: 'range', value: row => row.result && Math.abs(row.result.residual), cell: row => row.result && <span className="range" data-verdict={row.result.verdict}><i style={{ left: place(row.result.from) + '%', right: 100 - place(row.result.to) + '%' }} /><b style={{ left: place(row.result.residual) + '%' }} /></span>, fx: row => `= (simulated - recorded) / HP of the larger tower = ${number(row.result!.residual * 100, 1)}%. The band shows all 40 simulated fights, the center line is the recording.` },
+      { key: 'off', head: 'Simulator too low | too high', type: 'range', value: row => row.result && Math.abs(row.result.residual), cell: row => row.result && <span className="range" data-verdict={row.result.verdict}><i style={{ left: place(row.result.from) + '%', right: 100 - place(row.result.to) + '%' }} /><b style={{ left: place(row.result.residual) + '%' }} /></span>, fx: row => `= (simulated - recorded) / HP of the larger tower = ${number(row.result!.residual * 100, 1)}%. The band shows all 40 simulated fights. The center line is the recording.` },
       { key: 'verdict', head: 'Result', type: 'extra', cell: row => <span className="verdict" data-verdict={row.result?.verdict}><i />{row.result ? verdictShort[row.result.verdict] : 'Running'}</span>, fx: row => row.result ? verdictText[row.result.verdict] + '.' : 'Running.' },
     ]} /></>
 }

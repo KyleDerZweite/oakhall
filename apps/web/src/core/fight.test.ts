@@ -74,7 +74,7 @@ test('several perks at once and a turned item are valid in a fight', async () =>
 
 test('a fight names what the simulator leaves out', () => {
   const armor: Tower['meets'] = { 4: { id: 'blacksmith', option: 0 } }
-  assert.deepEqual(missing(state({ player: withItem('wild_magic', { meets: armor }), opponent: emptyTower() })), ['the Shield of Heavy Armor', 'Wild Magic'])
+  assert.deepEqual(missing(state({ player: withItem('wild_magic', { meets: armor }), opponent: emptyTower() })), ['Shield from Heavy Armor', 'Wild Magic'])
   assert.deepEqual(missing(state({ player: withItem('log', { meets: armor, shield: 50 }), opponent: emptyTower() })), [])
 })
 
