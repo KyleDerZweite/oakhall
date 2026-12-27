@@ -18,4 +18,12 @@ working tree edits. Run `git fetch` in the oakentower-rs checkout if the commit
 is missing.
 
 `wasm-bindgen` must have the version in the `Cargo.lock` of oakentower-rs. If it changed,
-update it in `.github/workflows/ci.yml` and the README too.
+update `WASM_BINDGEN` in `.github/workflows/ci.yml` and the README too.
+
+## CI
+
+CI runs once per PR commit and once per merge to `main`. It caches
+`packages/simulator/generated` by pinned commit, `build.ts`, Rust version and
+`wasm-bindgen` version, and skips the Rust build when they match. A new pinned commit
+reuses the Cargo packages and build output of an earlier one. PRs can only read caches
+from their own branch and `main`.

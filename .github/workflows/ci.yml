@@ -1,25 +1,65 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
+concurrency:
+  # A new push cancels the outdated run of its PR. Each run on main has its own group and finishes.
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+env:
+  WASM_BINDGEN: 0.2.131
 jobs:
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: wasm-bindgen@0.2.131
       - run: git clone --filter=blob:none https://github.com/KyleDerZweite/oakentower-rs ../oakentower-rs
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      - name: Read the pinned commit and its Rust version
+        id: pin
+        run: |
+          revision=$(bun -e "console.log((await import('./packages/data/source.ts')).revision)")
+          rust=$(git -C ../oakentower-rs show "$revision:rust-toolchain.toml" | sed -n 's/^channel = "\(.*\)"$/\1/p')
+          test -n "$revision" && test -n "$rust"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "rust=$rust" >> "$GITHUB_OUTPUT"
+      - name: Cache the built simulator
+        id: simulator
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/simulator/generated
+          key: simulator-${{ runner.os }}-rust${{ steps.pin.outputs.rust }}-bindgen${{ env.WASM_BINDGEN }}-${{ hashFiles('packages/simulator/build.ts') }}-${{ steps.pin.outputs.revision }}
+      - name: Cache Cargo packages and build output
+        if: steps.simulator.outputs.cache-hit != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            packages/simulator/target
+          key: cargo-${{ runner.os }}-rust${{ steps.pin.outputs.rust }}-${{ hashFiles('packages/simulator/build.ts') }}-${{ steps.pin.outputs.revision }}
+          restore-keys: |
+            cargo-${{ runner.os }}-rust${{ steps.pin.outputs.rust }}-${{ hashFiles('packages/simulator/build.ts') }}-
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        if: steps.simulator.outputs.cache-hit != 'true'
+        with:
+          tool: wasm-bindgen@${{ env.WASM_BINDGEN }}
+      # The steps of `bun run check`, without the Rust build when its result is cached.
+      - run: bun run data
+      - run: bun run sim
+        if: steps.simulator.outputs.cache-hit != 'true'
+      - run: bun run --filter @oakhall/web check
       - run: bun test
       - run: bun run --filter @oakhall/web build
