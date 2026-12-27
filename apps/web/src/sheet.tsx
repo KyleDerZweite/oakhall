@@ -389,7 +389,7 @@ const OrderSlots = ({ items }: { items: (Placed | null)[] }) => <span className=
   const Arrow = placed?.rotation && arrows[placed.rotation]
   return <i key={n}>{placed && <img src={find(placed.id)!.image!} alt={`Slot ${n + 1}: ${find(placed.id)!.name}${placed.rotation ? `, facing ${placed.rotation}` : ''}`} />}{Arrow && <Arrow aria-hidden />}</i>
 })}</span>
-const goalNames = { opening: 'Best first 30 s', total: 'Best total', both: 'Best for both' }
+const goalNames = { opening: 'Best first 30\u00a0s', total: 'Best total', both: 'Best for both' }
 const useNames = { opening: 'the best order for the first 30 s', total: 'the best order for total damage', both: 'the best order for both goals', now: 'your previous order' }
 /** Compares the current order with the best ones against the Oak. The table stays when one of them is in use. */
 function OakOrders({ rows, used, speed }: { rows: OakOrder[]; used: OakOrder; speed: 1 | 2 }) {
@@ -402,7 +402,7 @@ function OakOrders({ rows, used, speed }: { rows: OakOrder[]; used: OakOrder; sp
   })
   return <Cells name="Order" rows={rows} id={row => row.id} mark={row => row === used} cols={[
     { key: 'name', head: 'Order', type: 'oak-order', cell: row => <><span><b>{row.id === 'now' ? start : goalNames[row.id]}</b>{row.id === 'now' && row.best.length > 0 && <small>{goalNames[row.best.length > 1 ? 'both' : row.best[0]]}</small>}</span><OrderSlots items={row.items} /></> },
-    col('opening', speed === 2 ? <span>First 30 s<small>15 s at 2x</small></span> : opening, opening, `HP the Oak lost in the first 30 s${speed === 2 ? ' of game time (15 s at 2x)' : ''}`),
+    col('opening', speed === 2 ? <span>First 30&nbsp;s<small>15 s at 2x</small></span> : <>First 30&nbsp;s</>, opening, `HP the Oak lost in the first 30 s${speed === 2 ? ' of game time (15 s at 2x)' : ''}`),
     col('total', 'Total', 'Total damage', 'HP the Oak lost until your tower fell'),
     // The button stays when its order is in use, so that it keeps the focus.
     { key: 'use', head: 'Use', type: 'use', cell: row => <button type="button" className="quiet" aria-disabled={row === used} aria-label={row !== used ? `Use ${useNames[row.id]}` : `In use: ${row.id === 'now' ? 'your current order' : useNames[row.id]}`} onClick={() => { if (row !== used) actions.useOrder(row) }}>{row === used ? 'In use' : 'Use'}</button> },

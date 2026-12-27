@@ -33,12 +33,12 @@ line below the result says how many of the 40 you win.
 - **Best order of your items** ranks orders by simulated win rate against your rival.
   Average HP lead breaks ties. **Use this order** applies the result. The search uses
   your game speed and keeps slot types in place. Items can turn if you chose Packing
-  Lesson on day 6. **Stop** cancels the search. It can miss an order that is almost as good
-  or slightly better.
+  Lesson on day 6. **Stop** cancels the search. The
+  search can miss an order that is almost as good or slightly better.
 - Against the Oak, the search shows the best order for the first 30 s and the best one for total
   damage. If one order wins both, you see **Best for both**. Percentages compare each order with
-  yours. The first 30 s are game time, so they last 15 s at 2x. The total counts until
-  your tower falls. Both include Sudden Death. **Use** applies an order and keeps the table, so you can
+  yours. The first 30 s is game time, so it lasts 15 s at 2x. The total
+  counts until your tower falls. Both include Sudden Death. **Use** applies an order and keeps the table, so you can
   try the others too. An arrow on an item shows where it faces.
 - For **Wild Magic**, select the active packs in your run. Without them, the simulator
   skips the ability.
