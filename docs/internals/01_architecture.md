@@ -11,8 +11,8 @@ to WebAssembly and writes two files next to them:
 
 `client.ts` types the [API](https://github.com/KyleDerZweite/oakentower-rs/blob/main/docs/internals/12_api.md)
 and passes calls to the worker. The worker runs one call after another. Split long work into blocks, so
-that a click never waits long. `placement.finish` cannot be split. Announce it instead of showing a
-progress bar that stands still. Errors keep the `code` of the API. Check that code, not the message.
+that a click never waits long. Use `placement.compare` for one finalist at a time, then pass only
+the winner to `placement.finish` for the two complete layouts. Errors keep the `code` of the API. Check that code, not the message.
 Show the seed with every simulated result.
 
 `packages/data` imports item records and sprites from the same commit, which `source.ts`

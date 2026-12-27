@@ -16,6 +16,10 @@ Until the first stable release, keep all project-defined versions at 1, even for
 - **User** means the person directing the agent. **Player** means someone playing Oaken Tower.
 - **Agent** means a coding agent working on this repository.
 
+## Copy review
+
+Unless the user directly requests a review, look for an open issue covering the copy before requesting a review. If none exists, create one with "copy review" in the title.
+
 ## Pull requests
 
 Read [CONTRIBUTING.md § AGENTS](CONTRIBUTING.md#agents) before opening a PR

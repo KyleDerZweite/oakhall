@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { call,SimulatorError,type Placement,type Rotation,type Side } from '@oakhall/simulator';
-import { encounters,fights,item,items,number,perks,slots as slotTypes,slotSupport,support,type Item } from './data';
+import { encounters,fights,item,items,number,packs as catalogPacks,perks,slots as slotTypes,slotSupport,support,type Item } from './data';
 import { emptyTower,fromApi,fromRecord,placeItems,runBatch,runTrace,setupOf,toApi,type Batch,type Progress,type Trace } from './fight';
 import { maxSeed } from './run/seed';
 
@@ -14,12 +14,11 @@ export type Mode = 'duel' | 'oak'
 export type Spot = { side: Side; slot: number }
 export type Result = { key: string; mode: Mode; trace: Trace; batch: Batch; /** The simulated fight on show: HP of both sides and seconds. */ shown: Batch['samples'][number]; team: Member[]; startHp: [number, number] }
 export type Member = { id: number; side: Side; slot: number; star: number; item: Item }
-/** Two orders of the player's items, with the fights each one wins against the current rival. */
-export type Order = { items: (Placed | null)[]; burst: number; sustained: number; carry: number; wins: number }
+export type Order = { items: (Placed | null)[]; score: Placement['score'] }
 export type State = {
-  mode: Mode; day: number; /** Game speed. Some rules of the game differ between 1x and 2x. */ speed: 1 | 2; player: Tower; opponent: Tower; spot: Spot; fight: string | null
+  mode: Mode; day: number; estimated?: boolean; packs?: string[]; /** Game speed. Some rules of the game differ between 1x and 2x. */ speed: 1 | 2; player: Tower; opponent: Tower; spot: Spot; fight: string | null
   result: Result | null; running: boolean; error: string
-  orders: { key: string; now: Order; best: Order; tried: number; total: number } | null; ordering: Progress & { stopped: boolean } | null
+  orders: { key: string; now: Order; best: Order } | null; ordering: Progress & { stopped: boolean } | null
 }
 
 export const sides = ['player', 'opponent'] as const
@@ -41,7 +40,7 @@ function load(): State {
   return { ...initial(), ...build }
 }
 
-type Build = Pick<State, 'mode' | 'day' | 'speed' | 'player' | 'opponent' | 'fight'>
+type Build = Pick<State, 'mode' | 'day' | 'estimated' | 'packs' | 'speed' | 'player' | 'opponent' | 'fight'>
 export function readBuild(url: Pick<Location, 'search' | 'hash'>, stored: () => string | null): Build | null {
   try {
     const shared = new URLSearchParams(url.hash.slice(1)).get('build') ?? new URLSearchParams(url.search).get('build')
@@ -55,7 +54,7 @@ export function readBuild(url: Pick<Location, 'search' | 'hash'>, stored: () => 
     }
     if (!valid(saved)) return null
     const { mode, day, speed, player, opponent, fight } = saved
-    return { mode, day, speed: speed === 1 ? 1 : 2, player, opponent, fight: fights.some(entry => entry.id === fight) ? fight : null }
+    return { mode, day, ...(saved.estimated === true && { estimated: true }), ...(saved.packs && { packs: saved.packs }), speed: speed === 1 ? 1 : 2, player, opponent, fight: fights.some(entry => entry.id === fight) ? fight : null }
   } catch { return null }
 }
 /** Links come from other people, so check everything the interface and the simulator rely on. */
@@ -66,10 +65,11 @@ function valid(saved: any): saved is Build {
     && value.perks.every((id: string) => perks.some(entry => entry.id === id))
     && value.meets && typeof value.meets === 'object' && value.kinds.every((kind: string) => kind === 'normal' || slotTypes.some(slot => slot.id === kind))
     && value.items.every((placed: any) => placed === null || (placed.rotation === undefined || directions.includes(placed.rotation)) && (placed.types === undefined || Array.isArray(placed.types) && placed.types.every((type: unknown) => typeof type === 'string')) && items.some(entry => entry.id === placed.id) && [0, 1, 2, 3].includes(placed.star) && placed.stats && Object.values(placed.stats).every(finite))
-  return saved && ['duel', 'oak'].includes(saved.mode) && finite(saved.day) && tower(saved.player) && tower(saved.opponent)
+  return saved && (saved.packs === undefined || Array.isArray(saved.packs) && new Set(saved.packs).size === saved.packs.length
+    && saved.packs.every((id: string) => catalogPacks.some(pack => pack.id === id && id !== 'neutral'))) && ['duel', 'oak'].includes(saved.mode) && finite(saved.day) && tower(saved.player) && tower(saved.opponent)
 }
-function serialize({ mode, day, speed, player, opponent, fight }: Build) {
-  return JSON.stringify({ mode, day, speed, player, opponent, fight })
+function serialize({ mode, day, estimated, packs, speed, player, opponent, fight }: Build) {
+  return JSON.stringify({ mode, day, estimated, packs, speed, player, opponent, fight })
 }
 function set(change: Partial<State>) {
   state = { ...state, ...change }
@@ -80,7 +80,8 @@ function set(change: Partial<State>) {
 if (typeof window !== 'undefined') addEventListener('hashchange', () => {
   if (location.hash.startsWith('#build=')) set(load())
 })
-export const useCombat = () => useSyncExternalStore(listener => { listeners.add(listener); return () => listeners.delete(listener) }, () => state, () => state)
+export const combatSnapshot = () => state
+export const useCombat = () => useSyncExternalStore(listener => { listeners.add(listener); return () => listeners.delete(listener) }, combatSnapshot, combatSnapshot)
 export const shareLink = () => location.origin + buildPath(state)
 export const buildPath = (build: Build) => `/sim/combat/#build=${btoa(serialize(build)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`
 
@@ -90,7 +91,8 @@ const swap = <T,>(list: T[], index: number, value: T) => list.map((entry, n) => 
 export const actions = {
   select: (spot: Spot) => set({ spot }),
   mode: (mode: Mode) => set({ mode, spot: { side: 'player', slot: state.spot.slot } }),
-  day: (day: number) => set({ day, fight: null }),
+  day: (day: number) => set({ day, estimated: false, fight: null }),
+  packs: (packs: string[]) => set({ packs, fight: null }),
   speed: (speed: 1 | 2) => set({ speed, fight: null }),
   tower,
   /** Puts an item into a slot, then moves on to the next empty slot of that tower. */
@@ -113,42 +115,38 @@ export const actions = {
   flip: () => set({ player: state.opponent, opponent: state.player, fight: null }),
   load(id: string) {
     const { player, opponent } = fights.find(fight => fight.id === id)!.fixture
-    set({ mode: 'duel', speed: 2, player: fromRecord(player), opponent: fromRecord(opponent), fight: id, result: null })
+    set({ mode: 'duel', packs: undefined, estimated: false, speed: 2, player: fromRecord(player), opponent: fromRecord(opponent), fight: id, result: null })
   },
   /** Replaces a tower with the one from a build code of the game. Returns what the code leaves open. */
   async readCode(side: Side, code: string) {
     const read = await call('build_code.decode', { code })
     tower(side, () => ({ shield: undefined, ...fromApi(read.tower) }))
-    return read.warnings
+    if (read.estimated_day !== null) set({ day: read.estimated_day, estimated: true })
+    return read
   },
   /** The build code of a tower, as the game writes it. */
   async writeCode(side: Side) {
     const now = new Date()
     return (await call('build_code.encode', { tower: toApi(state[side]), date: { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() } })).code
   },
-  /** Tries every order of the player's items. The simulator scores the damage, then both orders fight the rival with the same seeds. */
   async findOrder() {
     if (state.ordering) return
     const now = state
     set({ ordering: { done: 0, total: 0, finishing: false, stopped: false }, error: '' })
     try {
-      const { current, best, done, total } = await placeItems(now.day, now.player, progress => {
-        const stopped = !!state.ordering?.stopped
-        set({ ordering: { ...progress, stopped } })
-        return !stopped
+      const result = await placeItems(setupOf(now), progress => {
+        if (!state.ordering || state.ordering.stopped) return false
+        set({ ordering: { ...progress, stopped: false } })
+        return true
       })
-      const start = now.result?.batch.start ?? 0
-      const play = async ({ items: places, score }: Placement): Promise<Order> => {
-        const items = reorder(now.player.items, places)
-        const { wins } = await runBatch(setupOf({ ...now, player: { ...now.player, items } }), start, runs)
-        return { items, burst: score.burst_dps, sustained: score.sustained_dps, carry: score.carry_gain, wins }
-      }
-      set({ orders: { key: keyOf(now), now: await play(current), best: await play(best), tried: done, total }, ordering: null })
+      if (!result || combatSnapshot().ordering?.stopped) return set({ ordering: null })
+      const order = ({ items, score }: Placement): Order => ({ items: reorder(now.player.items, items), score })
+      set({ orders: { key: keyOf(now), now: order(result.current), best: order(result.best) }, ordering: null })
     } catch (error) {
       set({ ordering: null, error: failure(error) })
     }
   },
-  /** Ends the search after the current block. The orders tried so far still count. */
+  /** Ends the search after the current block. */
   stopOrder: () => state.ordering && set({ ordering: { ...state.ordering, stopped: true } }),
   /** Moves the items to the best order found and repeats the fights with the same seeds. */
   useOrder(order: Order) {
@@ -184,7 +182,7 @@ export function reorder(items: (Placed | null)[], places: Pick<Placement['items'
   items.filter(placed => placed).forEach((placed, n) => { const { slot, rotation } = places[n]; next[slot] = { ...placed!, ...(rotation && { rotation }) } })
   return next
 }
-export const keyOf = ({ mode, day, speed, player, opponent }: State) => JSON.stringify([mode, day, speed, player, mode === 'duel' && opponent])
+export const keyOf = ({ mode, day, speed, packs, player, opponent }: State) => JSON.stringify([mode, day, speed, packs, player, mode === 'duel' && opponent])
 /** The Oak has no items. It takes damage until the player falls. */
 const oak: Tower = emptyTower(0)
 export const rival = (now: State) => now.mode === 'oak' ? oak : now.opponent
@@ -207,7 +205,7 @@ export function team(now: State): Member[] {
 const givesShield = ({ id, option }: Tower['meets'][string]) => !!encounters.find(entry => entry.id === id)?.options[option]?.effects.some(effect => effect.rule === 'fight_shield')
 /** Abilities and slots in this fight that the simulator leaves out. */
 export const missing = (now: State) => [...new Set([now.player, rival(now)].flatMap(({ items, kinds, meets, shield }) => [...shield ? [] : Object.values(meets).filter(givesShield).map(() => 'Shield from Heavy Armor'), ...items.flatMap((placed, n) => !placed ? [] : [
-  ...(support(item(placed.id), placed.star) === 'missing' ? [item(placed.id).display_name] : []), ...(slotSupport(kinds[n]) === 'missing' ? [slotName(kinds[n])] : []),
+  ...((placed.id === 'wild_magic' ? !now.packs?.length : support(item(placed.id), placed.star) === 'missing') ? [item(placed.id).display_name] : []), ...(slotSupport(kinds[n]) === 'missing' ? [slotName(kinds[n])] : []),
 ])]))]
 
 /** The fight to show: the one with the median HP lead, or the median length against the Oak. Sample n used seed start + n. */

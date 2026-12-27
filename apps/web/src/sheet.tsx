@@ -385,7 +385,7 @@ function Keeps({ result }: { result: Result }) {
     { key: 'value', head: 'Change', type: 'end', cell: row => <b>{row.value}</b>, fx: row => `Permanent change to ${row.stat === 'Max HP' ? 'max HP' : row.stat.toLowerCase()} in one simulated fight.` },
   ]} /> : <p className="dim">Nothing permanent in this fight.</p>}</>
 }
-/** The order of the player's items that deals the most damage, next to the current one. */
+/** Compare the suggested order with the current one. */
 function BestOrder() {
   const { state } = useResult()
   const found = state.orders?.key === keyOf(state) ? state.orders : null
@@ -393,16 +393,25 @@ function BestOrder() {
   const same = found && JSON.stringify(found.best.items) === JSON.stringify(found.now.items)
   const search = state.ordering
   const rows = found ? [{ name: 'Now', order: found.now }, ...(same ? [] : [{ name: 'Best', order: found.best }])] : []
-  const col = (key: 'burst' | 'sustained' | 'carry', head: string, say: string): Col<{ name: string; order: Order }> => ({ key, head, value: row => row.order[key], cell: row => number(row.order[key]), fx: () => say })
-  return <section className="orders"><div className="title"><h2>Best order of your items</h2>{found && !same ? <button type="button" className="quiet" onClick={() => actions.useOrder(found.best)}>Use this order</button> : !found && <button type="button" className="quiet" disabled={search ? search.finishing || search.stopped : !state.player.items.some(Boolean)} onClick={search ? actions.stopOrder : actions.findOrder}>{search ? 'Stop' : 'Find it'}</button>}</div>
+  const col = (key: keyof Order['score'], head: string, say: string): Col<typeof rows[number]> => ({
+    key, head, value: row => row.order.score[key]!, fx: () => say,
+    cell: row => key === 'win_rate' ? number(row.order.score[key]! * 100, 1) + '%' : number(row.order.score[key]!, 1),
+  })
+  const ranking = duel ? 'Ranked by simulated win rate. Average HP lead breaks ties.' : 'Ranked by simulated damage.'
+  return <section className="orders"><div className="title"><h2>Best order of your items</h2>{found && !same ? <button type="button" className="quiet" onClick={() => actions.useOrder(found.best)}>Use this order</button> : !found && <button type="button" className="quiet" disabled={search ? search.stopped : !state.player.items.some(Boolean)} onClick={search ? actions.stopOrder : actions.findOrder}>{search ? 'Stop' : 'Find it'}</button>}</div>
     {rows.length > 0 && <Cells name="Order" rows={rows} id={row => row.name} cols={[
       { key: 'name', head: 'Order', type: 'order', cell: row => <><b>{row.name}</b><span className="order">{row.order.items.map((placed, n) => <i key={n}>{placed && <img src={find(placed.id)!.image!} alt={`Slot ${n + 1}: ${find(placed.id)!.name}`} />}</i>)}</span></> },
-      col('burst', 'First 10 s', 'Simulated damage per second in the first 10 seconds, against a target that never falls, at 1x speed.'),
-      col('sustained', 'After that', 'Simulated damage per second from second 10 to 30, against a target that never falls, at 1x speed.'),
-      col('carry', 'Next fight', 'Simulated damage per second that permanent gains from this fight add to the next one.'),
-      ...(duel ? [{ key: 'wins', head: 'Wins', value: (row: typeof rows[number]) => row.order.wins, cell: (row: typeof rows[number]) => `${row.order.wins} of ${runs}`, fx: (row: typeof rows[number]) => `${row.order.wins} of ${runs} simulated fights won against this rival.` }] : []),
+      ...(duel ? [
+        col('win_rate', 'Win rate', 'Share of simulated fights won against this rival.'),
+        col('hp_lead', 'HP lead', 'Your remaining HP minus the rival’s, averaged over simulated fights.'),
+      ] : [
+        col('burst_dps', 'First 10 s', 'Simulated damage per second in the first 10 seconds.'),
+        col('sustained_dps', 'After that', 'Simulated damage per second from second 10 to 30.'),
+        col('carry_gain', 'Next fight', 'Simulated damage per second that permanent gains add to the next fight.'),
+      ]),
     ]} />}
-    <p className="dim" role="status">{search ? search.finishing ? 'Comparing the best orders. This takes a few seconds.' : search.total ? `Tried ${number(search.done)} of ${number(search.total)} orders.` : 'Trying every order.' : found && found.tried < found.total ? `Stopped after ${number(found.tried)} of ${number(found.total)} orders.` : same ? 'No other order scores higher.' : found ? 'More damage does not always win more fights.' : 'Tries every order of your items and keeps the slot types in place.'}</p></section>
+    <p className="dim" role="status">{search ? search.stopped ? 'Stopping…' : search.total ? `${search.finishing ? 'Compared' : 'Tried'} ${number(search.done)} of ${number(search.total)} ${search.finishing ? 'finalists' : 'orders'}.` : 'Trying every order.'
+      : found ? ranking + (same ? ' Your current order scored highest.' : '') : 'Tries every order of your items and keeps the slot types in place.'}</p></section>
 }
 type View = 'result' | 'build'
 function Combat() {

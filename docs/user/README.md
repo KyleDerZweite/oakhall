@@ -32,13 +32,15 @@ line below the result says how many of the 40 you win.
   Set **Rotation** if you turned an item, since some items act on the slot they face.
 - **1x** and **2x** set the game speed. Some game timers differ between the two.
 - Load a recorded fight to see its real result next to the simulated one.
-- **Best order of your items** tries every order against a target that never falls and
-  shows the one with the most damage. Slot types stay in place. Both orders then fight
-  your rival with the same seeds. Click **Use this order** to apply it. **Stop** compares
-  only the orders tried so far. The last step takes a few seconds. Items are only turned if you
-  chose Packing Lesson on day 6.
+- **Best order of your items** ranks orders by simulated win rate against your rival.
+  Average HP lead breaks ties. Against the Oak, it ranks by simulated damage. The search uses
+  your game speed and keeps slot types in place. Items can turn if you chose Packing
+  Lesson on day 6. **Stop** cancels the search. **Use this order** applies the result.
+- For **Wild Magic**, select the active packs in your run. Without them, the simulator
+  skips the ability.
 - **Build code from the game** loads a tower that you copied in the game. Paste the code and
-  click **Load**, then set the day, because a code does not contain it. **Copy code** writes a build code
+  click **Load**. Check **Day** and change it if needed. A code has no day, so the simulator
+  sets an estimate when it can. Otherwise the day stays unchanged. **Copy code** writes a build code
   for your tower. A code holds one perk and one encounter per day, and we have not tried these codes in the game yet.
 - **What stays after the fight** lists permanent changes, such as Burn an item gained.
 - **Copy link** copies a URL with both towers, the day, and the game speed.
