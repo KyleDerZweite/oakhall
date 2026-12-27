@@ -207,7 +207,7 @@ export function Shop() {
         {problem && (needsItem(problem) ? askItem : <p role="alert">{failed(problem)}</p>)}
         <div className="act"><button type="button" className="run" aria-keyshortcuts="r" onClick={again}>Reroll{price ? <><span>{price}</span><GoldIcon /></> : <span>for free</span>}<kbd aria-hidden>R</kbd></button><button type="button" className="run" disabled={!possible} onClick={seek}>Reroll until {wanted.display_name}</button><button type="button" className="run" onClick={() => act(() => go(visit, 'next_day'))}>Next day</button></div>
         <Totals list={[
-          { name: 'Rerolls', value: number(visit.rerolls), at: 'Shop!Rerolls', say: `${count(visit.rerolls, 'reroll')}, ${number(visit.saved.state.shop.paid_rerolls)} of them paid today. The next one ${price ? `costs ${price} gold` : 'is free'}.` },
+          { name: 'Rerolls', value: number(visit.rerolls), at: 'Shop!Rerolls', say: `${count(visit.rerolls, 'reroll')}, ${number(visit.saved.state.shop.paid_rerolls)} paid today. The next one ${price ? `costs ${price} gold` : 'is free'}.` },
           { name: 'Lucky Shops', value: number(visit.luckies), at: 'Shop!Lucky', say: `${number(visit.luckies)} of ${count(visit.rerolls, 'simulated reroll')} gave a Lucky Shop. Your Luck is ${setup.luck}%.` },
           { name: 'Spent on rerolls', value: <Gold value={visit.spent} />, at: 'Shop!Reroll gold', say: `The first ${cheapRerolls} paid rerolls of a day cost ${first} gold each. Every one after that costs 2 more than the last.` },
           { name: 'Spent on items', value: <Gold value={visit.items} />, at: 'Shop!Item gold', say: `Total price of what you bought: ${count(visit.bag.length, 'item')}.` },

@@ -106,7 +106,7 @@ export function Journey({ side }: { side: Side }) {
     {available.length > 0 && <Picker label="Add perk" value={null} options={available} onChange={id => {
       if (id) actions.tower(side, () => ({ perks: [...own.perks, id] }))
     }}>Add perk</Picker>}
-  </div><div className="journey" role="group" aria-label={`${sideName(side, state.mode)}: encounters`}>
+  </div><div className="journey" role="group" aria-label={`${sideName(side, state.mode)} encounters`}>
     <span aria-hidden>Day</span>
     {meetDays.map(day => {
       const met = own.meets[day]
