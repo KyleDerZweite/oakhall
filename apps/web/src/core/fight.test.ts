@@ -267,11 +267,3 @@ test('a build code replaces one tower', async () => {
   const written = await actions.writeCode('opponent')
   assert.equal(fromApi((await call('build_code.decode', { code: written })).tower).hp, 777)
 })
-
-test('the pinned replay covers all duels and counts The Oak separately', async () => {
-  const { combat, oak, runs } = await import('@oakhall/simulator/accuracy')
-  assert.equal(runs, 40)
-  assert.deepEqual(combat, { count: 156, right: 155, exact: 47 })
-  assert.deepEqual(oak, { count: 14, exact: 6 })
-  assert.ok(!('fights' in (await import('@oakhall/data')).default))
-})

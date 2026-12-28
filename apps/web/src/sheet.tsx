@@ -13,6 +13,7 @@ ShopSlider,SlotButton,StartLink,starts,starOptions,supportText,Tools,TowerStats,
 } from './core/parts'
 import { Picker, Choice, Face, SeedBox, Tag } from './core/ui'
 import { oakFights } from '@oakhall/simulator'
+import { bands, breakdown, groups, overall, results, type Bands } from './core/accuracy'
 import accuracy from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
@@ -257,24 +258,13 @@ const homeOdds = [
   { name: 'Epic or better', rarity: undefined, value: (n: number) => (shopOdds[n][2] + shopOdds[n][3]) / 100, say: (n: number) => `= ${letter(n + 12)}9 + ${letter(n + 12)}10 = ${shopOdds[n][2]}% + ${shopOdds[n][3]}%` },
   { name: 'See a Legendary', rarity: undefined, value: (n: number) => seenChance(shopOdds[n][3] / 100, 1), say: (n: number) => `= 1 - (1 - ${letter(n + 12)}10) ^ ${shopSize} = ${chance(seenChance(shopOdds[n][3] / 100, 1))}. Estimated chance for at least one Legendary in a shop with ${shopSize} items.` },
 ]
-const { combat, oak } = accuracy
-const total = combat.count + oak.count
-const results: [string, number][] = [
-  ['Recorded fights', total],
-  ['Duels', combat.count],
-  ['Right winner', combat.right],
-  ['Wrong winner', combat.count - combat.right],
-  ['Exact HP in duels', combat.exact],
-  ['HP off in duels', combat.count - combat.exact],
-  ['Fights against the Oak', oak.count],
-  ['Exact HP against the Oak', oak.exact],
-  ['HP off against the Oak', oak.count - oak.exact],
-]
-const Totals = () => <Cells name="Accuracy" rows={results} id={row => row[0]} cols={[
-  { key: 'measure', head: 'Result', cell: row => row[0] },
-  { key: 'count', head: 'Fights', cell: row => number(row[1]), fx: row => `${row[0]}: ${number(row[1])}` },
+const score = (row: Bands) => row.count ? number(row.points / row.count, 2) : 'N/A'
+const Totals = () => <Cells name="Accuracy" rows={groups} id={row => row.name} cols={[
+  { key: 'name', head: 'Fights', cell: row => row.name },
+  { key: 'exact', head: 'Exact / total', cell: row => `${row.exact} / ${row.count}`, fx: row => `${row.name}: ${row.exact} exact matches in ${row.count} fights` },
+  { key: 'percent', head: 'Exact %', cell: row => row.count ? number(100 * row.exact / row.count, 2) + '%' : 'N/A' },
+  { key: 'points', head: 'Score / 100', cell: row => score(row), fx: row => `${row.points} points across ${row.count} fights` },
 ]} />
-
 function Home() {
   const [star, setStar] = useState(0)
   const [at, setAt] = useState<number | null>(null)
@@ -310,7 +300,7 @@ function Home() {
     })}
 
     <At at="K14:S14" type="heading"><h2>Simulator vs. real fights</h2><More href="/stats/accuracy/">Accuracy</More></At>
-    {results.slice(1).map(([label, count], n) => <At key={label} at={`K${15 + n}:S${15 + n}`} type="accuracy" say={`${label}: ${number(count)}`}>{label}<b>{number(count)}</b></At>)}
+    {results.map(([label, count], n) => <At key={label} at={`K${15 + n}:S${15 + n}`} type="accuracy" say={`${label}: ${number(count)}`}>{label}<b>{number(count)}</b></At>)}
 
     <At at="A24:C24" type="heading"><h2>{elsewhereTitle}</h2></At>
     {elsewhere.map(({ name, url, text, image }, n) => <At key={url} at={['D24:I24', 'K24:N24', 'O24:S24'][n]} type="link" href={url} say={`${text}. Opens in a new tab.`}><img src={image} alt="" /><b>{name}</b><small>{text}</small><ExternalLink aria-label="Opens in a new tab" /></At>)}
@@ -599,10 +589,16 @@ function Rewards() {
   return <><div className="toolbar"><h1>Rewards</h1>{picker}</div><Cells name="Rewards" cols={lootCols} rows={rows} id={row => row.entry.id} first="each" /></>
 }
 function Accuracy() {
-  return <><Head title="Simulator accuracy" text={`${total} recorded fights, ${accuracy.runs} simulations each`} />
+  return <><Head title="Simulator accuracy" text={`${overall.exact} of ${overall.count} recordings reproduced exactly`} />
     <Totals />
-    <p className="notes">The winner counts as correct if at least half the simulations match the recording. Fights against the Oak have no winner to predict.
-      Exact HP means both sides finish with the recorded HP in every simulation.</p>
+    <p className="notes">A deterministic fight needs one replay. A fight counts as stochastic if a random choice could affect it. The simulator tries up to {number(accuracy.max_runs)} seeds and keeps the best result. A match shows what can happen, not how likely it is.</p>
+    <Cells name="Match quality" rows={[...bands]} id={row => row[0]} cols={[
+      { key: 'band', head: 'Best result', cell: ([, label, , color]) => <><span aria-hidden style={{ color }}>● </span>{label}</> },
+      { key: 'points', head: 'Points', cell: row => row[2] },
+      ...breakdown.map(group => ({ key: group.name, head: group.name, cell: ([key]: typeof bands[number]) => group[key], fx: ([key, label]: typeof bands[number]) => `${label}: ${group[key]} of ${group.count} fights` })),
+    ]} />
+    <p className="notes">An exact duel matches every recorded final value on one seed. Against the Oak, both your final HP and damage dealt must match. A duel scores zero if no seed gets the winner right.</p>
+    <p className="notes">For partial matches, the larger percentage error in the two final HP values sets the points. The Oak’s damage taken counts as its lost HP. Matching HP with a different shield or end time earns {accuracy.weights.under_five} points. The score is the average across fights.</p>
     <p className="notes">See the <a href={sourceUrl + '/data/fixtures'}>recorded results</a> or copy two <a href={sourceUrl + '/data/build-codes'}>build codes</a>.
       In <a href="/sim/combat/">Combat</a>, load one per tower with <b>Build code from the game</b>.</p></>
 }

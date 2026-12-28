@@ -18,8 +18,9 @@ the winner to `placement.finish` for the two complete layouts. Against the Oak, 
 Show the seed with every simulated result.
 
 `packages/data` imports item records and sprites from the same commit, which `source.ts`
-pins. The build runs the accuracy example from `oakentower-combat`. It checks the winner and
-final HP for both sides, including negative HP, across seeds 0 through 39. Only totals reach the site.
+pins. The build reads the aggregate accuracy report from that commit and checks starting
+HP against the site's rewards. Rust owns replay selection, scoring and the classification
+of fights by whether randomness can affect their outcome.
 Old Combat links include both towers, so the reader ignores the optional fight ID.
 
 `apps/web/src/core/fight.ts` translates between the towers of the site and those of the API.
