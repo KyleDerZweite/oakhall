@@ -40,13 +40,6 @@ Keep task instructions in `docs/user/`, cross-component decisions in
 Update affected guidance with behavior changes. Link new guides from
 the index and keep temporary plans out of permanent docs.
 
-## Keep docs/architecture.c4 up to date
-
-Update [docs/architecture.c4](docs/architecture.c4) whenever a change alters
-pages, routes, worker boundaries, data sources, static build steps or
-external integrations. Follow [the C4 skill](.agents/skills/c4/SKILL.md)
-for modeling conventions and validation.
-
 ## Project directory
 
 | Repository | Role | Owns |
@@ -61,3 +54,10 @@ MCP is available, use it to trace consumers and verify the result against
 the relevant checkout. Work from local contracts when it is unavailable.
 Keep private findings, paths and diagrams out of shared changes. The names
 and roles of private repositories are cleared for this table only.
+
+## Keep docs/architecture.c4 up to date
+
+Update [docs/architecture.c4](docs/architecture.c4) whenever a change alters
+pages, routes, worker boundaries, data sources, static build steps or
+external integrations. Follow [the C4 skill](.agents/skills/c4/SKILL.md)
+for modeling conventions and validation.
