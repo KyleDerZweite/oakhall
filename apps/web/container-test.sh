@@ -29,6 +29,8 @@ check() {
   headers=$(curl -sS -D - -o /dev/null "$url$1" | tr -d '\r')
   grep -q "^HTTP/1.1 $2 " <<< "$headers" || fail "$1 is not $2: $headers"
   grep -qix 'x-robots-tag: noindex,nofollow' <<< "$headers" || fail "$1 has no robots header"
+  grep -qix 'x-content-type-options: nosniff' <<< "$headers" || fail "$1 has no nosniff header"
+  grep -qi "^content-security-policy: .*frame-ancestors 'none'" <<< "$headers" || fail "$1 can be framed"
   [ -z "${3-}" ] || curl -sS "$url$1" | cmp - "$dist/$3" || fail "$1 differs from $3"
 }
 check / 200 index.html

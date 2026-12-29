@@ -37,8 +37,8 @@ workflow refuses to replace it with another digest. Fix a bad release with a new
 | Port | HTTP on 80. The image has no TLS and no admin endpoint. |
 | Files | `/srv` |
 | Health check | `wget -q -O /dev/null http://127.0.0.1:80/` |
-| Headers | `X-Robots-Tag: noindex,nofollow` on every response, including errors |
+| Headers | On every response, including errors: `X-Robots-Tag: noindex,nofollow`, `X-Content-Type-Options`, `Referrer-Policy` and a `Content-Security-Policy` that forbids framing. It does not restrict scripts. |
 | Compression | zstd or gzip, as the client accepts |
 
 The image needs no environment variables or volumes. The package has its own visibility
-setting on GitHub. While it is private, a host needs a token with `read:packages` to pull it.
+setting on GitHub. If it is private, a host needs a token with `read:packages` to pull it.

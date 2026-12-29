@@ -6,7 +6,12 @@
 
 :80 {
 	root * /srv
-	header X-Robots-Tag "noindex,nofollow"
+	header {
+		X-Robots-Tag "noindex,nofollow"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	}
 	encode zstd gzip
 	file_server
 }

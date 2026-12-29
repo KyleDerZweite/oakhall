@@ -84,6 +84,8 @@ kbd {font:600 12px var(--body);padding:1px 8px;border:1px solid var(--line);bord
 .menu-sheet {position:fixed;z-index:50;inset:64px 0 0;overflow:auto;padding:16px 16px 90px;background:var(--panel);color:var(--ink);text-align:left}
 .menu-sheet h2 {font-size:26px;margin:24px 0 4px 8px}
 .menu-sheet .menu-links {padding:0}
+.menu-legal {display:flex;flex-wrap:wrap;gap:8px}
+.menu-legal a {padding:8px;text-decoration:underline;text-underline-offset:3px}
 .crumbs {display:flex;gap:8px;color:var(--dim)}
 .crumbs a+a:before {content:"/";margin-right:8px;opacity:.6}
 .kinds {display:flex;flex-wrap:wrap;gap:4px}
