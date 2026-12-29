@@ -54,13 +54,14 @@ const digest = key.digest('hex')
 const cache = join(target, 'accuracy-key')
 const output = join(generated, 'accuracy.json')
 if (!existsSync(output) || !existsSync(cache) || readFileSync(cache, 'utf8') !== digest) {
-  const totals = JSON.parse(readFileSync(join(source, 'data/accuracy.json'), 'utf8'))
+  const totals = JSON.parse(readFileSync(join(source, 'data/fixtures/accuracy.json'), 'utf8'))
   if (totals.game_version !== readFileSync(join(source, 'GAME_VERSION'), 'utf8').trim()) throw Error('Accuracy game version differs from the simulator')
   const { initSync, Simulator } = await import('./generated/oakentower_wasm.js')
   initSync({ module: readFileSync(join(generated, 'oakentower_wasm_bg.wasm')) })
   const simulator = new Simulator(readFileSync(join(generated, 'bundle.json'), 'utf8'))
   const fixtures = join(source, 'data/fixtures')
-  const starts = readdirSync(fixtures, { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.json')).flatMap(file => {
+  const files = ['combat', 'oak'].flatMap(group => readdirSync(join(fixtures, group)).filter(file => file.endsWith('.json')).map(file => join(group, file)))
+  const starts = files.flatMap(file => {
     const { player, opponent } = JSON.parse(readFileSync(join(fixtures, file), 'utf8'))
     return [player.start_hp, opponent.start_hp].filter(hp => hp > 0)
   })

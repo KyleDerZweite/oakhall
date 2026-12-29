@@ -6,7 +6,7 @@ import { bands, groups, overall } from './accuracy'
 
 test('the pinned replay covers all duels and counts The Oak separately', async () => {
   const { default: report } = await import('@oakhall/simulator/accuracy')
-  const upstream = JSON.parse(execFileSync('git', ['-C', checkout, 'show', revision + ':data/accuracy.json'], { encoding: 'utf8' }))
+  const upstream = JSON.parse(execFileSync('git', ['-C', checkout, 'show', revision + ':data/fixtures/accuracy.json'], { encoding: 'utf8' }))
   const { health, ...totals } = report
   assert.deepEqual(totals, upstream)
   assert.ok(health.matched <= health.count)

@@ -8,7 +8,7 @@ model {
       rules = webpart 'rules.json'
       wasm = webpart 'WASM and bundle.json'
       health = webpart 'Health checks' 'health.ts checks starting HP through health.table'
-      totals = webpart 'Accuracy artifact' 'Validates the game version of data/accuracy.json and adds health results'
+      totals = webpart 'Accuracy artifact' 'Validates the game version of data/fixtures/accuracy.json and adds health results'
       samples = webpart 'Build code examples' 'Copies data/build-codes for simulator tests'
       pin -> data 'Records and sprites'
       pin -> sim 'Rust sources and catalog'

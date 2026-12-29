@@ -589,16 +589,16 @@ function Rewards() {
   return <><div className="toolbar"><h1>Rewards</h1>{picker}</div><Cells name="Rewards" cols={lootCols} rows={rows} id={row => row.entry.id} first="each" /></>
 }
 function Accuracy() {
-  return <><Head title="Simulator accuracy" text={`${overall.exact} of ${overall.count} recordings reproduced exactly`} />
+  return <><Head title="Simulator accuracy" text={`${number(overall.exact)} of ${number(overall.count)} recordings reproduced exactly`} />
     <Totals />
-    <p className="notes">A deterministic fight needs one replay. A fight counts as stochastic if a random choice could affect it. The simulator tries up to {number(accuracy.max_runs)} seeds and keeps the best result. A match shows what can happen, not how likely it is.</p>
+    <p className="notes">A deterministic fight has no random choices that could affect it and needs one replay. Every other fight counts as stochastic. For those, the simulator tries up to {number(accuracy.max_runs)} seeds and keeps the best result. A match shows what can happen, not how likely it is.</p>
     <Cells name="Match quality" rows={[...bands]} id={row => row[0]} cols={[
       { key: 'band', head: 'Best result', cell: ([, label, , color]) => <><span aria-hidden style={{ color }}>● </span>{label}</> },
       { key: 'points', head: 'Points', cell: row => row[2] },
-      ...breakdown.map(group => ({ key: group.name, head: group.name, cell: ([key]: typeof bands[number]) => group[key], fx: ([key, label]: typeof bands[number]) => `${label}: ${group[key]} of ${group.count} fights` })),
+      ...breakdown.map(group => ({ key: group.name, head: group.name, cell: ([key]: typeof bands[number]) => group[key], fx: ([key, label]: typeof bands[number]) => `${label}: ${number(group[key])} of ${number(group.count)} fights` })),
     ]} />
     <p className="notes">An exact duel matches every recorded final value on one seed. Against the Oak, both your final HP and damage dealt must match. A duel scores zero if no seed gets the winner right.</p>
-    <p className="notes">For partial matches, the larger percentage error in the two final HP values sets the points. The Oak’s damage taken counts as its lost HP. Matching HP with a different shield or end time earns {accuracy.weights.under_five} points. The score is the average across fights.</p>
+    <p className="notes">For partial matches, the larger percentage error in the two final HP values sets the points. Against the Oak, the damage you dealt is compared instead of its final HP. Matching HP with a different shield or end time earns {accuracy.weights.under_five} points. The score is the average across fights.</p>
     <p className="notes">See the <a href={sourceUrl + '/data/fixtures'}>recorded results</a> or copy two <a href={sourceUrl + '/data/build-codes'}>build codes</a>.
       In <a href="/sim/combat/">Combat</a>, load one per tower with <b>Build code from the game</b>.</p></>
 }
