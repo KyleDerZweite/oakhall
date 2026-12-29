@@ -28,5 +28,6 @@ Keep all Oakhall elements scoped under `hall` and update the relevant views when
 
 - `webMap`: Top-level overview of the main Oakhall components under `hall` (`build`, `runtime`, `combat`, `pages`, and `dist`).
 - `webBuild`: Build pipeline under `hall.build` tracing pinned Git archive inputs through catalog import, simulator rules and WASM output, health checks, build code examples, and the accuracy artifact.
+- `release`: Container release under `hall.release` from the built site to the tested and tagged image.
 - `browser`: Browser combat and runtime flow connecting `hall.combat`, `hall.runtime`, and `hall.pages.combat`, including saved builds, IndexedDB cache hits and misses, placement searches, and worker calls to the WASM simulator.
 - `surfaces`: Web pages and shared presentation under `hall.pages` connected to their static build inputs (`hall.build.data`, `hall.build.rules`, and `hall.build.totals`).

@@ -7,6 +7,7 @@
 ## Working on oakhall
 
 - [Development and verification](operations/00_development.md)
+- [Releases](operations/01_releases.md)
 - [00 · Glossary](internals/00_glossary.md)
 - [01 · Architecture](internals/01_architecture.md)
 - [02 · Site design](internals/02_site_design.md)

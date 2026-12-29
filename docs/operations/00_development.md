@@ -27,3 +27,13 @@ CI runs once per PR commit and once per merge to `main`. It caches
 `wasm-bindgen` version, and skips the Rust build when they match. A new pinned commit
 reuses the Cargo packages and build output of an earlier one. PRs can only read caches
 from their own branch and `main`.
+
+After the site build, CI builds the container image and runs `apps/web/container-test.sh`
+against it. Run the same steps locally with Docker:
+
+```sh
+docker build --platform linux/amd64 -t oakhall apps/web
+apps/web/container-test.sh oakhall
+```
+
+CI never publishes an image. See [Releases](01_releases.md).
