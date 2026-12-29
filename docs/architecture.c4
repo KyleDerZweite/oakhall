@@ -64,6 +64,15 @@ model {
       ui -> accuracy 'Comparison tables'
     }
     dist = webpart 'apps/web/dist' 'Static pages and browser assets'
+    release = webpart 'Container release' {
+      workflow = webpart 'Release workflow' 'release.yml runs the CI checks for a pushed version tag'
+      image = webpart 'Container image' 'apps/web/Dockerfile and Caddyfile serve /srv on port 80'
+      test = webpart 'Container test' 'container-test.sh checks health, headers, files and compression'
+      publish = webpart 'Publish script' 'publish.sh tags the tested digest with its version and production'
+      workflow -> image 'Tested site artifact'
+      image -> test 'Pushed digest'
+      test -> publish 'Passed digest'
+    }
     build.data -> pages.data 'Catalog'
     build.rules -> pages.data 'Static rules'
     build.totals -> pages.accuracy 'Recorded fight totals'
@@ -76,11 +85,13 @@ model {
     combat.state -> pages.combat 'Towers and results'
     pages -> dist 'Static build'
     runtime -> dist 'Worker assets'
+    dist -> release.image 'Files for /srv'
   }
 }
 views {
   view webMap of hall { include hall.* }
   view webBuild of hall.build { include hall.build.* }
+  view release of hall.release { include hall.release.*, hall.dist }
   view browser of hall { include hall.combat.*, hall.runtime.*, hall.pages.combat }
   view surfaces of hall { include hall.pages.*, hall.build.data, hall.build.rules, hall.build.totals }
 }
