@@ -98,11 +98,11 @@ test('the estimated wait fits the chance', () => {
   assert.deepEqual(waits(1, 3), [1, 1, 1])
 })
 
-test('rewards raise max HP, and most recorded start HP fits the levels', async () => {
+test('rewards raise max HP, and most recorded towers start with HP that fits the levels', async () => {
   const { levels } = await call('health.table', { start_max_hp: 500, to_level: 15, rewards: [bonuses[0].options[0].at(3), bonuses[1].options[1].at(5)] })
   assert.equal(levels[2].max_hp, 1695)
   assert.equal(levels[4].reward_gain, 2500)
-  assert.ok(health.matched > health.count / 2 && health.count >= 20)
+  assert.ok(health.matched > health.count * .8 && health.count >= 1000)
 })
 
 test('the list of rules has one entry for each rule', () => {

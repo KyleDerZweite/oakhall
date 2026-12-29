@@ -100,7 +100,7 @@ and links to items that work with it.
   charges run out, so they are listed under Burst instead of damage per second.
 - **Rewards**: which chests and presents can offer a reward, and how often.
 - **Simulator accuracy** shows how many recorded fights the simulator reproduces exactly.
-  Deterministic fights use one replay. If randomness could affect the result, the simulator
+  Fights without randomness use one replay. If randomness could affect the result, the simulator
   tries up to 10,000 seeds. The score gives partial credit for close results. Follow
   **recorded results** to inspect the recordings or **build codes** to try two towers in **Combat**.
 - **Game quirks**: things the game probably does by mistake, and how much each one

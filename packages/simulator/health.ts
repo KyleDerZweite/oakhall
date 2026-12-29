@@ -10,13 +10,16 @@ export const bonuses = [
 ] as const
 
 type Table = (request: Api['health.table'][0]) => Promise<Api['health.table'][1]>
-/** Compares the levels with the HP at the start of the recorded fights. Only low values, where few results are possible. */
+/**
+ * Compares the levels with the HP at the start of the recorded fights. Only low values, where few results are possible.
+ * Counts every recorded tower, so that a rare value does not weigh as much as a common one.
+ */
 export async function healthCheck(table: Table, starts: number[]) {
   const below = 5000
   const rewards = [[], ...bonuses[0].options.flatMap(({ at }) => [1, 2, 3, 4].map(level => [at(level)]))]
   const tables = await Promise.all([500, 400].flatMap(start_max_hp => rewards.map(rewards => table({ start_max_hp, to_level: 8, rewards }))))
   // A recording can be from before or after the reward of its level.
   const possible = new Set(tables.flatMap(({ levels }) => levels.flatMap(({ max_hp, reward_gain }) => [max_hp, max_hp - reward_gain])))
-  const recorded = [...new Set(starts)].filter(hp => hp < below)
+  const recorded = starts.filter(hp => hp < below)
   return { below, count: recorded.length, matched: recorded.filter(hp => possible.has(hp)).length }
 }
