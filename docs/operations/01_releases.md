@@ -5,12 +5,15 @@ prerelease tags such as `v1.2.3-rc.1` and versions with leading zeros publish no
 
 ## Publish a version
 
+The first release is `v0.0.1`. Each release raises only the last number, even for breaking
+changes, until Kyle decides otherwise.
+
 Tag a commit on `main` that passed CI:
 
 ```sh
 git fetch origin
-git tag -a v1.2.3 -m v1.2.3 origin/main
-git push origin v1.2.3
+git tag -a v0.0.1 -m v0.0.1 origin/main
+git push origin v0.0.1
 ```
 
 `release.yml` then does the following:
