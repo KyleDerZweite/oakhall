@@ -1,0 +1,86 @@
+specification { element webpart { style { color primary } } }
+model {
+  hall = webpart 'oakhall' {
+    build = webpart 'Build inputs and outputs' {
+      pin = webpart 'Pinned Git archive' 'packages/data/source.ts selects a commit and hashes simulator inputs'
+      data = webpart 'Catalog import' 'packages/data/import.ts validates records and stages sprites'
+      sim = webpart 'Simulator build' 'packages/simulator/build.ts runs Cargo, wasm-bindgen and CLI exports'
+      rules = webpart 'rules.json'
+      wasm = webpart 'WASM and bundle.json'
+      health = webpart 'Health checks' 'health.ts checks starting HP through health.table'
+      totals = webpart 'Accuracy artifact' 'Validates the game version of data/accuracy.json and adds health results'
+      samples = webpart 'Build code examples' 'Copies data/build-codes for simulator tests'
+      pin -> data 'Records and sprites'
+      pin -> sim 'Rust sources and catalog'
+      pin -> health 'Fixture HP'
+      pin -> totals 'Committed totals'
+      pin -> samples 'Build codes'
+      sim -> rules 'Static tables'
+      sim -> wasm 'Bindings and catalog'
+      wasm -> health 'health.table'
+      health -> totals 'Starting HP checks'
+    }
+    runtime = webpart 'Browser adapter' {
+      client = webpart 'Typed client' 'client.ts sends requests by ID and resolves promises'
+      worker = webpart 'Worker' 'worker.ts loads the bundle and forwards JSON calls'
+      engine = webpart 'Simulator instance' 'WASM initialized once per worker'
+      client -> worker 'Request'
+      worker -> engine 'call'
+      engine -> worker 'JSON or error'
+      worker -> client 'Response by ID'
+    }
+    combat = webpart 'Combat editor' {
+      state = webpart 'Tower state' 'core/combat.ts handles day, speed, opponent, orders and saved builds'
+      links = webpart 'Links and saves' 'URL fragment, legacy query and local storage'
+      adapter = webpart 'Tower conversion' 'core/fight.ts converts tower slots and API items'
+      batch = webpart 'Fight batches and traces'
+      search = webpart 'Placement blocks' 'Scores layouts, compares finalists and returns the best PvP or Oak layouts'
+      cache = webpart 'IndexedDB' 'order-cache.ts validates completed results by revision, code hash and setup'
+      links -> state 'Saved towers'
+      state -> adapter 'Tower slots'
+      state -> cache 'Order lookup'
+      cache -> state 'Validated hit'
+      adapter -> batch 'Fight setup'
+      adapter -> search 'Placement setup'
+      cache -> search 'Cache miss'
+      search -> cache 'Completed result'
+    }
+    pages = webpart 'Astro and React' {
+      shell = webpart 'Routes and navigation' 'Astro paths, App.tsx, site, route, menu and command palette'
+      data = webpart 'Static data adapter' 'core/data.ts joins catalog and rules'
+      wiki = webpart 'Wiki and item pages'
+      combat = webpart 'Combat and Best order'
+      sims = webpart 'Shop, Chest, Present and Health' 'sims.tsx and core/run handle seeds, offers, chances and loot'
+      accuracy = webpart 'Accuracy and home' 'core/accuracy.ts combines bands by group'
+      stats = webpart 'Rolls, items, rewards and quirks'
+      ui = webpart 'Shared presentation' 'sheet.tsx, parts, design, UI primitives and styles'
+      shell -> ui 'Active route'
+      data -> wiki 'Item records'
+      data -> stats 'Rule tables'
+      data -> sims 'Offers and rewards'
+      data -> combat 'Tower items'
+      ui -> combat 'Editor controls'
+      ui -> wiki 'Item sheets'
+      ui -> accuracy 'Comparison tables'
+    }
+    dist = webpart 'apps/web/dist' 'Static pages and browser assets'
+    build.data -> pages.data 'Catalog'
+    build.rules -> pages.data 'Static rules'
+    build.totals -> pages.accuracy 'Recorded fight totals'
+    build.totals -> pages.sims 'Health checks'
+    build.wasm -> runtime.engine 'WASM and catalog'
+    combat.batch -> runtime.client 'Fight and trace requests'
+    combat.search -> runtime.client 'Placement blocks'
+    combat.state -> runtime.client 'Build codes'
+    pages.sims -> runtime.client 'Run and health requests'
+    combat.state -> pages.combat 'Towers and results'
+    pages -> dist 'Static build'
+    runtime -> dist 'Worker assets'
+  }
+}
+views {
+  view webMap of hall { include hall.* }
+  view webBuild of hall.build { include hall.build.* }
+  view browser of hall { include hall.combat.*, hall.runtime.*, hall.pages.combat }
+  view surfaces of hall { include hall.pages.*, hall.build.data, hall.build.rules, hall.build.totals }
+}
