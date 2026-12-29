@@ -9,6 +9,9 @@ Keep combat math in [oakentower-rs](https://github.com/KyleDerZweite/oakentower-
 
 Until the first stable release, keep all project-defined versions at 1, even for breaking changes. Update formats in place. Remove this rule after that release and before increasing any version.
 
+Release tags are separate. They start at `v0.0.1`, and each release raises only the last number,
+even for breaking changes. Raise the major or minor number only when Kyle asks for it.
+
 ## Terminology
 
 - **You** are the agent reading this file.
