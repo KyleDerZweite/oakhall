@@ -7,12 +7,13 @@ body:
   - type: input
     id: environment
     attributes:
-      label: Version and environment
-      description: Include a commit or release and the platform if known.
+      label: Page and browser
+      description: Link the page and name your browser and device. Add the commit if you run Oakhall yourself.
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
+      description: For Combat, use Copy link and paste the link here. It holds both towers.
     validations:
       required: true
   - type: textarea

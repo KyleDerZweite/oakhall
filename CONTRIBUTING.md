@@ -3,6 +3,12 @@
 Start with the [README](README.md) and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 For a security concern, use the [private reporting instructions](SECURITY.md).
 
+## Where to report
+
+Report problems with the site here. If a simulated fight differs from the game, or an item has
+wrong data, open an issue in [oakentower-rs](https://github.com/KyleDerZweite/oakentower-rs/issues).
+It owns the combat rules and the item data.
+
 ## One problem per pull request
 
 Search existing issues and PRs first. Link the issue or provide the smallest

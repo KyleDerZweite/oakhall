@@ -12,16 +12,21 @@ The [user guide](docs/user/README.md) explains every page.
 ## Run locally
 
 You need Bun 1.5.0, Node 24 (for the Astro CLI), Git, tar, [rustup](https://rustup.rs) and
-`wasm-bindgen` 0.2.131. The build uses the Rust version that oakentower-rs pins. Clone
-oakentower-rs next to this repository, or set `OAKENTOWER_RS` to its path.
+`wasm-bindgen` 0.2.131. The build reads the simulator and its data from a clone of
+oakentower-rs next to this repository. rustup installs the Rust version it needs.
 
 ```sh
+git clone https://github.com/KyleDerZweite/oakentower-rs
+git clone https://github.com/KyleDerZweite/oakhall
 cargo install wasm-bindgen-cli --version 0.2.131 --locked
-just dev
+cd oakhall
+bun install --frozen-lockfile
+bun run dev
 ```
 
-Without [just](https://just.systems/), run `bun install --frozen-lockfile` and `bun run dev`.
-In T3 Code, use the **Dev** action.
+The first start compiles the simulator, which takes a few minutes. If oakentower-rs is
+somewhere else, set `OAKENTOWER_RS` to its path. With [just](https://just.systems/), `just dev`
+runs the last two commands. In T3 Code, use the **Dev** action.
 
 Open [localhost:4321](http://localhost:4321/). See [development checks](docs/operations/00_development.md)
 for tests and static builds.
