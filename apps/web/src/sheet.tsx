@@ -18,7 +18,7 @@ import accuracy from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
 import { rules, statusText } from './core/run/rules'
-import { elsewhere,elsewhereTitle,section,sections } from './core/site'
+import { elsewhere,elsewhereTitle,legal,repositoryUrl,section,sections } from './core/site'
 
 /* Every number on the site can explain itself: `fx` marks it, the formula bar in the frame shows the text. */
 export const fx = (ref: string, text: string) => ({ 'data-ref': ref, 'data-fx': text })
@@ -134,7 +134,7 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
       {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}<SearchButton /></header></div>
     <main ref={main} onPointerOver={event => event.pointerType === 'mouse' && point(cellOf(event.target))} onPointerLeave={() => point(null)} onFocus={event => { const cell = cellOf(event.target); if (cell) { hold(cell); point(null) } }}
       onClick={event => { const cell = cellOf(event.target); if (cell) { hold(cell); if (!(event.target as Element).closest('a,button') && cell.tabIndex < 0) cell.focus({ preventScroll: true }) } }} onKeyDown={walk}>{children}</main>
-    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div>{notices[path] && <a className="notice" href="/about/#rules">{notices[path]}</a>}<a href="/about/#credits">Game {version}, © Bocary</a></nav>
+    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div>{notices[path] && <a className="notice" href="/about/#rules">{notices[path]}</a>}<a href="/about/#credits">Game {version}, © Bocary</a>{legal.map(({ name, url }) => <a key={url} className="legal" href={url}>{name}</a>)}</nav>
   </>
 }
 
@@ -613,9 +613,10 @@ function Quirks() {
         fx: row => `= ${signed(Math.round(effects[row.id].with))} with the quirk - ${signed(Math.round(effects[row.id].without))} without it. Average HP lead of ${runs} simulated fights each, same seeds.` },
     ]} /></div></>
 }
-const credits = <span id="credits" className="inline-links">Data and simulator: <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>. Catalog contributions: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
+const credits = <span id="credits" className="inline-links">Site: <a href={repositoryUrl} target="_blank" rel="noreferrer">oakhall</a>. Data and simulator: <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>. Catalog contributions: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
 const links = <span className="inline-links">{elsewhere.map(({ name, url, text, image }) => <Fragment key={url}><img src={image} alt="" /> <a href={url} target="_blank" rel="noreferrer">{name}</a>: {text}. </Fragment>)}Oakhall is an independent project.</span>
-const About = () => <><Head title="Method and limits" /><Cells name="Method" rows={[...about, { title: elsewhereTitle, text: links }, { title: 'Credits', text: credits }]} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Details', type: 'wrap', cell: row => row.text }]} />
+const legalLinks = <span className="inline-links">{legal.map(({ name, url }, n) => <Fragment key={url}>{n > 0 && ', '}<a href={url}>{name}</a></Fragment>)} (in German)</span>
+const About = () => <><Head title="Method and limits" /><Cells name="Method" rows={[...about, { title: elsewhereTitle, text: links }, { title: 'Credits', text: credits }, { title: 'Legal', text: legalLinks }]} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Details', type: 'wrap', cell: row => row.text }]} />
   <h2 className="title" id="rules">What is known and what we assume</h2><Cells name="Rules" rows={rules} id={row => row.name + row.text} cols={[{ key: 'page', head: 'Page', cell: row => <a className="open" href={row.path}>{row.page}</a> }, { key: 'name', head: 'Topic', cell: row => row.name }, { key: 'status', head: 'Status', cell: row => <span className="verdict" data-status={row.status}><i />{statusText[row.status]}</span> }, { key: 'text', head: 'Rule', type: 'wrap', cell: row => row.text }]} /></>
 
 export const design: Design = { Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, Quirks, About }

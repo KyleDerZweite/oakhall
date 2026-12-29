@@ -41,6 +41,13 @@ export const elsewhere = [
   { name: 'oaken.gg', url: 'https://www.oaken.gg', text: 'Community builds', image: '/links/oaken-gg.png' },
   { name: 'Oaken Tower Wiki', url: 'https://oakentower.wiki.gg', text: 'Items and mechanics', image: '/links/wiki-gg.svg' },
 ]
+/** Legal pages of the operator. They cover the subdomains too and are in German. */
+export const legal = [
+  { name: 'Impressum', url: 'https://kylehub.dev/impressum/' },
+  { name: 'Privacy', url: 'https://kylehub.dev/datenschutz/' },
+  { name: 'Terms', url: 'https://kylehub.dev/agb/' },
+]
+export const repositoryUrl = 'https://github.com/KyleDerZweite/oakhall'
 export const elsewhereTitle = 'More Oaken Tower'
 export const tabTitle = (name: string) => name === 'Oakhall' ? name : name + ' · Oakhall'
 export const section = (id: SectionId) => sections.find(each => each.id === id)!

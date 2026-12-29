@@ -49,6 +49,8 @@
 .sheet .tabs a:first-child {border-left:1px solid var(--line)}
 .sheet .tabs [aria-current] {background:var(--back);color:var(--accent);font-weight:700;box-shadow:inset 0 -3px var(--accent)}
 .sheet .tabs>a {border:0;padding:0 16px;color:var(--dim);font-size:15px;white-space:nowrap}
+.sheet .tabs>.legal {padding:0 8px}
+.sheet .tabs>.legal:last-child {padding-right:16px}
 .sheet .tabs>.notice {color:var(--accent)}
 .sheet .rail[data-page] {bottom:var(--bottom);background:var(--head);border-left:1px solid var(--line)}
 .sheet .rail i {border-radius:0;background:#6d7076;opacity:1}
@@ -543,6 +545,7 @@
 .sheet :is(td,.block)[data-active]:after {content:"";position:absolute;right:-3px;bottom:-3px;width:7px;height:7px;background:var(--accent);border:1px solid var(--back)}
 
 @media (max-width:1240px) {
+  .sheet .tabs>[href='/about/#credits'] {display:none}
   .sheet .index-item :is([data-type=rarity],[data-type=extra]) {display:none}
   .sheet .arena {grid-template-columns:236px 1fr 236px;gap:16px}
   .sheet .kind-links {grid-template-columns:repeat(5,1fr)}
