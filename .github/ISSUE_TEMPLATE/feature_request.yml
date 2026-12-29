@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose a change to an existing project
+description: Suggest a change to Oakhall
 body:
   - type: textarea
     id: problem

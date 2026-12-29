@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Wrong fight result or item data
+    url: https://github.com/KyleDerZweite/oakentower-rs/issues
+    about: The simulator and the item data live in oakentower-rs.
