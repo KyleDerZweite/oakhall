@@ -5,7 +5,7 @@ import './sheet.css'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ExternalLink, Pause, Play } from 'lucide-react'
 import { actions,difference,keyOf,oakOrderInUse,runs,sideName,team,type OakOrder,type Order,type Placed,type Result } from './core/combat'
-import { burst, isLoot, rate, kindName, tags, ability, chance, entries, find, holders, items, kinds, label, number, packs, pathOf, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, version, type Entry, type Item, type Kind } from './core/data'
+import { burst, emptyQuery, isLoot, rate, kindName, tags, ability, chance, entries, find, holders, items, kinds, label, number, packs, pathOf, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, version, type Entry, type Item, type Kind } from './core/data'
 import type { Design } from './core/design'
 import {
 abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,GameCode,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Palette,RunButton,
@@ -59,7 +59,16 @@ export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group
   const spot = (ref: string, text: string) => { const tabIndex = entry ? 0 : -1; entry = false; return { ...fx(ref, text), tabIndex } }
   const top = cols.map(col => col.bar ? Math.max(...rows.map(row => col.value!(row) ?? 0), 1e-9) : 0)
   const press = ({ key, low }: Col<T>) => setSort(sort?.key !== key ? { key, up: !!low } : sort.up === !!low ? { key, up: !low } : null)
-  return <div className="cells-wrap"><table className="cells" aria-label={name}><thead><tr className="letters" aria-hidden><td />{cols.map((col, n) => <td key={col.key} data-type={col.type} data-on={sort?.key === col.key || undefined}>{letter(n)}</td>)}</tr>
+  // Only a table that fits can keep its header in view on a small screen. A wider one scrolls sideways in its own box.
+  const wrap = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = wrap.current!, table = box.firstElementChild as HTMLElement
+    const watch = new ResizeObserver(() => box.toggleAttribute('data-fits', table.offsetWidth <= box.clientWidth))
+    watch.observe(box)
+    watch.observe(table)
+    return () => watch.disconnect()
+  }, [])
+  return <div className="cells-wrap" ref={wrap}><table className="cells" aria-label={name}><thead><tr className="letters" aria-hidden><td />{cols.map((col, n) => <td key={col.key} data-type={col.type} data-on={sort?.key === col.key || undefined}>{letter(n)}</td>)}</tr>
     <tr><td className="corner" />{cols.map(col => <th key={col.key} scope="col" {...(col.value && col.title ? fx(`${name}!${letter(cols.indexOf(col))}`, `${col.title}. Click to sort.`) : {})} data-type={col.type} data-num={col.value ? true : undefined} aria-sort={sort?.key === col.key ? (sort.up ? 'ascending' : 'descending') : undefined}>
       {col.value ? <button type="button" title={col.title} aria-label={col.title} onClick={() => press(col)}>{col.head}</button> : col.head}</th>)}</tr></thead>
     <tbody>{parts.map(({ key, list, at }) => <Fragment key={key ?? ''}>{key !== null && <tr className="group"><td className="row-number" aria-hidden>{at}</td>{cols.map((col, n) => {
@@ -127,6 +136,12 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
   }, [])
   useLayoutEffect(() => { held?.setAttribute('data-active', ''); return () => held?.removeAttribute('data-active') }, [held])
   const now = (over ?? held)?.dataset
+  // On a small screen the tab of the page can be outside of the bar.
+  const bar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const tab = bar.current!.querySelector<HTMLElement>('[aria-current]')
+    if (tab) bar.current!.scrollLeft = tab.offsetLeft - bar.current!.offsetLeft - (bar.current!.clientWidth - tab.offsetWidth) / 2
+  }, [path])
   const group = page === 'home' ? null : section(page === 'about' ? 'stats' : page)
   const tabs = group ? [{ name: 'Overview', path: group.path }, ...group.links] : [{ name: 'Home', path: '/' }, ...sections]
   return <>
@@ -134,7 +149,7 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
       {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}<SearchButton /></header></div>
     <main ref={main} onPointerOver={event => event.pointerType === 'mouse' && point(cellOf(event.target))} onPointerLeave={() => point(null)} onFocus={event => { const cell = cellOf(event.target); if (cell) { hold(cell); point(null) } }}
       onClick={event => { const cell = cellOf(event.target); if (cell) { hold(cell); if (!(event.target as Element).closest('a,button') && cell.tabIndex < 0) cell.focus({ preventScroll: true }) } }} onKeyDown={walk}>{children}</main>
-    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div>{notices[path] && <a className="notice" href="/about/#rules">{notices[path]}</a>}<a href="/about/#credits">Game {version}, © Bocary</a>{legal.map(({ name, url }) => <a key={url} className="legal" href={url}>{name}</a>)}</nav>
+    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div ref={bar}>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div>{notices[path] && <a className="notice" href="/about/#rules">{notices[path]}</a>}<a href="/about/#credits">Game {version}, © Bocary</a>{legal.map(({ name, url }) => <a key={url} className="legal" href={url}>{name}</a>)}</nav>
   </>
 }
 
@@ -261,9 +276,9 @@ const homeOdds = [
 const score = (row: Bands) => row.count ? number(row.points / row.count, 2) : 'N/A'
 const Totals = () => <Cells name="Accuracy" rows={groups} id={row => row.name} cols={[
   { key: 'name', head: 'Fights', cell: row => row.name },
-  { key: 'exact', head: 'Exact / total', cell: row => `${row.exact} / ${row.count}`, fx: row => `${row.name}: ${row.exact} exact matches in ${row.count} fights` },
+  { key: 'exact', head: 'Exact / total', cell: row => `${number(row.exact)} / ${number(row.count)}`, fx: row => `${row.name}: ${number(row.exact)} exact matches in ${number(row.count)} fights` },
   { key: 'percent', head: 'Exact %', cell: row => row.count ? number(100 * row.exact / row.count, 2) + '%' : 'N/A' },
-  { key: 'points', head: 'Score / 100', cell: row => score(row), fx: row => `${row.points} points across ${row.count} fights` },
+  { key: 'points', head: 'Score / 100', cell: row => score(row), fx: row => `${number(row.points)} points across ${number(row.count)} fights` },
 ]} />
 function Home() {
   const [star, setStar] = useState(0)
@@ -471,7 +486,7 @@ const effectKeys = shownStats.filter(key => !['damage', 'cooldown'].includes(key
 const effectsOf = (item: Item, star: number) => effectKeys.flatMap(key => { const value = item.star_stats[star][key]; return value ? [[key, value] as const] : [] })
 export const Gold = ({ value }: { value: number }) => <span className="gold">{number(value, 1)}<img src="/sprites/ui/gold.webp" alt="gold" /></span>
 const statCol = (key: string, star: number, bar?: boolean): Col<Entry> => ({
-  key, head: upper(label(key)), type: 'main', low: key === 'cooldown', bar, average: key === 'cost' ? ' gold' : unit(key), value: entry => entry.item!.star_stats[star][key] || undefined,
+  key, head: upper(label(key)), type: key === 'cost' ? 'cost' : 'main', low: key === 'cooldown', bar, average: key === 'cost' ? ' gold' : unit(key), value: entry => entry.item!.star_stats[star][key] || undefined,
   cell: entry => { const value = entry.item!.star_stats[star][key]; return value ? key === 'cost' ? <Gold value={value} /> : number(value, 2) + unit(key) : '' }, fx: entry => `${upper(label(key))} of ${entry.name} at ${stars(star)}. Read from the game.`,
 })
 /** `stat` is the one the reader filters by. It gets a column of its own. */
@@ -508,7 +523,7 @@ const Index: Design['Index'] = ({ kind }) => {
   const cols = useMemo(() => kind === 'item' ? itemCols(star, query.stat) : plainCols(kind), [kind, star, query.stat])
   const ways = useMemo(() => groupings(kind), [kind])
   return <><div className="toolbar"><h1>{kinds[kind]}</h1><Field value={query.text} onChange={setText} placeholder={`Filter ${kinds[kind].toLowerCase()}`} />{(kind === 'item' || kind === 'potion') && <Filters bare query={query} onChange={put} />}{ways.length > 0 && <Picker label="Group by" none="None" value={query.group} options={ways.map(({ name }) => ({ value: name, name }))} onChange={group => put({ ...query, group })} />}{kind === 'item' && picker}<small>{found.length} {found.length === 1 ? kindName[kind].toLowerCase() : kinds[kind].toLowerCase()}</small></div>
-    <div className={`index index-${kind}`}><Cells name={kinds[kind]} cols={cols} rows={found} id={entry => entry.id} rare={entry => entry.rarity} group={ways.find(({ name }) => name === query.group)} /></div>{!found.length && <p className="none">Nothing matches. Remove a filter or try a tag like Bow.</p>}</>
+    {found.length > 0 ? <div className={`index index-${kind}`}><Cells name={kinds[kind]} cols={cols} rows={found} id={entry => entry.id} rare={entry => entry.rarity} group={ways.find(({ name }) => name === query.group)} /></div> : <p className="none">Nothing matches.{kind === 'item' && ' Try a tag like Bow.'} <button type="button" className="quiet" onClick={() => put({ ...emptyQuery, kind, sort: query.sort, group: query.group })}>Show all {kinds[kind].toLowerCase()}</button></p>}</>
 }
 
 /** One row per stat, one column per star level, and the place among all items that have the stat. */
@@ -595,7 +610,7 @@ function Accuracy() {
     <Cells name="Match quality" rows={[...bands]} id={row => row[0]} cols={[
       { key: 'band', head: 'Best result', cell: ([, label, , color]) => <><span aria-hidden style={{ color }}>● </span>{label}</> },
       { key: 'points', head: 'Points', cell: row => row[2] },
-      ...breakdown.map(group => ({ key: group.name, head: group.name, cell: ([key]: typeof bands[number]) => group[key], fx: ([key, label]: typeof bands[number]) => `${label}: ${number(group[key])} of ${number(group.count)} fights` })),
+      ...breakdown.map(group => ({ key: group.name, head: group.name, cell: ([key]: typeof bands[number]) => number(group[key]), fx: ([key, label]: typeof bands[number]) => `${label}: ${number(group[key])} of ${number(group.count)} fights` })),
     ]} />
     <p className="notes">An exact duel matches every recorded final value on one seed. Against the Oak, both your final HP and damage dealt must match. A duel scores zero if no seed gets the winner right.</p>
     <p className="notes">For partial matches, the larger percentage error in the two final HP values sets the points. Against the Oak, the damage you dealt is compared instead of its final HP. Matching HP with a different shield or end time earns {accuracy.weights.under_five} points. The score is the average across fights.</p>
@@ -619,4 +634,8 @@ const legalLinks = <span className="inline-links">{legal.map(({ name, url }, n) 
 const About = () => <><Head title="Method and limits" /><Cells name="Method" rows={[...about, { title: elsewhereTitle, text: links }, { title: 'Credits', text: credits }, { title: 'Legal', text: legalLinks }]} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Details', type: 'wrap', cell: row => row.text }]} />
   <h2 className="title" id="rules">What is known and what we assume</h2><Cells name="Rules" rows={rules} id={row => row.name + row.text} cols={[{ key: 'page', head: 'Page', cell: row => <a className="open" href={row.path}>{row.page}</a> }, { key: 'name', head: 'Topic', cell: row => row.name }, { key: 'status', head: 'Status', cell: row => <span className="verdict" data-status={row.status}><i />{statusText[row.status]}</span> }, { key: 'text', head: 'Rule', type: 'wrap', cell: row => row.text }]} /></>
 
-export const design: Design = { Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, Quirks, About }
+/** The answer of a spreadsheet to an address that does not exist. */
+const Missing: Design['Missing'] = ({ path }) => <><Head title="Page not found" />
+  <div className="missing"><strong {...fx('Missing!A1', `= ${path}. There is no page at this address.`)}>#REF!</strong><p>There is no page at {path}</p></div>
+  <h2 className="title">Where to go next</h2><ul className="start-row">{sections.map((each, n) => <li key={each.id}><a href={each.path}><img src={['/sprites/ui/melee_damage.webp', '/sprites/potions/wrath_potion.webp', '/sprites/ui/crit.webp'][n]} alt="" /><b>{each.name}</b><span>{each.text}</span></a></li>)}</ul></>
+export const design: Design = { Missing, Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, Quirks, About }

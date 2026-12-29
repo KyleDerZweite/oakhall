@@ -5,6 +5,7 @@ import { remember } from './core/menu'
 import { follow, usePath } from './core/route'
 import { Command } from './core/command'
 import { Rail } from './core/scroll'
+import { Toast } from './core/toast'
 import { section, tabTitle } from './core/site'
 import { design } from './sheet'
 import { Chest, Health, Present, Shop } from './sims'
@@ -12,21 +13,26 @@ import { Chest, Health, Present, Shop } from './sims'
 const statsTab = (path: string) => { const link = section('stats').links.find(link => link.path === path); return link?.tab ?? link?.name }
 function render(path: string): { page: Page; title: string; view: React.ReactNode; entry?: string } {
   const [, first, second, third] = path.split('/')
-  const { Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, Quirks, About } = design
+  const { Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, Quirks, About, Missing } = design
+  const missing = (page: Page = 'home') => ({ page, title: 'Page not found', view: <Missing path={path} /> })
   if (first === 'sim') {
-    const View = { combat: Combat, shop: Shop, chest: Chest, present: Present, health: Health }[second] ?? SimHome
-    return { page: 'sim', title: section('sim').links.find(link => link.path === path)?.name ?? 'Simulator', view: <View /> }
+    const View = { combat: Combat, shop: Shop, chest: Chest, present: Present, health: Health }[second]
+    if (second && !View) return missing('sim')
+    return { page: 'sim', title: section('sim').links.find(link => link.path === path)?.name ?? 'Simulator', view: View ? <View /> : <SimHome /> }
   }
   if (first === 'wiki' && isKind(second)) {
     const entry = third ? findPage(second, third) : undefined
+    if (third && !entry) return missing('wiki')
     return entry ? { page: 'wiki', title: entry.name, view: <Record key={entry.id} entry={entry} />, entry: entry.id } : { page: 'wiki', title: kinds[second], view: <Index key={second} kind={second} /> }
   }
-  if (first === 'wiki') return { page: 'wiki', title: 'Wiki', view: <WikiHome /> }
+  if (first === 'wiki') return second ? missing('wiki') : { page: 'wiki', title: 'Wiki', view: <WikiHome /> }
   if (first === 'stats') {
-    const View = { rolls: Rolls, items: Compare, rewards: Rewards, accuracy: Accuracy, quirks: Quirks }[second] ?? StatsHome
-    return { page: 'stats', title: statsTab(path) ?? 'Stats', view: <View /> }
+    const View = { rolls: Rolls, items: Compare, rewards: Rewards, accuracy: Accuracy, quirks: Quirks }[second]
+    if (second && !View) return missing('stats')
+    return { page: 'stats', title: statsTab(path) ?? 'Stats', view: View ? <View /> : <StatsHome /> }
   }
-  return first === 'about' ? { page: 'about', title: 'Method', view: <About /> } : { page: 'home', title: 'Oakhall', view: <Home /> }
+  if (first && first !== 'about') return missing()
+  return first ? { page: 'about', title: 'Method', view: <About /> } : { page: 'home', title: 'Oakhall', view: <Home /> }
 }
 
 export default function App() {
@@ -38,6 +44,7 @@ export default function App() {
   return <div className="site sheet" onClick={follow}>
     <Frame page={now.page} path={path}>{now.view}</Frame>
     <Command />
+    <Toast />
     <Rail />
   </div>
 }

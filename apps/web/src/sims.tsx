@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { call, SimulatorError, type Credits, type LuckyShop, type Offer as Goods, type Product, type SavedShop, type ShopSetup as Rules, type ShopStep } from '@oakhall/simulator'
 import { ability, chance, find, item, label, luckByDay, maxLuck, number, pool as shopItems, shopOdds, shopRarities, shopSize, stars } from './core/data'
 import { copiesChance, quantile, shopsFor, waits } from './core/run/chances'
@@ -7,6 +8,7 @@ import { health } from '@oakhall/simulator/accuracy'
 import { chestLoot, choosable, everyPack, keyOf, presentLoot, reward, type Loot } from './core/run/loot'
 import { newSeed } from './core/run/seed'
 import { tries, useAsync, useCall, useSearches } from './core/run/use'
+import { dismiss, toast } from './core/toast'
 import { Choice, Picker, SeedBox, Stepper, Tag } from './core/ui'
 import { Cells, Columns, fx, Gold, type Col } from './sheet'
 
@@ -17,7 +19,7 @@ function useKept<T>(key: string, first: () => T) {
   return [value, (next: T) => { kept.set(key, next); set(next) }] as const
 }
 const count = (value: number, name: string) => `${number(value)} ${name}${value === 1 ? '' : 's'}`
-const Inputs = ({ children }: { children: ReactNode }) => <dl>{children}</dl>
+const Inputs = ({ children, id, closed }: { children: ReactNode; id?: string; /** Only small screens hide it. */ closed?: boolean }) => <dl id={id} data-closed={closed || undefined}>{children}</dl>
 /** One setting. `say` explains it in the formula bar. */
 const Input = ({ name, say, children }: { name: string; say?: string; children: ReactNode }) => <div {...(say && fx(name, say))}><dt>{name}</dt><dd>{children}</dd></div>
 const GoldIcon = () => <img src="/sprites/ui/gold.webp" alt="gold" />
@@ -30,6 +32,8 @@ const Offer = ({ product, star = 0, extra, at, note, mark, state, text, act, ver
   const full = [name, ...star ? [stars(star)] : [], ...extra ? [extra] : []].join(', ')
   return <button type="button" className="offer" data-rarity={rarity} data-mark={mark || undefined} data-state={state} aria-disabled={!!state || undefined} onClick={() => state || act()} aria-label={state ? `${full}, ${state.toLowerCase()}` : `${verb} ${full}`} {...fx(at, `${full}: ${about(product, star)}`)}><img src={image} alt="" />{star > 0 && <img className="badge" src={`/sprites/ui/star_tier_${star}.webp`} alt="" />}<b>{name}</b><small>{state ?? note}</small>{(text || extra) && <span>{text ? about(product, star) : extra}</span>}</button>
 }
+/** The shape of an offer while the shop opens. */
+const Bone = () => <div className="offer bone" aria-hidden><i /><i /><i /></div>
 /** Running totals under the buttons. They keep their place, so nothing jumps. */
 const Totals = ({ list }: { list: { name: string; value: ReactNode; at: string; say: string }[] }) => <dl className="totals" aria-live="polite">{list.map(({ name, value, at, say }) => <div key={name} {...fx(at, say)}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
 /** What was taken so far, one picture for each kind. */
@@ -41,11 +45,15 @@ const Taken = ({ products }: { products: Product[] }) => {
 /* Distributions */
 /** `estimated` marks searches that come from a formula instead of a simulation. */
 type Searches = { sorted: number[] | null; estimated?: boolean }
+/** Eight squares that light up in turn. Screen readers get one message from the page instead of every step. */
+const Working = ({ done }: { done: number }) => <div className="working" aria-hidden><span className="squares">{Array.from({ length: 8 }, (_, n) => <i key={n} />)}</span><span>{number(done)} of {number(tries)} searches</span></div>
 /** How many of the searches ended after so many steps. The last bar holds the rest. */
-function Spread({ name, sorted, estimated, old, step }: Searches & { name: string; old?: boolean; step: string }) {
-  if (!sorted) return <div className="columns" />
+/** `done` shows how far a new simulation is. */
+function Spread({ name, sorted, estimated, old, done, step }: Searches & { name: string; old?: boolean; done?: number; step: string }) {
+  const working = done !== undefined && <Working done={done} />
+  if (!sorted) return <div className="spread">{working}<div className="columns" /></div>
   const finite = sorted.filter(Number.isFinite)
-  if (!finite.length) return <p data-old={old || undefined}>None of the {number(tries)} simulated searches found it.</p>
+  if (!finite.length) return <div className="spread">{working}<p data-old={old || undefined}>None of the {number(tries)} simulated searches found it.</p></div>
   const [first, high, middle] = [finite[0], quantile(finite, .95), quantile(sorted, .5)]
   const size = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(each => (high - first) / each < 16) ?? 2000
   // Nothing takes 0 steps, so the bars start at 1, 21, 41 and so on.
@@ -58,7 +66,7 @@ function Spread({ name, sorted, estimated, old, step }: Searches & { name: strin
     const half = middle >= low && middle < end || n === bins && middle === Infinity
     return { id: n, value: hits, name: n === bins ? number(low) + '+' : size === 1 ? number(low) : `${low}-${end - 1}`, text: hits ? number(hits / tries * 100, 1) + '%' : '', on: half, fx: `${estimated ? 'Estimated: ' : ''}${number(hits)} of ${number(tries)} ${estimated ? 'searches take' : 'simulated searches took'} ${range === '1' ? `1 ${step}` : `${range} ${step}s`}.${!half ? '' : middle === Infinity ? ' More than half of all searches never found it.' : ' Half of all searches are done by here.'}` }
   }).filter((bin, n) => n < bins || bin.value)
-  return <div className="spread" data-old={old || undefined}><Columns name={name} unit={step} list={list} /></div>
+  return <div className="spread">{working}<div data-old={old || undefined}><Columns name={name} unit={step} list={list} /></div></div>
 }
 const halfText = (searches: Searches, step: string, price = 0) => {
   const { sorted } = searches
@@ -107,6 +115,7 @@ export function Shop() {
   const [setup, putSetup] = useKept<Setup>('shop', () => ({ level: 4, day: 1, stock: false, license: false, off: [], luck: 0, credits: { free: 0, half_price: 0, lucky: 0 }, perDay: cheapRerolls, seed: newSeed(), want: 'fire_orb', copies: 3, own: null }))
   const [visit, putVisit] = useKept<Visit | null>('visit', () => null)
   const [problem, setProblem] = useState<SimulatorError | null>(null)
+  const [more, expand] = useState(false)
   const change = (part: Partial<Setup>) => putSetup({ ...setup, ...part })
   const { want, copies, credits, perDay, seed, own } = setup
   const rules = rulesOf(setup)
@@ -126,6 +135,12 @@ export function Shop() {
   }
   const restart = () => enter(key, rules, seed).then(now => { if (latest.current === key) { putVisit(now); setProblem(null) } }, setProblem)
   useEffect(() => { if (visit?.key !== key) void restart() }, [key])
+  const startOver = () => {
+    if (visit && (visit.shops > 1 || visit.bag.length)) toast('Shop visit reset.', () => putVisit(visit))
+    void restart()
+  }
+  // The old visit only fits the settings it was made with.
+  useEffect(() => dismiss, [key, own])
   const again = () => { if (visit) void act(() => go(visit, 'reroll')) }
   // The game uses the same key.
   useEffect(() => {
@@ -166,21 +181,21 @@ export function Shop() {
   const total = seen.reduce((sum, each) => sum + each, 0)
   // Lucky Shops ignore packs and levels, so with Luck every item can show up.
   const possible = !chances.value || roll > 0 || setup.luck > 0
-  const { sorted, old, error: searchError } = useSearches(possible ? { setup: { ...rules, credits: { free: 0, half_price: 0, lucky: 0 } }, product: { kind: 'item', id: want }, copies, rerolls_per_day: perDay, limit } : null, seed)
+  const { sorted, old, slow, done, error: searchError } = useSearches(possible ? { setup: { ...rules, credits: { free: 0, half_price: 0, lucky: 0 } }, product: { kind: 'item', id: want }, copies, rerolls_per_day: perDay, limit } : null, seed)
   const plans = useAsync(sorted && JSON.stringify([sorted.length, parts.map(part => quantile(sorted, part)), perDay, credits, setup.license]), () => Promise.all(parts.map(async part => {
     const shops = quantile(sorted!, part)
     return Number.isFinite(shops) ? call('shop.plan', { shops, rerolls_per_day: perDay, credits, cheaper_rerolls: setup.license }) : undefined
   })))
   const first = setup.license ? 2 : 3
   const left = visit?.saved.state.setup.credits ?? credits
-  const price = visit?.price ?? 0
+  const price = visit?.price ?? first
   const askItem = <p role="alert">With Luck, a reroll can open a Lucky Shop that sells items you own. Pick one under <b>You own</b> to go on.</p>
   const rarityCols: Col<number>[] = [
     { key: 'rarity', head: 'Rarity', cell: n => <span className="rare" data-rarity={shopRarities[n]}>{shopRarities[n]}</span> },
-    { key: 'pool', head: 'Items in the pool', value: n => pool[n].length, cell: n => number(pool[n].length), fx: n => `${pool[n].length} different ${shopRarities[n]} items can show up with these packs.` },
+    { key: 'pool', head: 'Items in the pool', value: n => chances.value && pool[n].length, cell: n => chances.value ? number(pool[n].length) : '', fx: n => `${pool[n].length} different ${shopRarities[n]} items can show up with these packs.` },
     { key: 'odds', head: 'Odds', value: n => shopOdds[setup.level - 1][n], cell: n => shopOdds[setup.level - 1][n] + '%', fx: n => `${shopOdds[setup.level - 1][n]}% of the items in a level ${setup.level} shop are ${shopRarities[n]}. Read from the game.` },
     { key: 'seen', head: 'Simulated', value: n => seen[n], cell: n => number(seen[n]), fx: n => `${number(seen[n])} of the ${number(total)} items in your simulated shops are ${shopRarities[n]}. Lucky Shops do not count.` },
-    { key: 'share', head: 'Share', value: n => seen[n] / total, bar: true, cell: n => number(seen[n] / total * 100, 1) + '%', fx: n => `= D${n + 1} / SUM(D1:D4) = ${number(seen[n])} / ${number(total)}` },
+    { key: 'share', head: 'Share', value: n => total ? seen[n] / total : undefined, bar: true, cell: n => total ? number(seen[n] / total * 100, 1) + '%' : '', fx: n => `= D${n + 1} / SUM(D1:D4) = ${number(seen[n])} / ${number(total)}` },
   ]
   type Part = { part: number; shops: number; formula?: number; days?: number; rerolls?: number; gold?: number }
   const partRows: Part[] = sorted ? parts.map((part, n) => ({ part, shops: quantile(sorted, part), formula: shopsFor(part, roll, size, copies), ...plans.value?.[n] })) : []
@@ -192,33 +207,38 @@ export function Shop() {
     { key: 'rerolls', head: 'Rerolls', value: each => each.rerolls, cell: each => each.rerolls === undefined ? '' : number(each.rerolls), fx: each => `= B${partRows.indexOf(each) + 1} - D${partRows.indexOf(each) + 1}. The first shop of a day needs no reroll.` },
     { key: 'gold', head: 'Reroll gold', value: each => each.gold, bar: true, cell: each => each.gold === undefined ? '' : <Gold value={each.gold} />, fx: () => perDay > cheapRerolls ? `The first ${cheapRerolls} paid rerolls of a day cost ${first} gold each. Every one after that costs 2 more than the last.` : `Each paid reroll costs ${first} gold. The price only rises after ${cheapRerolls} paid rerolls in one day.` },
   ]
+  const shown = visit ?? { rerolls: 0, luckies: 0, spent: 0, items: 0 }
+  const changed = [setup.day !== 1, Object.values(credits).some(Boolean), setup.luck > 0, own, setup.off.length].filter(Boolean).length
+  const open = more || needsItem(problem) || needsItem(searchError)
   return <><div className="rolls sim"><section className="inputs"><h1 className="title">Shop</h1><Inputs>
       <Input name="Shop level"><Choice label="Shop level" value={setup.level} options={shopOdds.map((_, n) => ({ value: n + 1, name: n + 1, title: `Shop level ${n + 1}` }))} onChange={level => change({ level })} /></Input>
-      <Input name="First day" say="Some Lucky Shops only open before day 8, others only later."><Stepper label="Day" value={setup.day} min={1} max={99} onChange={day => change({ day })} /></Input>
       <Input name="Stock perk"><Choice label="Stock perk" value={setup.stock ? 1 : 0} options={[{ value: 0, name: 'No' }, { value: 1, name: `Yes, ${shopSize + 1} items` }]} onChange={value => change({ stock: !!value })} /></Input>
-      <Input name="Reroll"><Choice label="First reroll price" value={setup.license ? 1 : 0} options={[{ value: 0, name: '3 gold' }, { value: 1, name: '2 with License', title: '2 gold with Discount License' }]} onChange={value => change({ license: !!value })} /></Input>
+      <Input name="Reroll"><Choice label="First reroll price" value={setup.license ? 1 : 0} options={[{ value: 0, name: '3 gold' }, { value: 1, name: '2 with License', title: '2 gold with Discount License' }]} onChange={value => change({ license: !!value })} /></Input></Inputs>
+      <button type="button" className="more-settings" aria-expanded={open} aria-controls="more-settings" onClick={() => expand(!open)}><ChevronDown /><b>More settings</b><small>{changed ? `${changed} changed` : 'Day, Luck, packs and seed'}</small></button>
+      <Inputs id="more-settings" closed={!open}>
+      <Input name="First day" say="Some Lucky Shops only open before day 8, others only later."><Stepper label="Day" value={setup.day} min={1} max={99} onChange={day => change({ day })} /></Input>
       <Input name="Rerolls left" say="Free ones are used first. Half price rounds down. Lucky ones always give a Lucky Shop."><div className="stack">{credit.map(([key, name]) => <Stepper key={key} label={name} value={credits[key]} max={99} onChange={value => change({ credits: { ...credits, [key]: value } })} />)}</div></Input>
       <Input name="Luck" say={`Chance that a reroll gives a Lucky Shop. In the game: ${luckByDay.map(({ day, luck }) => `${luck}% from day ${day}`).join(', ')}.`}><Stepper label="Luck" unit="%" value={setup.luck} max={maxLuck} onChange={luck => change({ luck })} /></Input>
       <Input name="You own" say="One Lucky Shop sells items you own. Items you buy count as well. An owned item also makes its packs more likely."><Picker label="Item you own" none="Nothing" value={own} options={wantable} onChange={possess} /></Input>
       <Input name="Packs"><div className="packs">{choosable.map(pack => { const on = !setup.off.includes(pack.id); return <button type="button" key={pack.id} aria-pressed={on} onClick={() => change({ off: on ? [...setup.off, pack.id] : setup.off.filter(each => each !== pack.id) })}><Tag pack={pack.display_name} /></button> })}</div></Input>
       <Input name="Seed"><SeedBox value={seed} onChange={seed => change({ seed })} /></Input></Inputs></section>
-      <section>{visit ? <><h2 className="title">Day {number(visit.saved.state.setup.day)}<small>Shop {number(visit.shops)}</small>{visit.lucky && <b className="lucky">Lucky Shop: {visit.lucky.display_name}</b>}<button type="button" className="quiet" onClick={restart}>Start over</button></h2>
-        <div className="offers" style={{ '--count': size } as React.CSSProperties}>{visit.offers.map(offer => <Offer key={offer.index} verb="Buy" product={offer.product} star={offer.star} extra={extraOf(offer)} at={`Shop!${String.fromCharCode(65 + offer.index)}${visit.shops}`} note={<PriceTag price={offer.price} />} mark={offer.product.kind === 'item' && offer.product.id === want} state={visit.bought.includes(offer.index) ? 'Bought' : undefined} act={() => act(() => buy(visit, offer.index))} />)}</div>
-        {visit.lucky && !visit.lucky.confirmed && <p className="dim">No recorded shop shows this Lucky Shop yet, so its offers are assumed.</p>}
+      <section>{visit || !problem ? <><h2 className="title">Day {number(visit?.saved.state.setup.day ?? setup.day)}<small>{visit ? `Shop ${number(visit.shops)}` : 'Opening the first shop'}</small>{visit?.lucky && <b className="lucky">Lucky Shop: {visit.lucky.display_name}</b>}<button type="button" className="quiet" disabled={!visit} onClick={startOver}>Start over</button></h2>
+        <div className="offers" style={{ '--count': size } as React.CSSProperties}>{!visit ? Array.from({ length: size }, (_, n) => <Bone key={n} />) : visit.offers.map(offer => <Offer key={offer.index} verb="Buy" product={offer.product} star={offer.star} extra={extraOf(offer)} at={`Shop!${String.fromCharCode(65 + offer.index)}${visit.shops}`} note={<PriceTag price={offer.price} />} mark={offer.product.kind === 'item' && offer.product.id === want} state={visit.bought.includes(offer.index) ? 'Bought' : undefined} act={() => act(() => buy(visit, offer.index))} />)}</div>
+        {visit?.lucky && !visit.lucky.confirmed && <p className="dim">No recorded shop shows this Lucky Shop yet, so its offers are assumed.</p>}
         {problem && (needsItem(problem) ? askItem : <p role="alert">{failed(problem)}</p>)}
-        <div className="act"><button type="button" className="run" aria-keyshortcuts="r" onClick={again}>Reroll{price ? <><span>{price}</span><GoldIcon /></> : <span>for free</span>}<kbd aria-hidden>R</kbd></button><button type="button" className="run" disabled={!possible} onClick={seek}>Reroll until {wanted.display_name}</button><button type="button" className="run" onClick={() => act(() => go(visit, 'next_day'))}>Next day</button></div>
+        <div className="act"><button type="button" className="run" aria-keyshortcuts="r" disabled={!visit} onClick={again}>Reroll{price ? <><span>{price}</span><GoldIcon /></> : <span>for free</span>}<kbd aria-hidden>R</kbd></button><button type="button" className="run" disabled={!visit || !possible} onClick={seek}>Reroll until {wanted.display_name}</button><button type="button" className="run" disabled={!visit} onClick={() => visit && act(() => go(visit, 'next_day'))}>Next day</button></div>
         <Totals list={[
-          { name: 'Rerolls', value: number(visit.rerolls), at: 'Shop!Rerolls', say: `${count(visit.rerolls, 'reroll')}, ${number(visit.saved.state.shop.paid_rerolls)} paid today. The next one ${price ? `costs ${price} gold` : 'is free'}.` },
-          { name: 'Lucky Shops', value: number(visit.luckies), at: 'Shop!Lucky', say: `${number(visit.luckies)} of ${count(visit.rerolls, 'simulated reroll')} gave a Lucky Shop. Your Luck is ${setup.luck}%.` },
-          { name: 'Spent on rerolls', value: <Gold value={visit.spent} />, at: 'Shop!Reroll gold', say: `The first ${cheapRerolls} paid rerolls of a day cost ${first} gold each. Every one after that costs 2 more than the last.` },
-          { name: 'Spent on items', value: <Gold value={visit.items} />, at: 'Shop!Item gold', say: `Total price of what you bought: ${count(visit.bag.length, 'item')}.` },
+          { name: 'Rerolls', value: number(shown.rerolls), at: 'Shop!Rerolls', say: `${count(shown.rerolls, 'reroll')}, ${number(visit?.saved.state.shop.paid_rerolls ?? 0)} paid today. The next one ${price ? `costs ${price} gold` : 'is free'}.` },
+          { name: 'Lucky Shops', value: number(shown.luckies), at: 'Shop!Lucky', say: `${number(shown.luckies)} of ${count(shown.rerolls, 'simulated reroll')} gave a Lucky Shop. Your Luck is ${setup.luck}%.` },
+          { name: 'Spent on rerolls', value: <Gold value={shown.spent} />, at: 'Shop!Reroll gold', say: `The first ${cheapRerolls} paid rerolls of a day cost ${first} gold each. Every one after that costs 2 more than the last.` },
+          { name: 'Spent on items', value: <Gold value={shown.items} />, at: 'Shop!Item gold', say: `Total price of what you bought: ${count(visit?.bag.length ?? 0, 'item')}.` },
           ...credit.filter(([key]) => credits[key] > 0).map(([key, name]) => ({ name: name + ' left', value: number(left[key]), at: `Shop!${name}`, say: `${number(left[key])} of ${number(credits[key])} left. ${credit.find(each => each[0] === key)![2]}` })),
         ]} />
-        {visit.bag.length > 0 && <><h2 className="title">Bought</h2><Taken products={visit.bag} /></>}</> : problem ? <p role="alert">{failed(problem)}</p> : <p className="dim">Opening the first shop.</p>}
-        <h2 className="title">Shops to find {wanted.display_name}{possible && <small>{searchError ? 'Not simulated yet' : halfText({ sorted }, 'shop')}</small>}</h2>
+        {visit && visit.bag.length > 0 && <><h2 className="title">Bought</h2><Taken products={visit.bag} /></>}</> : <p role="alert">{failed(problem)}</p>}
+        <h2 className="title">Shops to find {wanted.display_name}{possible && <small>{searchError ? 'Not simulated yet' : halfText({ sorted: slow ? null : sorted }, 'shop')}</small>}<span className="unseen" role="status">{slow ? 'Simulating.' : sorted && !old ? 'Simulation finished.' : ''}</span></h2>
         <div className="search-for"><Picker label="Item" value={want} options={wantable} onChange={want => want && change({ want })} /><Choice label="Copies" value={copies} options={goals} onChange={copies => change({ copies })} /><small>{copies === 1 ? 'copy, for 0 stars' : `copies, for ${stars(goalStar[copies])}`}</small><Stepper label="Rerolls a day" value={perDay} max={200} onChange={perDay => change({ perDay })} /></div>
-        {searchError ? needsItem(searchError) ? problem ? null : askItem : <p role="alert">{failed(searchError)}</p> : possible ? <Spread name="Searches" sorted={sorted} old={old} step="shop" /> : <p>{inPool ? `${wanted.rarity} items do not show up at shop level ${setup.level}.` : `${wanted.display_name} belongs to a pack you switched off.`}</p>}</section></div>
-    <div className="two"><section><h2 className="title">Days and gold for {wanted.display_name}<small>plus <Gold value={copies * cost} /> for the {copies === 1 ? 'copy' : 'copies'}</small></h2>{possible ? sorted ? <div data-old={old || undefined}><Cells name="Gold" cols={partCols} rows={partRows} id={each => String(each.part)} /></div> : <p className="dim">{searchError ? 'Waiting for the search above.' : 'Simulating.'}</p> : <p>Not possible with these settings.</p>}</section>
+        {searchError ? needsItem(searchError) ? problem ? null : askItem : <p role="alert">{failed(searchError)}</p> : possible ? <Spread name="Searches" sorted={sorted} old={old} done={slow ? done : undefined} step="shop" /> : <p>{inPool ? `${wanted.rarity} items do not show up at shop level ${setup.level}.` : `${wanted.display_name} belongs to a pack you switched off.`}</p>}</section></div>
+    <div className="two"><section><h2 className="title">Days and gold for {wanted.display_name}<small>plus <Gold value={copies * cost} /> for the {copies === 1 ? 'copy' : 'copies'}</small></h2>{possible ? sorted ? <div className="wait">{slow && <Working done={done} />}<div data-old={old || undefined}><Cells name="Gold" cols={partCols} rows={partRows} id={each => String(each.part)} /></div></div> : searchError ? <p className="dim">Waiting for the search above.</p> : <div className="wait" data-empty>{slow && <Working done={done} />}</div> : <p>Not possible with these settings.</p>}</section>
       <section><h2 className="title">Odds and what you saw</h2><Cells name="Rarities" cols={rarityCols} rows={shopRarities.map((_, n) => n)} id={String} /></section></div></>
 }
 
@@ -257,6 +277,7 @@ function LootSim({ kind, list }: { kind: 'Chest' | 'Present'; list: Loot[] }) {
       setProblem(null)
     } catch (error) { setProblem(error as SimulatorError) } finally { busy.current = false }
   }
+  useEffect(() => dismiss, [slot])
   const chances = useCall('loot.chances', request)
   const rows = chances.old ? [] : (chances.value?.rewards ?? []).map(({ product, chance }) => ({ ...reward(product), key: keyOf(product), each: chance })).sort((a, b) => b.each - a.each || a.name.localeCompare(b.name))
   const wished = rows.find(row => row.key === wishes[id]) ?? rows[0]
@@ -272,7 +293,7 @@ function LootSim({ kind, list }: { kind: 'Chest' | 'Present'; list: Loot[] }) {
       <Input name={kind}><div className="kinds" role="group" aria-label={kind}>{list.map(each => <button type="button" key={each.id} aria-pressed={each.id === id} onClick={() => choose(each.id)}><img src={each.image} alt="" /><span>{each.name}</span>{each.price !== undefined && <Gold value={each.price} />}</button>)}</div></Input>
       {kind === 'Chest' && <Input name="Treasure perk"><Choice label="Treasure perk" value={perk ? 1 : 0} options={[{ value: 0, name: 'No' }, { value: 1, name: 'Yes, 1 more' }]} onChange={value => putPerk(!!value)} /></Input>}
       <Input name="Seed"><SeedBox value={seed} onChange={putSeed} /></Input></Inputs></section>
-      <section><h2 className="title">{loot.name}<small>{loot.note} Keep 1 of {size}.</small>{own.count > 0 && <button type="button" className="quiet" onClick={() => save(closed)}>Start over</button>}</h2>
+      <section><h2 className="title">{loot.name}<small>{loot.note} Keep 1 of {size}.</small>{own.count > 0 && <button type="button" className="quiet" onClick={() => { toast(`${loot.name} counter reset to 0.`, () => save(own)); save(closed) }}>Start over</button>}</h2>
         <div className="offers loot" style={{ '--count': size } as React.CSSProperties}>{own.offers.length ? own.offers.map((product, n) => <Offer key={n} verb="Take" product={product} text at={`${kind}!${String.fromCharCode(65 + n)}${own.count}`} note={reward(product).rarity ?? reward(product).kind} mark={keyOf(product) === wished?.key} state={own.taken === null ? undefined : own.taken === n ? 'Taken' : 'Gone'} act={() => save({ ...own, taken: n, bag: [...own.bag, product] })} />) : Array.from({ length: size }, (_, n) => <div key={n} className="offer" data-empty aria-hidden><img src={loot.image} alt="" /></div>)}</div>
         {error && <p role="alert">{failed(error)}</p>}
         <div className="act"><button type="button" className="run" onClick={() => unpack(1)}>Open{loot.price !== undefined && <><span>{loot.price}</span><GoldIcon /></>}</button><button type="button" className="run" onClick={() => unpack(100)}>Open 100</button></div>

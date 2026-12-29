@@ -1,0 +1,5 @@
+---
+import Layout from '../Layout.astro'
+import { sections } from '../core/site'
+---
+<Layout title="Page not found"><h1>Page not found</h1><p>There is no page at this address.</p><ul><li><a href="/">Home</a></li>{sections.map(section => <li><a href={section.path}>{section.name}</a></li>)}</ul></Layout>

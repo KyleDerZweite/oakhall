@@ -23,6 +23,7 @@ comes second, checking a number third.
 | `/stats/accuracy/` | Where is the simulator wrong? |
 | `/stats/quirks/` | What does the game probably do by mistake, and does it matter in my fight? |
 | `/about/` | Where do the numbers come from, and what is missing? |
+| Any other address | Where can I go from here? |
 
 Every section has a start page that does something its dropdown cannot do. A
 dropdown holds links and one live element, such as the current build. Do not
@@ -58,7 +59,16 @@ the row number strip on the left, and dark gaps separate the blocks.
 
 - One cell is always selected, so the formula bar never shows a placeholder.
   Pages without numbers have no formula bar.
+- Work that takes longer than a moment shows eight squares that light up in turn, with its
+  progress, over the old result. Quick work shows nothing.
 - On scrolling, the header folds into the line of the formula bar.
+- While a page waits for its first result, it shows the shapes of the result in their final size, so
+  nothing jumps. It never shows a number that is not known yet.
+- An empty result offers the way out, such as a button that clears all filters.
+- Discarding something, such as a build or a shop visit, happens at once and shows a message with
+  Undo (`core/toast.tsx`). Everything else reports next to its control.
+- On small screens, dropdowns slide up from the bottom, and settings that few runs need are behind
+  More settings. A table that fits the width keeps its header in view.
 - There is no footer. The tabs navigate, and the credits are on `/about/`. The bottom bar,
   or the menu on small screens, links to the legal pages from `legal` (`core/site.ts`).
 - Links to other sites about the game are in `elsewhere` in `core/site.ts`. The home page,

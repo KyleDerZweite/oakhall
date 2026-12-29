@@ -39,6 +39,7 @@
   .sheet [data-small] .formula b {min-width:120px;padding:0 16px;line-height:39px}
   .sheet [data-small] .search-button {min-height:30px;width:auto}
 }
+@keyframes rise {from {translate:0 100%}}
 @keyframes fold {from {opacity:0;translate:0 12px}}
 .sheet [data-on]>.menu-top {color:var(--accent)}
 .sheet .menu-panel {left:0;right:auto;top:100%}
@@ -104,7 +105,7 @@
 .sheet .cells [data-mark] td {background:#27331d}
 .sheet .index-item .cells {font-size:16px}
 .sheet .index-item .cells :is(td,th) {padding-inline:8px}
-.sheet .index-item [data-type=main] {width:84px}
+.sheet .index-item :is([data-type=main],[data-type=cost]) {width:84px}
 .sheet .index-item [data-type=extra] {max-width:130px;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 .sheet .cells [data-type=text] {white-space:normal;font-size:15px;line-height:1.25;color:#cfcdc6;min-width:300px}
 .sheet .cells [data-type=effects] {min-width:120px}
@@ -339,6 +340,7 @@
 /* Rolls */
 .sheet .rolls {display:grid;grid-template-columns:430px 1fr;gap:32px;margin-bottom:24px}
 .sheet .inputs dl {border:1px solid var(--line);border-bottom:0}
+.sheet .inputs dl~dl {border-top:0}
 .sheet .inputs dl>div {display:grid;grid-template-columns:96px 1fr;border-bottom:1px solid var(--line)}
 .sheet .inputs dt {background:var(--head);padding:17px 12px 8px;color:var(--dim)}
 .sheet .inputs dd {padding:8px 8px;min-width:0}
@@ -427,6 +429,37 @@
 .sheet main section>.spread {margin:16px 16px 40px calc(var(--axis) + 8px)}
 .sheet .search-for {display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px 8px calc(var(--axis) + 8px);border-bottom:1px solid var(--line)}
 .sheet .search-for small {color:var(--dim);margin-right:8px}
+.sheet :is(.spread,.wait) {position:relative}
+.sheet .wait[data-empty] {min-height:120px}
+.sheet .working {position:absolute;z-index:3;inset:0;margin:auto;width:max-content;height:max-content;display:flex;align-items:center;gap:12px;padding:8px 16px 8px 12px;background:var(--head);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+/* Clockwise around an empty middle. Each square is fully lit once per turn, without blending, like a sprite. */
+.sheet .squares {display:grid;grid-template-columns:repeat(3,6px);gap:3px}
+.sheet .squares i {width:6px;height:6px;background:var(--accent);opacity:.25;animation:turn .96s steps(1) infinite}
+.sheet .squares i:nth-child(1) {grid-area:1/1}
+.sheet .squares i:nth-child(2) {grid-area:1/2;animation-delay:.12s}
+.sheet .squares i:nth-child(3) {grid-area:1/3;animation-delay:.24s}
+.sheet .squares i:nth-child(4) {grid-area:2/3;animation-delay:.36s}
+.sheet .squares i:nth-child(5) {grid-area:3/3;animation-delay:.48s}
+.sheet .squares i:nth-child(6) {grid-area:3/2;animation-delay:.6s}
+.sheet .squares i:nth-child(7) {grid-area:3/1;animation-delay:.72s}
+.sheet .squares i:nth-child(8) {grid-area:2/1;animation-delay:.84s}
+@keyframes turn {0% {opacity:1} 12.5% {opacity:.65} 25% {opacity:.25}}
+.sheet .pick-head,.sheet .more-settings {display:none}
+.sheet .none .quiet,.sheet .palette-grid p .quiet {color:var(--accent)}
+.sheet .stepper button {touch-action:manipulation;user-select:none;-webkit-user-select:none}
+/* The shapes of a shop while it opens. */
+.sheet .bone i {background:var(--hover);width:56px;height:56px}
+.sheet .bone i+i {width:70%;height:14px}
+.sheet .bone i+i+i {width:36px}
+.sheet .toast-place {position:fixed;z-index:35;left:50%;translate:-50% 0;bottom:calc(var(--bottom) + 16px);width:max-content;max-width:calc(100vw - 24px)}
+.sheet .toast {display:flex;align-items:center;gap:8px;padding:4px 4px 4px 16px;background:var(--head);border:1px solid var(--line);box-shadow:0 12px 32px #000a;animation:fold var(--fast) ease-out}
+.sheet .toast span {padding-right:8px}
+.sheet .toast .quiet:not([aria-label]) {color:var(--accent);font-weight:700}
+.sheet .toast svg {width:16px}
+.sheet .unseen {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sheet .missing {display:grid;gap:8px;padding:32px 16px 32px calc(var(--axis) + 8px);background:var(--back)}
+.sheet .missing strong {width:max-content;max-width:100%;padding:4px 12px;font:64px/1 var(--display);color:var(--accent)}
+.sheet .missing p {color:var(--dim);overflow-wrap:anywhere}
 .sheet .sim [data-old],.sheet .two [data-old] {opacity:.45}
 .sheet .packs {display:flex;flex-wrap:wrap;gap:4px}
 .sheet .packs button {padding:4px}
@@ -541,7 +574,7 @@
 .sheet .choice [aria-checked=true]:focus-visible {outline-color:var(--on);outline-offset:-4px}
 .sheet :is(.field,.stepper):focus-within {border-color:var(--line)}
 .sheet :is(.field,.stepper):has(input:focus),.sheet .seed input[inputmode]:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
-.sheet :is(td,.block,li,.columns>*,.hp,.answer,.totals div,.offer,.fit)[data-active],.sheet .cells td[data-fx]:hover,.sheet .block[data-fx]:hover {outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
+.sheet :is(td,.block,li,.columns>*,.hp,.answer,.totals div,.offer,.fit,.missing strong)[data-active],.sheet .cells td[data-fx]:hover,.sheet .block[data-fx]:hover {outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
 .sheet :is(td,.block)[data-active]:after {content:"";position:absolute;right:-3px;bottom:-3px;width:7px;height:7px;background:var(--accent);border:1px solid var(--back)}
 
 @media (max-width:1240px) {
@@ -574,11 +607,35 @@
   .sheet .offers {grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:8px}
   .sheet .totals {flex-wrap:wrap}
   .sheet .loot {grid-template-columns:1fr}
+  .sheet .loot .offer {grid-template-columns:56px 1fr;height:100px;padding:8px 12px}
+  .sheet .loot .offer img {width:52px;height:52px}
+  .sheet .loot .offer span {-webkit-line-clamp:2}
   .sheet .start-row a+a {border-left:0;border-top:1px solid var(--line)}
   .sheet .cells thead tr+tr>* {top:0;position:relative}
+  .sheet .cells-wrap[data-fits] {overflow:visible}
+  .sheet .cells-wrap[data-fits] thead tr+tr>* {top:93px;position:sticky}
+  .sheet .more-settings {display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 12px;text-align:left;border:1px solid var(--line);border-top:0;background:var(--head)}
+  .sheet .more-settings small {margin-left:auto;color:var(--dim)}
+  .sheet .more-settings svg {width:16px;transition:rotate var(--fast)}
+  .sheet .more-settings[aria-expanded=true] svg {rotate:180deg}
+  .sheet .inputs dl[data-closed] {display:none}
+  html:has(.pick[data-open]) {overflow:hidden}
+  .sheet .pick[data-open]:before {content:"";position:fixed;z-index:55;inset:0;background:#000a}
+  .sheet .pick .pick-panel[class] {position:fixed;z-index:60;inset:auto 0 0;display:flex;flex-direction:column;width:auto;max-width:none;max-height:80dvh;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom);animation:rise .18s ease-out}
+  .sheet .pick .pick-panel[data-long] {height:80dvh}
+  .sheet .pick-panel .scroll {flex:1;min-height:0;display:flex;flex-direction:column}
+  .sheet .pick-panel .pick-list {max-height:none;flex:1;min-height:0}
+  .sheet .pick-list [role=option] {min-height:48px}
+  .sheet .pick-head {display:flex;align-items:center;justify-content:space-between;padding:4px 4px 4px 16px;border-bottom:1px solid var(--line);font-size:18px}
+  .sheet .pick-head .quiet {min-width:44px;justify-content:center}
   .sheet .cells [data-type=extra],.sheet .cells [data-type=stat]:not([aria-sort]) {display:none}
   .sheet .cells :is(td,th) {padding-inline:8px;white-space:normal}
   .sheet .cells :is(.row-number,.corner),.sheet .cells .letters td:first-child {width:26px;min-width:26px}
+  /* Leaves room for the stats, so that the item list fits and keeps its header in view. */
+  .sheet .index-item [data-type=cost] {display:none}
+  .sheet .index-item .cells :is(td,th),.sheet .index-item .cells th button {padding-inline:5px}
+  .sheet .index-item .name img {width:30px;height:30px}
+  .sheet .index-item .cells :is(.row-number,.corner) {padding:0}
   .sheet .bars li {grid-template-columns:138px 1fr 56px;gap:8px}
   .sheet .arena {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .sheet .rail[data-page] {background:none;border:0}

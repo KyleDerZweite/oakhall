@@ -120,6 +120,8 @@ export const actions = {
   kind: ({ side, slot }: Spot, kind: string) => tower(side, ({ kinds }) => ({ kinds: swap(kinds, slot, kind) })),
   remove: ({ side, slot }: Spot) => tower(side, ({ items }) => ({ items: swap(items, slot, null) })),
   clear: (side: Side) => tower(side, () => ({ items: Array(6).fill(null), kinds: Array(6).fill('normal') })),
+  /** Brings back towers and settings from an earlier state. */
+  restore: ({ mode, day, estimated, packs, speed, player, opponent, spot }: State) => set({ mode, day, estimated, packs, speed, player, opponent, spot }),
   flip: () => set({ player: state.opponent, opponent: state.player }),
   /** Replaces a tower with the one from a build code of the game. Returns what the code leaves open. */
   async readCode(side: Side, code: string) {

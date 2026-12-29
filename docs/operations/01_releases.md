@@ -36,6 +36,7 @@ workflow refuses to replace it with another digest. Fix a bad release with a new
 | Platform | `linux/amd64` |
 | Port | HTTP on 80. The image has no TLS and no admin endpoint. |
 | Files | `/srv` |
+| Unknown address | Status 404 with `/404.html` |
 | Health check | `wget -q -O /dev/null http://127.0.0.1:80/` |
 | Headers | On every response, including errors: `X-Robots-Tag: noindex,nofollow`, `X-Content-Type-Options`, `Referrer-Policy` and a `Content-Security-Policy` that forbids framing. It does not restrict scripts. |
 | Compression | zstd or gzip, as the client accepts |

@@ -5,9 +5,10 @@ import {
 ability,chance,emptyQuery,entries,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,pool,quirks,rarities,related,rollChance,search,seenChance,siblings,stars,version,
 shopOdds,shopRarities,slotEffect,slots,slotSupport,support,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query
 } from './data'
-import { actions,directions,keyOf,quirkEffects,missing,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
+import { actions,combatSnapshot,directions,keyOf,quirkEffects,missing,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
 import { meetDays } from './fight'
 import { Scroll } from './scroll'
+import { toast } from './toast'
 import { Choice,Face,Picker,Slider,Stepper } from './ui'
 
 export const Pips = ({ star }: { star: number }) => <span className="pips" aria-label={stars(star)}>{[1, 2, 3].map(n => <i key={n} data-on={n <= star || undefined} />)}</span>
@@ -75,9 +76,11 @@ export function GameCode({ side }: { side: Side }) {
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null)
   const read = async () => {
     if (!text.trim()) return
+    const before = combatSnapshot()
     try {
       const { warnings, estimated_day } = await actions.readCode(side, text)
       setText('')
+      toast('Replaced this tower from the build code.', () => { actions.restore(before); setNote(null) })
       setNote({ text: [estimated_day === null ? 'Loaded. Check the day above. The code gives no estimate.' : 'Loaded. Check the estimated day above.', ...warnings.map(({ message }) => upper(message) + '.')].join(' ') })
     } catch (error) { setNote({ text: codeProblem(error), bad: true }) }
   }
@@ -194,7 +197,7 @@ export function Palette() {
     <div className="palette-body"><Scroll className="palette-grid" onPointerLeave={() => see(null)}>{found.map(entry => <button type="button" key={entry.id} data-rarity={entry.rarity} data-used={used.includes(entry.id) || undefined} draggable aria-label={entry.name}
       onPointerEnter={() => see(entry.item!)} onFocus={() => see(entry.item!)} onDragStart={event => { dragged = entry.id; event.dataTransfer.effectAllowed = 'copy'; event.dataTransfer.setData('text/plain', entry.id) }} onDragEnd={() => { dragged = null }}
       onClick={() => actions.place(entry.id)}><img src={entry.image!} alt="" loading="lazy" draggable={false} /></button>)}
-      {!found.length && <p>No item matches. Clear a filter or search for a tag like Bow.</p>}</Scroll>
+      {!found.length && <p>No items match. Try a tag like Bow. <button type="button" className="quiet" onClick={() => setQuery({ ...emptyQuery, sort: 'rarity' })}>Show all items</button></p>}</Scroll>
       <aside className="palette-card" aria-live="polite">{seen ? <><header><img src={seen.image} alt="" /><div><small data-rarity={seen.rarity}>{seen.rarity}{seen.tags.length ? ', ' + seen.tags.join(', ') : ''}</small><h3>{seen.display_name}</h3></div></header>
         <p>{ability(seen, 0) ?? 'No ability text on record.'}</p><StatRow item={seen} star={0} /></> : <p className="hint">Point at an item to read it. Click to put it into slot {state.spot.slot + 1} of {sideName(state.spot.side, state.mode).toLowerCase()}, or drag it to any slot.</p>}</aside></div>
   </section>
@@ -337,7 +340,13 @@ export function useQuirks() {
 }
 export const starts = [
   { id: 'keep', name: 'Continue your build', text: 'Both towers are still as you left them.', act: () => {} },
-  { id: 'empty', name: 'Start with empty towers', text: 'Pick six items for each side.', act: () => { actions.mode('duel'); actions.clear('player'); actions.clear('opponent') } },
+  { id: 'empty', name: 'Start with empty towers', text: 'Pick six items for each side.', act: () => {
+    const before = combatSnapshot()
+    actions.mode('duel')
+    actions.clear('player')
+    actions.clear('opponent')
+    if ([before.player, before.opponent].some(({ items }) => items.some(Boolean))) toast('Both towers cleared.', () => actions.restore(before))
+  } },
   { id: 'oak', name: 'Measure your damage', text: 'The Oak never falls. How much damage do you deal?', act: () => actions.mode('oak') },
 ] as const
 export const StartLink = ({ start, children, className }: { start: typeof starts[number]; children: ReactNode; className?: string }) => <a className={className} href="/sim/combat/" onClick={start.act}>{children}</a>

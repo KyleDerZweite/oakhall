@@ -46,7 +46,7 @@ model {
       search -> cache 'Completed result'
     }
     pages = webpart 'Astro and React' {
-      shell = webpart 'Routes and navigation' 'Astro paths, App.tsx, site, route, menu and command palette'
+      shell = webpart 'Routes and navigation' 'Astro paths, 404 page, App.tsx, site, route, menu, command palette and undo messages'
       data = webpart 'Static data adapter' 'core/data.ts joins catalog and rules'
       wiki = webpart 'Wiki and item pages'
       combat = webpart 'Combat and Best order'

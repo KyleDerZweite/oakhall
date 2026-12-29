@@ -1,5 +1,5 @@
 import { useEffect,useId,useRef,useState,type ReactNode } from 'react'
-import { Check,ChevronDown,Dices,Minus,Plus } from 'lucide-react'
+import { Check,ChevronDown,Dices,Minus,Plus,X } from 'lucide-react'
 import type { Entry } from './data'
 import { Rail } from './scroll'
 import { maxSeed,newSeed } from './run/seed'
@@ -20,7 +20,7 @@ function useAway(open: boolean, close: () => void) {
   return ref
 }
 
-/** A listbox with its own look. Long lists get a filter field. */
+/** A listbox with its own look. Long lists get a filter field. On small screens it slides up from the bottom. */
 export function Picker({ label, value, options, onChange, none, children, className = '' }: {
   label: string; value: string | null; options: Option[]; onChange: (value: string | null) => void; none?: string; children?: ReactNode; className?: string
 }) {
@@ -49,7 +49,8 @@ export function Picker({ label, value, options, onChange, none, children, classN
   const pick = (option?: Option) => { if (option) { onChange(option.value || null); hide() } }
   useEffect(() => {
     if (!open) return
-    const target = box.current?.querySelector<HTMLElement>(filterable ? '.pick-filter' : '.pick-list')
+    // With touch, the focus on the filter would cover half of the list with the keyboard.
+    const target = box.current?.querySelector<HTMLElement>(filterable && !matchMedia('(pointer:coarse)').matches ? '.pick-filter' : '.pick-list')
     target?.focus({ preventScroll: true })
   }, [open])
   useEffect(() => { if (open) list.current?.children[at]?.scrollIntoView({ block: 'nearest' }) }, [at, open])
@@ -69,11 +70,12 @@ export function Picker({ label, value, options, onChange, none, children, classN
     event.stopPropagation()
   }
   const active = shown[at] && `${id}-${at}`
-  return <div className={`pick ${className}`} ref={box} data-open={open || undefined} data-set={value ? true : undefined}>
+  return <div className={`pick ${className}`} ref={box} data-open={open || undefined} data-set={value ? true : undefined} onClick={event => event.target === event.currentTarget && setOpen(false)}>
     <button ref={button} type="button" className="pick-button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${current?.name ?? 'none'}`}
       onClick={() => open ? setOpen(false) : show()} onKeyDown={event => { if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); show() } }}>
       {children ?? <><span className="pick-label">{label}</span>{current?.image && <img src={current.image} alt="" />}<b data-rarity={current?.rarity}>{nameOf(current) ?? 'Any'}</b></>}<ChevronDown className="pick-arrow" /></button>
-    {open && <div className="pick-panel" data-up={up || undefined} data-right={right || undefined} onKeyDown={keys}>
+    {open && <div className="pick-panel" data-up={up || undefined} data-right={right || undefined} data-long={filterable || undefined} onKeyDown={keys}>
+      <div className="pick-head"><b>{label}</b><button type="button" className="quiet" aria-label={`Close ${label} menu`} onKeyDown={event => event.key !== 'Escape' && event.stopPropagation()} onClick={hide}><X /></button></div>
       {filterable && <input className="pick-filter" role="combobox" aria-expanded aria-controls={id} aria-activedescendant={active} aria-label={`Filter ${label}`} placeholder="Type to filter" value={text}
         onChange={event => { setText(event.target.value); setAt(0) }} />}
       <div className="scroll"><div className="pick-list" ref={list} id={id} role="listbox" aria-label={label} aria-activedescendant={active} tabIndex={filterable ? -1 : 0}>
@@ -86,12 +88,35 @@ export function Picker({ label, value, options, onChange, none, children, classN
   </div>
 }
 
+/** Repeats a step while a button is held. The click itself does the first one. */
+function useHold(step: (way: number) => void) {
+  const latest = useRef(step)
+  latest.current = step
+  const timer = useRef(0)
+  const held = useRef(false)
+  const stop = () => { clearTimeout(timer.current); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop) }
+  useEffect(() => stop, [])
+  return (way: number) => ({
+    onPointerDown: (event: React.PointerEvent) => {
+      if (event.button) return
+      stop()
+      held.current = false
+      const again = () => { held.current = true; latest.current(way); timer.current = window.setTimeout(again, 70) }
+      timer.current = window.setTimeout(again, 400)
+      addEventListener('pointerup', stop)
+      addEventListener('pointercancel', stop)
+    },
+    onPointerLeave: stop,
+    onClick: (event: React.MouseEvent) => { if (!held.current || !event.detail) latest.current(way); held.current = false },
+  })
+}
 export function Stepper({ label, value, onChange, min = 0, max = 99, step = 1, unit = '', icon, digits = 0 }: {
   label: string; value: number; onChange: (value: number) => void; min?: number; max?: number; step?: number | ((value: number) => number); unit?: string; icon?: string; digits?: number
 }) {
   const [text, setText] = useState<string | null>(null)
   const size = typeof step === 'function' ? step(value) : step
   const put = (next: number) => { if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, Math.round(next * 100) / 100))) }
+  const hold = useHold(way => put(value + way * size))
   const commit = () => { if (text !== null && text.trim()) put(+text.replaceAll(',', '')); setText(null) }
   return <div className="stepper"><label>{icon && <img src={icon} alt="" />}<span>{label}</span>
     <input inputMode="decimal" value={text ?? value.toLocaleString('en', { maximumFractionDigits: digits }) + unit} onFocus={event => { setText(String(value)); const input = event.currentTarget; setTimeout(() => input.select()) }} onChange={event => setText(event.target.value)} onBlur={commit}
@@ -100,8 +125,8 @@ export function Stepper({ label, value, onChange, min = 0, max = 99, step = 1, u
         const way = { ArrowUp: 1, ArrowDown: -1 }[event.key]
         if (way) { event.preventDefault(); setText(null); put(value + way * size) }
       }} /></label>
-    <button type="button" aria-label={`Lower ${label}`} disabled={value <= min} onClick={() => put(value - size)}><Minus /></button>
-    <button type="button" aria-label={`Raise ${label}`} disabled={value >= max} onClick={() => put(value + size)}><Plus /></button></div>
+    <button type="button" aria-label={`Lower ${label}`} disabled={value <= min} {...hold(-1)}><Minus /></button>
+    <button type="button" aria-label={`Raise ${label}`} disabled={value >= max} {...hold(1)}><Plus /></button></div>
 }
 
 /** The number that decides all random results. The same seed gives the same results again. */
