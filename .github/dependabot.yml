@@ -11,6 +11,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # astro check supports TypeScript 5 and 6 only.
+      - dependency-name: typescript
+        versions: [">=7"]
   - package-ecosystem: docker
     directory: /apps/web
     schedule:
