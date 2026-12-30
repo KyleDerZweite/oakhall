@@ -38,6 +38,8 @@ check /sim/combat/ 200 sim/combat/index.html
 check "/${wasm#./}" 200 "$wasm"
 check /missing-page 404 404.html
 check /wiki/item/missing/ 404 404.html
+# The API is another container. Without it, only its own requests fail.
+check /api/oakspire 502
 
 for path in / "/${wasm#./}"; do
   for encoding in gzip zstd; do

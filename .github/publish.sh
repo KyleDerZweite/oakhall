@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Test a pushed digest, then point its version tag and :production at it.
-# Usage: publish.sh IMAGE DIGEST VERSION
+# Usage: publish.sh IMAGE DIGEST VERSION APP
 set -euo pipefail
 
-image=$1 digest=$2 version=$3
+image=$1 digest=$2 version=$3 app=$4
 fail() { echo "FAIL: $*" >&2; exit 1; }
 digest_of() { docker buildx imagetools inspect "$image:$1" --format '{{.Manifest.Digest}}'; }
 
@@ -17,7 +17,7 @@ elif ! grep -qi 'not found' <<< "$found"; then
 fi
 
 docker pull --platform linux/amd64 "$image@$digest"
-"$(dirname "$0")/../apps/web/container-test.sh" "$image@$digest"
+"$(dirname "$0")/../apps/$app/container-test.sh" "$image@$digest"
 
 # --prefer-index=false copies the tested manifest, so the digest stays the same.
 # The version comes last: if a step fails before it, the job can run again.

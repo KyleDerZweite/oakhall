@@ -1,8 +1,9 @@
 import { Database } from 'bun:sqlite'
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { EndBuild } from '@oakhall/web/oakspire'
 import { mockRuns } from './mock'
+import schema from './schema.sql' with { type: 'text' }
 
 export type RunDay = { day: number; won: boolean; level: number; hp: number; spent: number; rerolls: number; bought: number }
 /** One finished run, as the database stores it. */
@@ -13,7 +14,7 @@ export function open(path: string) {
   const db = new Database(path, { create: true, strict: true })
   db.run('PRAGMA journal_mode = WAL')
   db.run('PRAGMA foreign_keys = ON')
-  if (!db.query("SELECT 1 FROM sqlite_schema WHERE name = 'runs'").get()) db.transaction(() => db.run(readFileSync(join(import.meta.dirname, 'schema.sql'), 'utf8')))()
+  if (!db.query("SELECT 1 FROM sqlite_schema WHERE name = 'runs'").get()) db.transaction(() => db.run(schema))()
   return db
 }
 

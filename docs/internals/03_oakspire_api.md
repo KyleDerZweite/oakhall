@@ -28,13 +28,17 @@ in the originals until a page needs them. Back up the whole directory.
 `stats.ts` calculates the numbers for each request. Every query starts from the live runs of the
 current game version, so simulated runs are never added to them.
 
-## Uploads are not ready
+## Uploads are off
 
-Uploads answer `503` until two things exist:
+Uploads answer `503`, and the web container forwards only `GET` requests to the API. Turning them on needs:
 
 - a `Decode` function. Only oakentower-rs can read OTRR, and its JavaScript bindings have no entry point for it yet.
   The rules for which runs count, such as only complete runs of the `standard` cohort, belong there too.
-- `OAKSPIRE_TOKEN` in the environment of the server.
+- `OAKSPIRE_TOKEN` in the environment of the server
+- a route for the upload in `apps/web/Caddyfile`
 
-The released container serves only static files. Until the API is deployed and `/api` is routed to it, the
-pages there show no data.
+## Container
+
+`bun run --filter @oakhall/api build` bundles the server into one file, and `apps/api/Dockerfile` packages it.
+The web container forwards `/api/` to `oakhall-api:4322` on their shared network. Without the API, the site still
+works and the Oakspire pages say that the runs could not be loaded. See the [image contract](../operations/01_releases.md#image-contract).

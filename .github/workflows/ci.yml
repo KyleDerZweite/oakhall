@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_call: # release.yml runs the same checks and gets the tested site as the artifact "site".
+  workflow_call: # release.yml runs the same checks and gets the tested site as the artifacts "web" and "api".
     inputs:
       upload:
         type: boolean
@@ -71,15 +71,26 @@ jobs:
       - run: bun run --filter @oakhall/api check
       - run: bun test
       - run: bun run --filter @oakhall/web build
-      - name: Build and test the container image
+      - run: bun run --filter @oakhall/api build
+      - name: Build and test the container images
         run: |
           docker build --platform linux/amd64 -t oakhall apps/web
           apps/web/container-test.sh oakhall
+          docker build --platform linux/amd64 -t oakhall-api apps/api
+          apps/api/container-test.sh oakhall-api
       - if: inputs.upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: site
+          name: web
           path: apps/web/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - if: inputs.upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api
+          path: apps/api/dist
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
