@@ -88,6 +88,25 @@ export function Picker({ label, value, options, onChange, none, children, classN
   </div>
 }
 
+/** A question mark that explains the name next to it. Opens on hover with a mouse, and on click, tap or Enter. */
+export function Hint({ label, children }: { label: string; children: ReactNode }) {
+  const [over, setOver] = useState(false)
+  const [kept, keep] = useState(false)
+  const open = over || kept
+  const hide = () => { setOver(false); keep(false) }
+  const box = useAway(open, hide)
+  const id = useId()
+  useEffect(() => {
+    if (!open) return
+    const keys = (event: KeyboardEvent) => { if (event.key === 'Escape') hide() }
+    addEventListener('keydown', keys)
+    return () => removeEventListener('keydown', keys)
+  }, [open])
+  return <div className="hint-box" ref={box} onPointerEnter={event => event.pointerType === 'mouse' && setOver(true)} onPointerLeave={() => setOver(false)}>
+    <button type="button" className="hint-button" aria-label={label} aria-expanded={open} aria-controls={id} onClick={() => keep(!kept)}>?</button>
+    <div id={id} className="hint-panel" role="status">{open && <p>{children}</p>}</div></div>
+}
+
 /** Repeats a step while a button is held. The click itself does the first one. */
 function useHold(step: (way: number) => void) {
   const latest = useRef(step)

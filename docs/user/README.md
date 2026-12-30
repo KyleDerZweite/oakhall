@@ -126,10 +126,7 @@ can be wrong.
 
 ## Labs and Exchange
 
-Both pages show what is planned. Neither works yet.
-
-- **Labs**: an AI that plays Oaken Tower, with permission from Bocary. It is limited to 2 Ranked runs
-  per day and can play any number of Casual runs. Its current state and stats will be on this page.
-  Inviting it to a 1v1 or a Duo run is an idea for later.
-- **Exchange**: a custom 1v1 between two players. The Oakhall server passes the builds between them, so
-  nobody has to copy build codes. The page does not send or store any builds yet.
+- **Labs**: player stats for Oakspire, a side project. There are no recorded runs yet. The **?** next
+  to the name shows who to contact for more info, and **Steam** opens its profile.
+- **Exchange**: a custom 1v1 between two players. It does not work yet. The Oakhall server will pass
+  builds between them, so nobody has to copy build codes. The page does not send or store any builds yet.

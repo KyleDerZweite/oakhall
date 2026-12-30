@@ -12,14 +12,15 @@ import {
 abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,GameCode,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Palette,RunButton,
 ShopSlider,SlotButton,StartLink,starts,starOptions,supportText,Tools,TowerStats,useFirstRun,useOdds,useQuirks,useResult,useRewards,useStar,useWiki,vitals,waitText,type LootRow,
 } from './core/parts'
-import { Picker, Choice, Face, SeedBox, Tag } from './core/ui'
+import { Picker, Choice, Face, Hint, SeedBox, Tag } from './core/ui'
 import { oakFights } from '@oakhall/simulator'
 import { bands, breakdown, groups, overall, results, type Bands } from './core/accuracy'
 import accuracy, { health } from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
 import { rules, statusText } from './core/run/rules'
-import { exchange, player, soon } from './core/plans'
+import { oakspire } from './core/labs'
+import { exchange, soon } from './core/plans'
 import { elsewhere,elsewhereTitle,legal,repositoryUrl,section,sections } from './core/site'
 
 /* Every number on the site can explain itself: `fx` marks it, the formula bar in the frame shows the text. */
@@ -690,7 +691,8 @@ const About = () => <><Head title="Method and limits" /><Cells name="Method" row
 
 /** A page that has no function yet, only its plan. */
 const Plan = ({ title, rows }: { title: string; rows: { title: string; text: string }[] }) => <><Head title={title} text={soon} /><Cells name="Plan" rows={rows} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Plan', type: 'wrap', cell: row => row.text }]} /></>
-const Labs = () => <Plan title="AI player" rows={player} />
+const Labs = () => <><header className="head"><div className="named"><h1>{oakspire.name}</h1><Hint label={`About ${oakspire.name}`}>{oakspire.about}</Hint></div><a href={oakspire.steam} target="_blank" rel="noreferrer">Steam <ExternalLink /></a></header>
+  <h2 className="title">{oakspire.stats}</h2><p className="none">{oakspire.empty}</p></>
 const Exchange = () => <Plan title="Custom 1v1" rows={exchange} />
 
 /** The answer of a spreadsheet to an address that does not exist. */

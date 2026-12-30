@@ -36,7 +36,7 @@ export const sections: Section[] = [
     { name: 'Game quirks', tab: 'Quirks', path: '/stats/quirks/', text: `${quirks.length} things the game probably does by mistake`, image: '/sprites/ui/skull.webp' },
     { name: 'Method and limits', tab: 'Method', path: '/about/', text: 'Where the numbers come from', image: '/sprites/ui/level.webp' },
   ] },
-  { id: 'labs', name: 'Labs', path: '/labs/', text: 'An AI that plays Oaken Tower. Coming soon.', image: '/sprites/encounters/chronomancer.webp', links: [] },
+  { id: 'labs', name: 'Labs', path: '/labs/', text: 'Oakspire and its player stats.', image: '/sprites/encounters/chronomancer.webp', links: [] },
   { id: 'exchange', name: 'Exchange', path: '/exchange/', text: 'Custom 1v1 without copying build codes. Coming soon.', image: '/sprites/encounters/salesman.webp', links: [] },
 ]
 /** Other sites about the game. None of them belongs to Oakhall. */

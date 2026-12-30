@@ -53,7 +53,7 @@ model {
       sims = webpart 'Shop, Chest, Present, Health and Leveling' 'sims.tsx and core/run handle seeds, offers, chances and loot. leveling.ts plans XP by day'
       accuracy = webpart 'Accuracy and home' 'core/accuracy.ts combines bands by group'
       stats = webpart 'Rolls, items, packs, rewards and quirks'
-      plans = webpart 'Labs and Exchange' 'Static coming soon pages with texts from core/plans.ts. No worker or server calls'
+      plans = webpart 'Labs and Exchange' 'Static texts from core/labs.ts and core/plans.ts. Labs links to the Steam profile of Oakspire. No worker or server calls'
       ui = webpart 'Shared presentation' 'sheet.tsx, parts, design, UI primitives and styles'
       shell -> ui 'Active route'
       data -> wiki 'Item records'
@@ -62,7 +62,7 @@ model {
       data -> combat 'Tower items'
       ui -> combat 'Editor controls'
       ui -> wiki 'Item sheets'
-      ui -> plans 'Plan table'
+      ui -> plans 'Plan table and hint'
       ui -> accuracy 'Comparison tables'
     }
     dist = webpart 'apps/web/dist' 'Static pages and browser assets'

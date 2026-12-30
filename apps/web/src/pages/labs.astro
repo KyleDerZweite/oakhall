@@ -1,7 +1,7 @@
 ---
 import Layout from '../Layout.astro'
-import { player, soon } from '../core/plans'
+import { oakspire } from '../core/labs'
 import { section } from '../core/site'
 const { name, text } = section('labs')
 ---
-<Layout title={name} description={text}><h1>{name}: AI player</h1><p>{soon}</p>{player.map(({ title, text }) => <><h2>{title}</h2><p>{text}</p></>)}</Layout>
+<Layout title={name} description={text}><h1>{oakspire.name}</h1><p>{oakspire.about}</p><p><a href={oakspire.steam}>Steam</a></p><h2>{oakspire.stats}</h2><p>{oakspire.empty}</p></Layout>

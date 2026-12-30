@@ -394,6 +394,13 @@
 .sheet main :is(.head,.toolbar) h1 {font-size:20px;margin-right:8px}
 .sheet main .head[data-hidden] {position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
 .sheet main .head p {margin:0;font-size:16px}
+.sheet main .head>.named {align-items:center;gap:0}
+.sheet .hint-box {position:relative;display:flex}
+.sheet .hint-button {display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--line);background:var(--back);color:var(--dim);font:700 15px/1 var(--body)}
+.sheet .hint-button:is(:hover,[aria-expanded=true]) {background:var(--hover);color:var(--ink)}
+.sheet .hint-panel {position:absolute;z-index:40;left:0;top:100%;padding-top:4px}
+.sheet .hint-panel:empty {display:none}
+.sheet main .head .hint-panel p {width:max-content;max-width:min(320px,60vw);padding:8px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);line-height:1.4;box-shadow:0 18px 50px #000a}
 .sheet main .cells {border-left:0;border-top:0}
 .sheet main :is(.two,.after,.rolls) {gap:16px 24px;margin:0;align-items:stretch}
 .sheet main :is(.two,.after,.rolls)>section {min-width:0;background:var(--back)}
@@ -593,6 +600,7 @@
   .sheet .cells [data-type=text] {min-width:200px}
 }
 @media (pointer:coarse) {
+  .sheet .hint-button {width:44px;height:44px}
   .sheet:has(>.rail:not([hidden])) main {padding-right:0}
 }
 @media (max-width:900px) {
