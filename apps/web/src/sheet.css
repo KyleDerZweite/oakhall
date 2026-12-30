@@ -458,7 +458,7 @@
 .sheet .totals dt img {display:inline;margin-right:6px;vertical-align:-3px}
 .sheet .profile a {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);color:var(--accent)}
 .sheet .profile a+a {margin-top:8px}
-.sheet .caught p {color:var(--ink);font-size:18px}
+.sheet .missing.caught p {max-width:76ch;color:var(--ink);font-size:18px}
 .sheet .caught .open {width:max-content}
 .sheet .profile a:hover {background:var(--hover)}
 .sheet .profile a svg {width:15px;height:15px}
@@ -680,6 +680,10 @@
 }
 @media (max-width:900px) {
   .sheet .faq dl>div {display:block}
+  .sheet .profile .hint-box {position:static}
+  .sheet .profile .profile-name {position:relative}
+  .sheet .profile .hint-panel {left:auto;right:0;width:min(320px,calc(100vw - 24px));max-width:none}
+  .sheet .profile .hint-panel p {width:auto;max-width:none}
   .sheet .faq dt {display:block}
   .sheet .faq dt i {display:none}
   .sheet .faq dt a {display:block;padding:12px 12px 0;border:0}

@@ -44,7 +44,7 @@ function Profile() {
   const { stats, say } = useStats()
   const rank = stats?.rank, flag = rank && uiIcon(rankIcon(rank.name))
   return <section className="profile"><img src={oakspire.image} alt="" width="1254" height="1254" /><div>
-    <div className="profile-name"><h1>{oakspire.name}</h1><Hint label={`About ${oakspire.name}`}>{oakspire.about}</Hint></div>
+    <div className="profile-name"><h1>{oakspire.name}</h1><Hint label={`About ${oakspire.name}`}>{oakspire.about} {oakspire.purpose} {oakspire.contact}</Hint></div>
     <dl><div {...fx('Player!A1', rank ? say(`${rank.name} with a rating of ${number(rank.rating)}.`) : `Rank: ${empty}.`)}><dt>Rank</dt><dd>{flag && <img src={flag} alt="" />}{rank ? rank.name : '-'}</dd></div>
       <div><dt>Rating</dt><dd>{rank ? number(rank.rating) : '-'}</dd></div></dl>
     <a href={oakspire.steam} target="_blank" rel="noreferrer"><img src="/links/steam.svg" alt="" />Steam profile <ExternalLink /></a>
@@ -53,7 +53,8 @@ function Profile() {
 
 /** Where the Download bot button leads. */
 export const Caught = () => <><div className="toolbar"><h1>{download.title}</h1></div>
-  <div className="missing caught"><strong {...fx('Download!A1', '= DOWNLOAD(bot) = Nice try!')}>{download.result}</strong><p>{download.text}</p><p>{download.joke}</p><a className="open" href="/oakspire/">Back to Oakspire</a></div></>
+  <div className="missing caught"><strong {...fx('Download!A1', '= DOWNLOAD(bot) = Nice try!')}>{download.result}</strong><p>{download.text}</p><p>{download.joke}</p></div>
+  <h2 className="title">What is Oakspire?</h2><div className="missing caught"><p>{oakspire.about}</p><p>{oakspire.purpose}</p><p>{oakspire.contact}</p><a className="open" href="/oakspire/">Back to Oakspire</a></div></>
 
 type ModeRow = ModeTotals & { mode: RunMode; name: string }
 const totalCols = (say: (text: string) => string): Col<ModeTotals>[] => [

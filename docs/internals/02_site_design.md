@@ -38,7 +38,8 @@ comes second, checking a number third.
 | Any other address | Where can I go from here? |
 
 Exchange is a single page without a dropdown until it has more to offer. Its texts are in
-`core/plans.ts`. The Oakspire pages show only player stats, without plans or limits. It plays the same way
+`core/plans.ts`. The Oakspire pages show player stats. The **?** and `/oakspire/download/` say that it is an AI
+with permission from the developer. It plays the same way
 in Casual and Ranked, so items, packs and run days count both. Totals, progress and the run list tell them
 apart, because opponents differ. Until there are real
 runs, the pages start with fake runs from `core/oakspire-mock.ts`. **Clear mock data** shows the empty tables

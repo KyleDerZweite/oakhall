@@ -2,7 +2,9 @@ import type { Placed } from './combat'
 
 export const oakspire = {
   name: 'Oakspire',
-  about: 'A side project. For more info, message @kylederzweite on Discord.',
+  about: 'Oakspire is an AI research project that plays Oaken Tower with permission from Bocary, the developer. The goal is to see which builds and strategies it finds.',
+  purpose: 'The bot is private. It is not shared, sold or used to boost accounts.',
+  contact: 'For more info, message @kylederzweite on Discord.',
   steam: 'https://steamcommunity.com/id/oakspire/',
   image: '/oakspire.webp',
   empty: 'No data',
@@ -12,7 +14,7 @@ export const download = {
   path: '/oakspire/download/',
   title: 'Download bot',
   result: 'Nice try!',
-  text: 'Botting and AI play are not allowed in Oaken Tower and can get you banned.',
+  text: 'Botting and AI play are not allowed in Oaken Tower without permission and can get you banned.',
   joke: 'So there is no download here. You have to lose your own runs.',
 }
 /** Name of the flag of a rank in the catalog, such as `rank_gold_flag`. */
