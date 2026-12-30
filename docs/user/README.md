@@ -70,7 +70,8 @@ below the result names it.
 - **Chest** and **Present** open one, or 100 at once. The table compares
   the estimated chance of each reward with what you were offered.
 - **Health** shows max HP, XP and income for levels 1 to 15. Add the rewards of
-  Priest, Cleric and Bishop, and the level you take them at.
+  Priest, Cleric and Bishop, and the level you take them at. Below the table are the
+  formula and what changes at 20,000 HP and above. Select a level-up to see its numbers in the formula bar.
 
 We do not know how likely each reward is, so chests and presents assume equal odds.
 The number of openings until you find a reward is estimated from its chance. The shop says so when no
@@ -96,13 +97,14 @@ and links to items that work with it.
 ## Stats
 
 - **Item rolls**: estimated chance to see an item by shop level and number of shops.
-- **Item comparison**: top items by one stat. Items with charges stop when the
-  charges run out, so they are listed under Burst instead of damage per second.
+- **Item comparison**: top items by one stat. Items with a charge icon next to their name stop when their
+  charges run out. The formula bar shows how much damage they deal until then.
 - **Rewards**: which chests and presents can offer a reward, and how often.
 - **Simulator accuracy** shows how many recorded fights the simulator reproduces exactly.
   Fights without randomness use one replay. If randomness could affect the result, the simulator
   tries up to 10,000 seeds. The score gives partial credit for close results. Follow
   **recorded results** to inspect the recordings or **build codes** to try two towers in **Combat**.
+  The page also compares the max HP formula with the HP that recorded towers started with.
 - **Game quirks**: things the game probably does by mistake, and how much each one
   changes your HP lead in the fight on the Combat page.
 - **Method and limits**: where the numbers come from and what is missing.

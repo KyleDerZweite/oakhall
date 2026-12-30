@@ -40,6 +40,8 @@ export default function App() {
   const now = render(path)
   useEffect(() => { document.title = tabTitle(now.title) }, [now.title])
   useEffect(() => { if (now.entry) remember(now.entry) }, [now.entry])
+  // The page is built in the browser, so its parts do not exist yet when the browser looks for the hash.
+  useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView() }, [])
   const { Frame } = design
   return <div className="site sheet" onClick={follow}>
     <Frame page={now.page} path={path}>{now.view}</Frame>

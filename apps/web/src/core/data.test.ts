@@ -1,6 +1,6 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { burst, emptyQuery, entries, find, item, luckByDay, packs, pool, rate, rollChance, search, seenChance, shopOdds, slotEffect, slotGrowth, slotSupport, support } from './data'
+import { emptyQuery, entries, find, item, luckByDay, packs, pool, rate, rollChance, search, seenChance, shopOdds, slotEffect, slotGrowth, slotSupport, support } from './data'
 
 test('every wiki page has its own ID and links to pages that exist', () => {
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length)
@@ -52,10 +52,10 @@ test('every pack of an item or potion has a wiki page', () => {
   for (const entry of entries) for (const pack of entry.packs) assert.ok(names.has(pack), `${entry.id}: ${pack}`)
 })
 
-test('items with charges have a burst and no damage per second', () => {
-  assert.equal(rate(item('cannon'), 0), undefined)
-  assert.equal(burst(item('cannon'), 0), 250)
-  assert.equal(burst(item('dragons_call'), 0), 210)
+test('items with charges have damage per second too', () => {
+  assert.equal(rate(item('cannon'), 0), 250 / 3)
+  assert.equal(item('cannon').star_stats[0].charges, 1)
   assert.ok(rate(item('doom_guide'), 0))
-  assert.equal(burst(item('doom_guide'), 0), undefined)
+  assert.equal(item('doom_guide').star_stats[0].charges, undefined)
+  assert.equal(rate(item('coffin'), 0), undefined)
 })

@@ -4,7 +4,7 @@ import type { Product, ShopSetup } from '@oakhall/simulator'
 import { call } from '../../../test/simulator'
 import { chests, item, presents, shopOdds, shopRarities } from '../data'
 import { copiesChance, quantile, shopsFor, waits } from './chances'
-import { bonuses } from '@oakhall/simulator/health'
+import { bonuses, levelUp } from '@oakhall/simulator/health'
 import { health } from '@oakhall/simulator/accuracy'
 import { chestLoot, everyPack, keyOf, presentLoot, reward } from './loot'
 import { rules } from './rules'
@@ -104,6 +104,18 @@ test('rewards raise max HP, and most recorded towers start with HP that fits the
   assert.equal(levels[2].max_hp, 1695)
   assert.equal(levels[4].reward_gain, 2500)
   assert.ok(health.matched > health.count * .8 && health.count >= 1000)
+})
+
+test('the level-up formula on the Health page gives the same HP as the simulator', async () => {
+  for (const start_max_hp of [1, 400, 500, 3000, 9000, 15000, 19000, 20000, 60000]) {
+    const { levels } = await call('health.table', { start_max_hp, to_level: 40, rewards: [bonuses[0].options[0].at(3)] })
+    let count = 0
+    for (const [n, row] of levels.entries()) if (n) {
+      const { stage, gain } = levelUp(levels[n - 1].max_hp, row.level, count)
+      count = stage === 'past' ? count + 1 : 0
+      assert.equal(gain, row.level_gain, `${start_max_hp} HP, level ${row.level}`)
+    }
+  }
 })
 
 test('the list of rules has one entry for each rule', () => {

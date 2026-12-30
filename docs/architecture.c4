@@ -75,8 +75,7 @@ model {
     }
     build.data -> pages.data 'Catalog'
     build.rules -> pages.data 'Static rules'
-    build.totals -> pages.accuracy 'Recorded fight totals'
-    build.totals -> pages.sims 'Health checks'
+    build.totals -> pages.accuracy 'Recorded fight totals and health checks'
     build.wasm -> runtime.engine 'WASM and catalog'
     combat.batch -> runtime.client 'Fight and trace requests'
     combat.search -> runtime.client 'Placement blocks'

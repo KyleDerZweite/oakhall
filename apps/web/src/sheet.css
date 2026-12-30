@@ -314,8 +314,9 @@
 .sheet .cells td[data-type=use] {width:76px;padding:0 4px}
 .sheet .cells td[data-type=use] .quiet {width:100%;justify-content:center;color:var(--accent)}
 .sheet .cells td[data-type=use] .quiet[aria-disabled=true] {color:var(--dim);background:none;cursor:default}
-/* Slot frames are dark. They need a lighter ground outside of the towers. */
-.sheet img[src^="/sprites/slots/"]:not(.slot-kind) {background:#6b6e78}
+/* Slot frames are thin and fade when they are small. The darkest ones need the most light. */
+.sheet img[src^="/sprites/slots/"]:not(.slot-kind) {filter:brightness(1.7)}
+.sheet img:is([src$="/slots/bleed.webp"],[src$="/slots/lifesteal.webp"],[src$="/slots/pandora.webp"]):not(.slot-kind) {filter:brightness(3.5)}
 .sheet .notes {font-size:15px}
 .sheet .ending :is(th,td) {padding-block:8px}
 /* One entry */
@@ -369,6 +370,9 @@
 .sheet .cells[aria-label=Rewards] [data-num] {width:110px}
 .sheet main>.cells-wrap>.cells[aria-label=Rewards] :is(th,td):last-child {width:60%}
 .sheet .bars i {background:#567a39}
+.sheet .charges {display:inline-flex;align-items:center;gap:2px;flex:none;color:var(--dim);font-size:15px;font-weight:400}
+.sheet .charges img {width:16px;height:16px;object-fit:contain}
+.sheet :is(td,.block) .charges {margin-right:8px;vertical-align:middle}
 .sheet .inline-links img {display:inline;width:18px;height:18px;vertical-align:-4px}
 .sheet .inline-links a {color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 
@@ -385,6 +389,7 @@
 .sheet main :is(.head,.toolbar,.title,.record-main>section>h2) {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 16px;min-height:38px;margin:0;padding:0 8px 0 calc(var(--axis) + 8px);font-size:20px;line-height:1.1;background:linear-gradient(90deg,var(--head) calc(var(--axis) - 1px),var(--line) 0 var(--axis),var(--bar-row) 0);border-bottom:1px solid var(--line)}
 .sheet:has(>.rail:not([hidden])) main {padding-right:14px}
 .sheet main .toolbar {gap:8px;padding-block:4px;font-size:inherit}
+@media (min-width:901px) {.sheet main .toolbar>.choice:first-child {margin-left:-9px}}
 .sheet main .head>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px}
 .sheet main :is(.head,.toolbar) h1 {font-size:20px;margin-right:8px}
 .sheet main .head[data-hidden] {position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
@@ -516,7 +521,9 @@
 .sheet .more-sims li+li {border-left:1px solid var(--line)}
 .sheet .more-sims img {width:44px;object-fit:contain}
 
-.sheet #rules {scroll-margin-top:40px}
+.sheet :is(#rules,#max-hp) {scroll-margin-top:60px}
+.sheet .cells[aria-label=Formula] [data-type=wrap] {width:auto}
+.sheet .cells[aria-label=Formula] [data-type=wrap]~[data-type=wrap] {width:65%}
 .sheet .stack {width:100%}
 .sheet .stack .stepper {display:flex;width:100%}
 .sheet .stack .stepper label {flex:1}
@@ -632,7 +639,7 @@
   .sheet .cells :is(td,th) {padding-inline:8px;white-space:normal}
   .sheet .cells :is(.row-number,.corner),.sheet .cells .letters td:first-child {width:26px;min-width:26px}
   .sheet .cells [data-type=income] {display:none}
-  .sheet .cells[aria-label=Health] :is(td,th,th button) {padding-inline:5px}
+  .sheet .cells:is([aria-label=Health],[aria-label=Formula],[aria-label=Strength]) :is(td,th,th button) {padding-inline:5px}
   .sheet .cells[aria-label=Health] [data-type=day] {width:48px;min-width:48px}
   .sheet .ending :is(th,td) {padding-left:8px}
   .sheet .ending th:first-child {padding-left:0}

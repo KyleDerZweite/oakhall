@@ -120,10 +120,8 @@ export const statsOf = (entry: Item, star: number) => statKeys.flatMap(key => {
 export function stars(star: number) { return `${star} ${star === 1 ? 'star' : 'stars'}` }
 export const unit = (key: string) => key === 'cooldown' ? ' s' : key === 'crit' ? '%' : ''
 
-/** Damage per second. Items with charges stop after a few triggers, so they have a burst instead. */
-export const rate = (item: Item, star: number) => { const { damage, cooldown, charges } = item.star_stats[star]; return damage && cooldown && !charges ? damage / cooldown : undefined }
-/** All the damage an item with charges deals before they run out. */
-export const burst = (item: Item, star: number) => { const { damage, charges } = item.star_stats[star]; return damage && charges ? damage * charges : undefined }
+/** Damage per second. Items with charges only keep it up until the charges run out, so mark them. */
+export const rate = (item: Item, star: number) => { const { damage, cooldown } = item.star_stats[star]; return damage && cooldown ? damage / cooldown : undefined }
 
 /** Items that share the most with this one: packs first, then tags. */
 export function related(entry: Entry, count = 8) {

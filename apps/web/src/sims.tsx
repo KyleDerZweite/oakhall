@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { call, SimulatorError, type Credits, type LuckyShop, type Offer as Goods, type Product, type SavedShop, type ShopSetup as Rules, type ShopStep } from '@oakhall/simulator'
 import { ability, chance, find, item, label, luckByDay, maxLuck, number, pool as shopItems, shopOdds, shopRarities, shopSize, stars } from './core/data'
 import { copiesChance, quantile, shopsFor, waits } from './core/run/chances'
-import { bonuses, type Bonus } from '@oakhall/simulator/health'
-import { health } from '@oakhall/simulator/accuracy'
+import { bonuses, lastChange, levelUp, past, softCap, strength, type Bonus, type Stage } from '@oakhall/simulator/health'
 import { chestLoot, choosable, everyPack, keyOf, presentLoot, reward, type Loot } from './core/run/loot'
 import { newSeed } from './core/run/seed'
 import { tries, useAsync, useCall, useSearches } from './core/run/use'
@@ -313,6 +312,37 @@ export const Present = () => <LootSim kind="Present" list={presentLoot} />
 type Pick = { option: number; level: number }
 type HealthSetup = { start: number; picks: Record<string, Pick>; extra: { hp: number; level: number } }
 const levels = 15
+type Grown = { level: number; hp: number }
+/** The formula with the numbers of each level-up in the table. */
+function stepsOf(rows: Grown[]) {
+  const steps: Record<number, { stage: Stage; text: string }> = {}
+  let count = 0
+  rows.slice(1).forEach(({ level }, n) => {
+    const { hp } = rows[n], { share, falloff } = strength(level), { stage, full, gain, limit } = levelUp(hp, level, count)
+    count = stage === 'past' ? count + 1 : 0
+    const cap = number(softCap)
+    steps[level] = { stage, text: `= 20 + ${number(hp)} * ${number(share, 3)} * (${cap} / ${number(softCap + hp)}) ^ ${number(falloff, 2)} = ${number(full)}.${stage === 'crossing' ? ` Only half counts above ${cap} HP, so you get ${number(gain)}.` : limit !== undefined && full > limit ? ` The limit for this level-up is ${number(limit)}.` : ''}` }
+  })
+  return steps
+}
+const stages: { id: Stage; when: string; text: string }[] = [
+  { id: 'below', when: `Below ${number(softCap)} HP`, text: `20 + HP * share * (${number(softCap)} / (${number(softCap)} + HP)) ^ falloff` },
+  { id: 'crossing', when: `Level-up that passes ${number(softCap)} HP`, text: `Same formula, but only half of the HP gained above ${number(softCap)} counts` },
+  { id: 'past', when: `${number(softCap)} HP and above`, text: `Same formula, but at most ${number(past.limit)} HP. The limit drops by ${past.less} with each further level-up, down to ${number(past.least)}` },
+]
+const stageCols = (rows: Grown[]): Col<typeof stages[number]>[] => {
+  const steps = Object.entries(stepsOf(rows))
+  return [
+    { key: 'when', head: 'Your max HP', type: 'wrap', cell: row => <b>{row.when}</b> },
+    { key: 'text', head: 'A level-up adds', type: 'wrap', cell: row => row.text },
+    { key: 'levels', head: 'In your table', cell: row => { const own = steps.flatMap(([level, { stage }]) => stage === row.id ? [level] : []); return own.length > 1 ? `Levels ${own[0]} to ${own.at(-1)}` : own.length ? `Level ${own[0]}` : 'Not reached' } },
+  ]
+}
+const strengths = [{ name: 'Share', of: (level: number) => strength(level).share }, { name: 'Falloff', of: (level: number) => strength(level).falloff }]
+const strengthCols: Col<typeof strengths[number]>[] = [
+  { key: 'name', head: 'Level', cell: row => <b>{row.name}</b> },
+  ...Array.from({ length: lastChange - 1 }, (_, n) => n + 2).map((level): Col<typeof strengths[number]> => ({ key: String(level), head: level === lastChange ? `${level}+` : String(level), cell: row => number(row.of(level), 2) })),
+]
 export function Health() {
   const [setup, put] = useKept<HealthSetup>('health', () => ({ start: 500, picks: Object.fromEntries(bonuses.map(({ id, level }) => [id, { option: id === 'priest' ? 0 : id === 'cleric' ? 1 : -1, level }])), extra: { hp: 0, level: 5 } }))
   const pick = (id: string, part: Partial<Pick>) => put({ ...setup, picks: { ...setup.picks, [id]: { ...setup.picks[id], ...part } } })
@@ -327,11 +357,12 @@ export function Health() {
     more: row.max_hp - (plain.value?.levels[n].max_hp ?? row.max_hp), from: own.filter(({ reward }) => reward.level === row.level),
   }))
   type Row = typeof rows[number]
+  const steps = stepsOf(rows)
   const cols: Col<Row>[] = [
     { key: 'level', head: 'Level', type: 'day', cell: row => <b>{row.level}</b> },
     { key: 'xp', head: 'Total XP', value: row => row.xp, cell: row => number(row.xp), fx: row => `XP from the start of the run to level ${row.level}. The next level takes ${number(row.next)} XP.` },
     { key: 'income', head: 'Income', type: 'income', value: row => row.income, cell: row => <Gold value={row.income} />, fx: row => `Gold per day at level ${row.level}, without perks and encounters.` },
-    { key: 'gain', head: 'Level-up', value: row => row.gain || undefined, cell: row => row.gain ? '+' + number(row.gain) : '', fx: row => `Max HP that level ${row.level} adds. It depends on your previous max HP, so rewards you take early also raise later levels.` },
+    { key: 'gain', head: 'Level-up', value: row => row.gain || undefined, cell: row => row.gain ? '+' + number(row.gain) : '', fx: row => steps[row.level]?.text ?? 'A run starts at level 1.' },
     { key: 'bonus', head: 'Rewards', value: row => row.bonus || undefined, cell: row => row.bonus ? '+' + number(row.bonus) : '', fx: row => `${row.from.map(({ name }) => name).join(', ')} at level ${row.level}.` },
     { key: 'hp', head: 'Max HP', value: row => row.hp, bar: true, cell: row => <b>{number(row.hp)}</b>, fx: row => row.level === 1 ? `Max HP at the start of a run${row.bonus ? ', plus rewards' : ''}.` : `= F${row.level - 1} + D${row.level}${row.bonus ? ` + E${row.level}` : ''} = ${number(row.hp)}` },
     { key: 'more', head: 'From rewards', value: row => row.more || undefined, cell: row => row.more ? (row.more > 0 ? '+' : '') + number(row.more) : '', fx: row => `= F${row.level} - ${number(row.hp - row.more)}. How much more max HP you have than without rewards.` },
@@ -342,5 +373,6 @@ export function Health() {
       <Input name="Other"><Stepper label="Max HP" icon="/sprites/ui/health.webp" value={setup.extra.hp} min={0} max={50000} step={50} onChange={hp => put({ ...setup, extra: { ...setup.extra, hp } })} />{setup.extra.hp > 0 && <Stepper label="At level" value={setup.extra.level} min={1} max={levels} onChange={level => put({ ...setup, extra: { ...setup.extra, level } })} />}</Input></Inputs></section>
       <section><h2 className="title">Max HP by level</h2>{error && <p role="alert">{failed(error)}</p>}<div className="spread" data-old={table.old || undefined}><Columns name="HP" unit="Level" list={rows.map(row => ({ id: row.level, value: row.hp, name: String(row.level), text: number(row.hp), on: row.bonus > 0, fx: `Level ${row.level}: ${number(row.hp)} max HP${row.bonus ? `, ${number(row.bonus)} of it from ${row.from.map(({ name }) => name).join(' and ')}` : ''}.` }))} /></div></section></div>
     <h2 className="title">Level by level</h2><Cells name="Health" cols={cols} rows={rows} id={row => String(row.level)} mark={row => row.bonus > 0} />
-    <h2 className="title">Does it fit real fights?</h2><p className="fit"><b>{number(health.matched)} of {number(health.count)}</b> towers that started a recorded fight below {number(health.below)} HP match the level formula with at most one Priest reward. The check ignores other sources of HP. We do not know yet why the other {number(health.count - health.matched)} do not match.</p></>
+    <h2 className="title">How max HP is calculated<a href="/stats/accuracy/#max-hp">Compare with real fights <ArrowRight /></a></h2><Cells name="Formula" cols={stageCols(rows)} rows={stages} id={row => row.id} />
+    <h2 className="title">Share and falloff by level</h2><Cells name="Strength" cols={strengthCols} rows={strengths} id={row => row.name} /></>
 }
