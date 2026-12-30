@@ -105,32 +105,38 @@ export function toError(thrown: unknown) {
   return new SimulatorError('failed', thrown instanceof Error ? thrown.message : String(thrown))
 }
 
-let worker: Worker | undefined
-let next = 0
-const waiting = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>()
-
-function start() {
-  const started = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-  started.onmessage = ({ data }) => {
-    const call = waiting.get(data.id)
-    waiting.delete(data.id)
-    if (data.error === undefined) call?.resolve(JSON.parse(data.result))
-    else call?.reject(toError(data.error))
+/** A worker that starts with its first call. Its calls run one after another, so split long work into blocks. */
+function connect() {
+  let worker: Worker | undefined
+  let next = 0
+  const waiting = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>()
+  function start() {
+    const started = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+    started.onmessage = ({ data }) => {
+      const call = waiting.get(data.id)
+      waiting.delete(data.id)
+      if (data.error === undefined) call?.resolve(JSON.parse(data.result))
+      else call?.reject(toError(data.error))
+    }
+    started.onerror = () => {
+      for (const { reject } of waiting.values()) reject(new SimulatorError('failed', 'The simulator could not start.'))
+      waiting.clear()
+      started.terminate()
+      worker = undefined
+    }
+    return started
   }
-  started.onerror = () => {
-    for (const { reject } of waiting.values()) reject(new SimulatorError('failed', 'The simulator could not start.'))
-    waiting.clear()
-    started.terminate()
-    worker = undefined
+  return <E extends Entry>(entry: E, request: Api[E][0]): Promise<Api[E][1]> => {
+    worker ??= start()
+    const id = next++
+    return new Promise((resolve, reject) => {
+      waiting.set(id, { resolve, reject })
+      worker!.postMessage({ id, entry, request: JSON.stringify(request) })
+    })
   }
-  return started
 }
-/** Runs one entry point in the worker. Calls run one after another, so split long work into blocks. */
-export function call<E extends Entry>(entry: E, request: Api[E][0]): Promise<Api[E][1]> {
-  worker ??= start()
-  const id = next++
-  return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject })
-    worker!.postMessage({ id, entry, request: JSON.stringify(request) })
-  })
-}
+export type Call = ReturnType<typeof connect>
+/** Runs one entry point in the main worker. */
+export const call = connect()
+/** More workers for long searches. The main one stays free for clicks. */
+export const helpers: Call[] = Array.from({ length: Math.min(4, Math.max(1, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)) }, connect)

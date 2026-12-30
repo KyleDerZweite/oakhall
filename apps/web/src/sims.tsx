@@ -330,7 +330,7 @@ export function Health() {
   const cols: Col<Row>[] = [
     { key: 'level', head: 'Level', type: 'day', cell: row => <b>{row.level}</b> },
     { key: 'xp', head: 'Total XP', value: row => row.xp, cell: row => number(row.xp), fx: row => `XP from the start of the run to level ${row.level}. The next level takes ${number(row.next)} XP.` },
-    { key: 'income', head: 'Income', value: row => row.income, cell: row => <Gold value={row.income} />, fx: row => `Gold per day at level ${row.level}, without perks and encounters.` },
+    { key: 'income', head: 'Income', type: 'income', value: row => row.income, cell: row => <Gold value={row.income} />, fx: row => `Gold per day at level ${row.level}, without perks and encounters.` },
     { key: 'gain', head: 'Level-up', value: row => row.gain || undefined, cell: row => row.gain ? '+' + number(row.gain) : '', fx: row => `Max HP that level ${row.level} adds. It depends on your previous max HP, so rewards you take early also raise later levels.` },
     { key: 'bonus', head: 'Rewards', value: row => row.bonus || undefined, cell: row => row.bonus ? '+' + number(row.bonus) : '', fx: row => `${row.from.map(({ name }) => name).join(', ')} at level ${row.level}.` },
     { key: 'hp', head: 'Max HP', value: row => row.hp, bar: true, cell: row => <b>{number(row.hp)}</b>, fx: row => row.level === 1 ? `Max HP at the start of a run${row.bonus ? ', plus rewards' : ''}.` : `= F${row.level - 1} + D${row.level}${row.bonus ? ` + E${row.level}` : ''} = ${number(row.hp)}` },

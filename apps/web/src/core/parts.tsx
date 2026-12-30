@@ -255,9 +255,9 @@ export function Damage({ result, side }: { result: Result; side: Side }) {
 export function Ending({ result }: { result: Result }) {
   const sum = summary(result)
   const { batch } = result
-  return <table className="ending"><thead><tr><th />{(result.mode === 'oak' ? ['Damage per second', 'You survive', 'Total damage'] : ['Your HP left', 'Rival HP left', 'Length']).map(name => <th key={name}>{name}</th>)}</tr></thead><tbody>
+  return <table className="ending"><thead><tr><th />{(result.mode === 'oak' ? ['Damage per second', 'You survive', 'Total damage'] : ['You win', 'Your HP left', 'Rival HP left', 'Length']).map(name => <th key={name}>{name}</th>)}</tr></thead><tbody>
     <tr><th>Simulated, {batch.fights} fights</th>{result.mode === 'oak' ? <><td>{number(sum.dps)}</td><td>{number(sum.seconds, 1)} s</td><td>{number(sum.dealt)}</td></>
-      : <><td>{number(batch.playerHp.mean)} <small>± {number(batch.playerHp.stdDev)}</small></td><td>{number(batch.opponentHp.mean)} <small>± {number(batch.opponentHp.stdDev)}</small></td><td>{number(batch.seconds.mean, 1)} s</td></>}</tr>
+      : <><td>{batch.wins} of {batch.fights}</td><td>{number(batch.playerHp.mean)} <small>± {number(batch.playerHp.stdDev)}</small></td><td>{number(batch.opponentHp.mean)} <small>± {number(batch.opponentHp.stdDev)}</small></td><td>{number(batch.seconds.mean, 1)} s</td></>}</tr>
   </tbody></table>
 }
 

@@ -253,12 +253,11 @@ export function summary({ mode, batch, shown, trace, team, startHp }: Result) {
     return { ...member, damage: damage?.total ?? 0, direct: damage?.direct ?? 0, triggers: trace.triggers.filter(({ id }) => id === member.id).length }
   })
   const dealt = opponentStart - batch.opponentHp.mean
-  const wins = batch.wins
   const [left, rivalLeft, length] = shown
-  const headline = mode === 'oak' ? `${number(opponentStart - rivalLeft)} damage` : left > rivalLeft ? 'You win' : left < rivalLeft ? 'You lose' : 'Draw'
+  const headline = mode === 'oak' ? `${number(opponentStart - rivalLeft)} damage` : { player: 'You win', opponent: 'You lose', draw: 'Draw' }[trace.winner]
   // Says how typical the fight on show is.
   const note = mode === 'oak' ? `Simulated: you last ${number(length, 1)} s at ${number((opponentStart - rivalLeft) / Math.max(length, .1))} damage per second.`
-    : `One simulated fight, ${number(length, 1)} s long. You win ${wins} of ${batch.fights}.`
+    : `One simulated fight, ${number(length, 1)} s long.${left <= 0 && rivalLeft <= 0 && trace.winner === 'player' ? ' Both towers fell at once, which counts as your win.' : ''}`
   return { rows, seconds, dealt, dps: dealt / Math.max(seconds, .1), headline, note, best: Math.max(...rows.map(row => row.damage), 1) }
 }
 export const slotName = (id: string) => slotTypes.find(slot => slot.id === id)?.display_name ?? 'Plain slot'

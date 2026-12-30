@@ -631,6 +631,12 @@
   .sheet .cells [data-type=extra],.sheet .cells [data-type=stat]:not([aria-sort]) {display:none}
   .sheet .cells :is(td,th) {padding-inline:8px;white-space:normal}
   .sheet .cells :is(.row-number,.corner),.sheet .cells .letters td:first-child {width:26px;min-width:26px}
+  .sheet .cells [data-type=income] {display:none}
+  .sheet .cells[aria-label=Health] :is(td,th,th button) {padding-inline:5px}
+  .sheet .cells[aria-label=Health] [data-type=day] {width:48px;min-width:48px}
+  .sheet .ending :is(th,td) {padding-left:8px}
+  .sheet .ending th:first-child {padding-left:0}
+  .sheet .ending td {white-space:nowrap}
   /* Leaves room for the stats, so that the item list fits and keeps its header in view. */
   .sheet .index-item [data-type=cost] {display:none}
   .sheet .index-item .cells :is(td,th),.sheet .index-item .cells th button {padding-inline:5px}

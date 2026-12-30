@@ -21,7 +21,7 @@ model {
       health -> totals 'Starting HP checks'
     }
     runtime = webpart 'Browser adapter' {
-      client = webpart 'Typed client' 'client.ts sends requests by ID and resolves promises'
+      client = webpart 'Typed client' 'client.ts sends requests by ID to the main worker, and shop searches to up to four helpers'
       worker = webpart 'Worker' 'worker.ts loads the bundle and forwards JSON calls'
       engine = webpart 'Simulator instance' 'WASM initialized once per worker'
       client -> worker 'Request'

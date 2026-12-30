@@ -39,8 +39,10 @@ mkdirSync(generated, { recursive: true })
 const run = (command: string, args: string[], env = {}) => execFileSync(command, args, {
   cwd: source, stdio: 'inherit', env: { ...process.env, CARGO_TARGET_DIR: target, ...env },
 })
+// Speed matters more than size here. The shop search spends its time in 512-bit XORs, which SIMD makes much faster.
 run('cargo', ['build', '--locked', '--release', '-p', 'oakentower-wasm', '--target', 'wasm32-unknown-unknown'], {
-  CARGO_PROFILE_RELEASE_LTO: 'true', CARGO_PROFILE_RELEASE_OPT_LEVEL: 's', CARGO_PROFILE_RELEASE_PANIC: 'abort',
+  CARGO_PROFILE_RELEASE_LTO: 'true', CARGO_PROFILE_RELEASE_OPT_LEVEL: '3', CARGO_PROFILE_RELEASE_PANIC: 'abort',
+  CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: '-C target-feature=+simd128',
 })
 run('wasm-bindgen', ['--target', 'web', '--out-dir', generated, join(target, 'wasm32-unknown-unknown/release/oakentower_wasm.wasm')])
 for (const file of ['bundle', 'rules']) run('cargo', ['run', '--locked', '--quiet', '-p', 'oakentower-cli', '--bin', 'oaken-rs', '--', file, join(generated, file + '.json')])

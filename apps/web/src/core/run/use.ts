@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { call, SimulatorError, type Api, type Entry, type ShopSearch } from '@oakhall/simulator'
+import { call, helpers, SimulatorError, type Call, type Api, type Entry, type ShopSearch } from '@oakhall/simulator'
 
 /** Loads something from the simulator. The last value stays until the new one is there, marked as old. */
 export function useAsync<T>(key: string | null, load: () => Promise<T>) {
@@ -27,7 +27,23 @@ export function useSlow(active: boolean) {
   return active && slow
 }
 
-/** Runs a search many times. Small blocks keep the worker free for clicks. The last result stays until the new one is done. */
+/** Splits the searches into blocks and gives each worker the next one when it is free. The seed decides the results, not the split. */
+export async function searchAll(request: ShopSearch, seed: number, workers: Call[], live: () => boolean, onDone: (done: number) => void) {
+  const found: number[] = []
+  let offset = 0
+  await Promise.all(workers.map(async call => {
+    while (live() && offset < tries) {
+      const from = offset
+      offset += block
+      const { shops } = await call('shop.search', { ...request, block: { seed, offset: from, count: block } })
+      found.push(...shops.map(each => each ?? Infinity))
+      onDone(found.length)
+    }
+  }))
+  return found.sort((a, b) => a - b)
+}
+
+/** Runs a search many times. After a change, the workers only finish their current block. The last result stays until the new one is done. */
 export function useSearches(request: ShopSearch | null, seed: number) {
   const key = JSON.stringify([request, seed])
   const [state, set] = useState<{ key: string; sorted: number[] | null; error?: SimulatorError }>({ key: '', sorted: null })
@@ -36,13 +52,8 @@ export function useSearches(request: ShopSearch | null, seed: number) {
     if (!request) return
     let live = true
     const run = async () => {
-      const found: number[] = []
-      while (live && found.length < tries) {
-        const { shops } = await call('shop.search', { ...request, block: { seed, offset: found.length, count: block } })
-        found.push(...shops.map(each => each ?? Infinity))
-        if (live) advance({ key, done: found.length })
-      }
-      if (live) set({ key, sorted: found.sort((a, b) => a - b) })
+      const sorted = await searchAll(request, seed, helpers, () => live, done => live && advance({ key, done }))
+      if (live) set({ key, sorted })
     }
     // Waits a moment, because holding a button changes the setup many times.
     const timer = setTimeout(() => run().catch(error => live && set({ key, sorted: null, error })), 60)

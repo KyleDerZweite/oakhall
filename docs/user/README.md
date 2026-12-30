@@ -18,7 +18,7 @@ Discord server, oaken.gg and the Oaken Tower Wiki. You can also find these links
 The start page under **Simulator** opens your last build, empty towers or the Oak. Under **Combat** you build two towers, or fight the Oak to measure damage. Every click on **Fight**
 simulates 40 fights with new seeds and shows the one in the middle, sorted by HP
 lead. Against the Oak, it is sorted by length. In a duel, the
-line below the result says how many of the 40 you win.
+table "How it ended" says how many of the 40 fights you win.
 
 - **Result** shows who wins and which item did the work. **Change items** opens the
   item list. A click on a slot opens it too, and a new fight brings the result back.

@@ -8,6 +8,7 @@ import { bonuses } from '@oakhall/simulator/health'
 import { health } from '@oakhall/simulator/accuracy'
 import { chestLoot, everyPack, keyOf, presentLoot, reward } from './loot'
 import { rules } from './rules'
+import { searchAll } from './use'
 
 const none = { free: 0, half_price: 0, lucky: 0 }
 const setup = (change: Partial<ShopSetup> = {}): ShopSetup => ({ level: 4, day: 9, packs: everyPack, luck: 0, credits: none, modifiers: { eight_offers: false, cheaper_rerolls: false }, owned: [], ...change })
@@ -108,4 +109,15 @@ test('rewards raise max HP, and most recorded towers start with HP that fits the
 test('the list of rules has one entry for each rule', () => {
   assert.equal(new Set(rules.map(({ name, text }) => name + text)).size, rules.length)
   assert.ok(rules.some(({ status }) => status === 'checked') && rules.some(({ status }) => status === 'assumed'))
+})
+
+test('several workers find the same as one', async () => {
+  const request = { setup: setup(), product: orb, copies: 1, rerolls_per_day: 15, limit: 60 }
+  const seen: number[] = []
+  const alone = await searchAll(request, 7, [call], () => true, done => seen.push(done))
+  assert.equal(alone.length, 1000)
+  assert.equal(seen.at(-1), 1000)
+  assert.deepEqual(await searchAll(request, 7, [call, call, call], () => true, () => {}), alone)
+  // A search that is no longer needed stops.
+  assert.deepEqual(await searchAll(request, 7, [call], () => false, () => {}), [])
 })

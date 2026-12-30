@@ -59,6 +59,16 @@ test('several perks at once and a turned item are valid in a fight', async () =>
   assert.equal((await runBatch(setupOf(now), 0, 2)).fights, 2)
 })
 
+test('two empty towers fall at once, and the player wins', async () => {
+  const now = state({ player: emptyTower(), opponent: emptyTower() })
+  const batch = await runBatch(setupOf(now), 0, 40)
+  const index = middle(batch, 'duel')
+  const { headline, note } = summary({ key: '', mode: 'duel', batch, trace: await runTrace(setupOf(now), index), shown: batch.samples[index], team: team(now), startHp: [now.player.hp, now.opponent.hp] })
+  assert.equal(batch.wins, 40)
+  assert.equal(headline, 'You win')
+  assert.match(note, /Both towers fell at once/)
+})
+
 test('a fight names what the simulator leaves out', () => {
   const armor: Tower['meets'] = { 4: { id: 'blacksmith', option: 0 } }
   assert.deepEqual(missing(state({ player: withItem('wild_magic', { meets: armor }), opponent: emptyTower() })), ['Shield from Heavy Armor', 'Wild Magic'])

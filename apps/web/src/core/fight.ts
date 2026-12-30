@@ -1,5 +1,5 @@
 /** Translates between the towers of the site and those of the simulator. */
-import { call, type ApiTower, type FightSetup, type LayoutScore, type OakScore, type Side } from '@oakhall/simulator'
+import { call, type ApiTower, type FightSetup, type LayoutScore, type OakScore, type Side, type Winner } from '@oakhall/simulator'
 import { encounters, item } from './data'
 import type { Placed, State, Tower } from './combat'
 
@@ -69,7 +69,7 @@ export type Batch = {
   playerHp: Estimate; opponentHp: Estimate; seconds: Estimate
 }
 export type Trace = {
-  seed: number; ticks: number
+  seed: number; ticks: number; /** The game gives you the win if both towers fall at once. */ winner: Winner
   /** Tick, then the HP of the player and the opponent. */
   vitals: [number, [number, number]][]
   triggers: { tick: number; side: Side; id: number }[]
@@ -102,7 +102,7 @@ export async function runTrace(setup: FightSetup, index: number): Promise<Trace>
   const fight = await call('fight.run', { setup, random: { from: 'seed', seed, index } })
   const both = <T,>(read: (side: Side) => T): Record<Side, T> => ({ player: read('player'), opponent: read('opponent') })
   return {
-    seed: index, ticks: fight.ticks, vitals: fight.vitals.map(({ tick, player, opponent }) => [tick, [player.hp, opponent.hp]]),
+    seed: index, ticks: fight.ticks, winner: fight.winner, vitals: fight.vitals.map(({ tick, player, opponent }) => [tick, [player.hp, opponent.hp]]),
     triggers: fight.events.flatMap(({ type, tick, side, item }) => type === 'triggered' ? [{ tick, side: side!, id: item! }] : []),
     damage: both(side => fight[side].items.map(({ id, damage }) => ({ id, direct: damage.direct, total: Object.values(damage).reduce((sum, value) => sum + value, 0) }))),
     gains: both(side => ({
