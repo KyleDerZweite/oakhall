@@ -641,7 +641,7 @@
   .sheet .cells :is(.row-number,.corner),.sheet .cells .letters td:first-child {width:26px;min-width:26px}
   .sheet .cells [data-type=income] {display:none}
   .sheet .cells:is([aria-label=Health],[aria-label=Formula],[aria-label=Strength]) :is(td,th,th button) {padding-inline:5px}
-  .sheet .cells:is([aria-label=Leveling],[aria-label=Stops],[aria-label=Rewards]) :is(td,th,th button) {padding-inline:5px}
+  .sheet .cells:is([aria-label=Leveling],[aria-label=Stops]) :is(td,th,th button) {padding-inline:5px}
   .sheet .cells:is([aria-label=Health],[aria-label=Leveling]) [data-type=day] {width:48px;min-width:48px}
   .sheet .ending :is(th,td) {padding-left:8px}
   .sheet .ending th:first-child {padding-left:0}
