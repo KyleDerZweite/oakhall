@@ -105,7 +105,9 @@ and links to items that work with it.
   charges run out. The formula bar shows how much damage they deal until then.
 - **Packs and rarities**: average damage per second, price and effects of the items in each
   pack and of each rarity.
-- **Rewards**: which chests and presents can offer a reward, and how often.
+- **Rewards**: which chests and presents can offer a reward, and how often. It also shows what a present
+  costs, and the average half price of the rewards in each chest or present. Items sell for half their price.
+  Potions and candies cannot be sold, but count the same way.
 - **Simulator accuracy** shows how many recorded fights the simulator reproduces exactly.
   Fights without randomness use one replay. If randomness could affect the result, the simulator
   tries up to 10,000 seeds. The score gives partial credit for close results. Follow

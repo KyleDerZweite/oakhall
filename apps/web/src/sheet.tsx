@@ -18,6 +18,7 @@ import accuracy, { health } from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
 import { rules, statusText } from './core/run/rules'
+import { useHalves } from './core/run/use'
 import { elsewhere,elsewhereTitle,legal,repositoryUrl,section,sections } from './core/site'
 
 /* Every number on the site can explain itself: `fx` marks it, the formula bar in the frame shows the text. */
@@ -645,7 +646,13 @@ function Packs() {
 }
 function Rewards() {
   const { rows, picker } = useRewards()
-  return <><div className="toolbar"><h1>Rewards</h1>{picker}</div><Cells name="Rewards" cols={lootCols} rows={rows} id={row => row.entry.id} first="each" /></>
+  const { value: halves, error } = useHalves()
+  const cols = useMemo((): Col<LootRow>[] => [...lootCols.map(col => ['offers', 'size'].includes(col.key) ? { ...col, type: 'extra' } : col), // Small screens leave these two out, so that the prices fit.
+    { key: 'price', head: 'Price', low: true, value: row => row.entry.cost, cell: row => row.entry.cost === undefined ? '' : <Gold value={row.entry.cost} />, fx: row => `${row.entry.name} costs ${row.entry.cost} gold in the shop.` },
+    { key: 'half', head: 'Avg half price', title: 'Average of half the price of each reward', value: row => halves?.get(row.entry.id), cell: row => { const value = halves?.get(row.entry.id); return value === undefined ? '' : <Gold value={value} /> },
+      fx: row => `= AVERAGE(price / 2) = ${number(halves?.get(row.entry.id) ?? 0, 1)} gold per reward in ${row.entry.name}, weighted by estimated chance. Items sell for half their price, rounded up. Potions and candies cannot be sold, but count the same way.` },
+  ], [halves])
+  return <><div className="toolbar"><h1>Rewards</h1>{picker}{error && <p role="alert">The average half prices could not be loaded: {error.message}</p>}</div><Cells name="Rewards" cols={cols} rows={rows} id={row => row.entry.id} first="each" /></>
 }
 function Accuracy() {
   return <><Head title="Simulator accuracy" text={`${number(overall.exact)} of ${number(overall.count)} recordings reproduced exactly`} />

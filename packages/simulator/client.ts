@@ -86,7 +86,7 @@ export type Api = {
   'shop.search': [ShopSearch & { block: Block }, { shops: (number | null)[] }]
   'shop.plan': [{ shops: number; rerolls_per_day: number; credits: Credits; cheaper_rerolls: boolean }, { days: number; rerolls: number; gold: number }]
   'loot.open': [Container & { random: Random }, { saved: { state: { offers: Product[] } } }]
-  'loot.chances': [Container, { offers: number; rewards: { product: Product; chance: number }[] }]
+  'loot.chances': [Container, { offers: number; rewards: { product: Product; chance: number; expected: number }[] }]
   'loot.batch': [Container & { block: Block }, { openings: number; rewards: { product: Product; openings: number }[] }]
   'health.table': [{ start_max_hp: number; to_level: number; rewards: HpReward[] }, { levels: HealthLevel[] }]
 }

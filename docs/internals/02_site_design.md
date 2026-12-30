@@ -21,7 +21,7 @@ comes second, checking a number third.
 | `/stats/rolls/` | How likely do I see this item at my shop level? |
 | `/stats/items/` | Which items lead in a stat? |
 | `/stats/packs/` | What is each pack and rarity good at? |
-| `/stats/rewards/` | Which chest or present offers what I need? |
+| `/stats/rewards/` | Which chest or present offers what I need, and what is it worth? |
 | `/stats/accuracy/` | Where is the simulator wrong? |
 | `/stats/quirks/` | What does the game probably do by mistake, and does it matter in my fight? |
 | `/about/` | Where do the numbers come from, and what is missing? |

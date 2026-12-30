@@ -6,7 +6,7 @@ import { chests, item, presents, shopOdds, shopRarities } from '../data'
 import { copiesChance, quantile, shopsFor, waits } from './chances'
 import { bonuses, levelUp } from '@oakhall/simulator/health'
 import { health } from '@oakhall/simulator/accuracy'
-import { chestLoot, everyPack, keyOf, presentLoot, reward } from './loot'
+import { averageHalf, chestLoot, everyPack, halfPrice, keyOf, presentLoot, reward } from './loot'
 import { rules } from './rules'
 import { searchAll } from './use'
 
@@ -83,6 +83,19 @@ test('every chest and present opens, and all rewards have a name and a picture',
     const seen = new Map(tally.rewards.map(({ product, openings }) => [keyOf(product), openings / 4000]))
     for (const { product, chance } of chances.rewards) close(seen.get(keyOf(product))!, chance, .04, `${id}: ${product.id}`)
   }
+})
+
+test('the average half price counts a rare reward by its chance', async () => {
+  assert.equal(halfPrice({ kind: 'potion', id: 'crownforge_brew' }), 100)
+  assert.equal(halfPrice({ kind: 'item', id: 'fire_orb' }), Math.ceil(item('fire_orb').star_stats[0].cost! / 2))
+  assert.equal(averageHalf([{ product: { kind: 'potion', id: 'crownforge_brew' }, expected: 1 }, { product: orb, expected: 3 }]), (100 + 3 * halfPrice(orb)) / 4)
+  for (const { container, id } of [...chestLoot, ...presentLoot]) {
+    const { rewards } = await call('loot.chances', { container, setup: { packs: everyPack } })
+    assert.ok(averageHalf(rewards) > 0, id)
+  }
+  const red = await call('loot.chances', { container: { kind: 'present', id: 'red_present' }, setup: { packs: everyPack } })
+  assert.ok(red.rewards.some(({ product }) => product.id === 'crownforge_brew'))
+  assert.ok(averageHalf(red.rewards) > averageHalf(red.rewards.filter(({ product }) => product.id !== 'crownforge_brew')))
 })
 
 test('one opening is the same sample as in a batch', async () => {
