@@ -129,10 +129,11 @@ can be wrong.
 Player stats for Oakspire, an AI research project that plays with permission from Bocary, the developer. The bot is private
 and is not shared, sold or used to boost accounts. The overview has a profile card with the rank, and shows trophies and win rate, with Casual and
 Ranked listed separately. **Picked items**, **Picked packs** and **Averages by run day** include runs from both modes.
-These pages start with the newest game version. Use the two lists at the top to pick another patch or a version of Oakspire.
+These pages count only runs in the game version shown next to the title.
 **vs. average** compares the average trophies of an item or pack with the average of all runs. It is colored only if the difference is
 probably not chance. Numbers from fewer than 20 runs are gray and sorted last. Point at a number to see how far it can be off.
-**Progress** shows how results change by day or by version, over all patches. **Latest runs** lists individual runs with their
+**Progress** shows how average trophies change: the line covers 7 days, a dot is one day, and the shaded area shows
+how far the line can be off. **Latest runs** lists individual runs with their
 final tower. You can filter
 by mode or type into the field above a column. Number fields accept `10`, `>8`, `<=5`
 and `8-10`. The tower field searches item names.

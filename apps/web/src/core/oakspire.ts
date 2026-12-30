@@ -36,6 +36,9 @@ export const download = {
 /** Name of the flag of a rank in the catalog, such as `rank_gold_flag`. */
 export const rankIcon = (rank: string) => `rank_${rank.toLowerCase()}_flag`
 
+/** Rank of the account today. The profile shows it until there are real Ranked runs. */
+export const startRank = { name: 'Bronze', rating: 500 }
+
 export type RunMode = 'casual' | 'ranked'
 /** Live runs were played in the game, simulated ones in oakentower-rs. The two are never added up. */
 export type Source = 'live' | 'simulated'
@@ -45,28 +48,22 @@ export type Outcome = { runs: number; wins: number; trophies: number; squares: n
 export type Share = Outcome & { id: string }
 /** Averages over all runs that reached this day. `won` counts fights, `endedWon` and `endedLost` count runs that ended on this day. */
 export type DayStats = { day: number; runs: number; won: number; endedWon: number; endedLost: number; level: number; hp: number; spent: number; rerolls: number; bought: number }
-export type EndBuild = { id: string; source: Source; /** Game version. */ game: string; /** Version of the player. */ version: string; mode: RunMode; /** Unix time in ms. */ ended: number; trophies: number; day: number; level: number; hp: number; packs: string[]; items: (Placed | null)[] }
+export type EndBuild = { id: string; source: Source; /** Game version. */ game: string; /** Version of the player. It can change several times a day, so the pages do not show it. */ version: string; mode: RunMode; /** Unix time in ms. */ ended: number; trophies: number; day: number; level: number; hp: number; packs: string[]; items: (Placed | null)[] }
 export type ModeTotals = Outcome & { /** Average. */ finalDay: number }
-/** The runs of one mode and version that ended on one calendar day (UTC). It shows how the player itself changes. */
-export type Progress = ModeTotals & { /** Unix time in ms. */ date: number; mode: RunMode; game: string; version: string; /** Rating after the last Ranked run. */ rating: number | null }
-/** Which runs the averages cover. `null` covers all. */
-export type Scope = { game: string | null; version: string | null }
+/** The runs of one mode that ended on one calendar day (UTC). It shows how the player itself changes. */
+export type Progress = ModeTotals & { /** Unix time in ms. */ date: number; mode: RunMode; /** Rating after the last Ranked run. */ rating: number | null }
 /**
- * Everything the Oakspire pages show. The server is meant to answer in this shape, for one source and one scope.
+ * Everything the Oakspire pages show. The server is meant to answer in this shape, for one source.
+ * It covers only the current game version, because other versions have other rules.
  * It plays the same way in both modes, so only totals, progress and single runs tell them apart.
  */
 export type PlayerStats = {
   source: Source
   /** Unix time in ms of the last run. */
   updated: number
-  /** Newest first. `versions` are those that played the game version of the scope. */
-  games: string[]; versions: string[]
-  rank: { name: string; rating: number } | null
-  /** Every scope has the same progress and runs. Progress is oldest first, runs are latest first. */
-  progress: Progress[]
-  runs: EndBuild[]
-
-  /* Everything below covers only the runs of the scope. */
+  /** The game version of all runs. */
+  game: string
+  rank: { name: string; rating: number }
   totals: Record<RunMode, ModeTotals>
   /** The last Casual runs, at most `recentRuns`. */
   recent: ModeTotals
@@ -78,6 +75,10 @@ export type PlayerStats = {
   finalItems: Share[]
   packs: Share[]
   days: DayStats[]
+  /** Oldest first. */
+  progress: Progress[]
+  /** Latest first. */
+  runs: EndBuild[]
 }
 export const maxTrophies = 10
 export const recentRuns = 100
@@ -115,8 +116,3 @@ export function verdict(group: Outcome, average: number) {
 const week = 7 * 86400_000
 /** The runs of the last seven calendar days for every row. Expects one mode, oldest first. */
 export const lastWeek = (list: Progress[]) => list.map(({ date }) => together(list.filter(other => other.date > date - week && other.date <= date)))
-/** One row for each version and game version. The date is the first day, the rating the last one. */
-export function byVersion(list: Progress[]): Progress[] {
-  const groups = Map.groupBy(list, ({ version, game }) => version + ' ' + game)
-  return [...groups.values()].map(own => ({ ...own[0], ...together(own), rating: own.at(-1)!.rating }))
-}

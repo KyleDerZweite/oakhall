@@ -1,5 +1,5 @@
-import { items, packs, shopRarities } from './data'
-import { maxTrophies, recentRuns, type DayStats, type EndBuild, type ModeTotals, type Outcome, type PlayerStats, type RunMode, type Scope, type Share } from './oakspire'
+import { items, packs, shopRarities, version } from './data'
+import { maxTrophies, recentRuns, startRank, type DayStats, type EndBuild, type ModeTotals, type Outcome, type PlayerStats, type RunMode, type Share } from './oakspire'
 
 /* Invented runs that show what the Oakspire pages will look like. The rules are rough and not those of the game. */
 
@@ -49,37 +49,33 @@ function shares(runs: Run[], of: (run: Run) => string[]): Share[] {
   return [...all].map(([id, own]) => ({ id, ...outcome(own) })).sort((a, b) => b.runs - a.runs || b.wins - a.wins)
 }
 
-let made: { runs: Run[]; progress: PlayerStats['progress']; rating: number } | undefined
-function make() {
+/** Answers like the server will. */
+export function mockStats(): PlayerStats {
   const roll = dice(1), runs: Run[] = [], progress: PlayerStats['progress'] = []
-  let rating = 2000
-  // Four weeks with a better version each week and a new game version after two.
+  let rating = 0
+  // Four weeks in which the player gets a little better every day.
   for (let n = 0; n < 28; n++) {
-    const date = Date.UTC(2026, 0, 1 + n), week = Math.floor(n / 7), version = `mock ${week + 1}`, game = `Mock patch ${n < 14 ? 1 : 2}`
+    const date = Date.UTC(2026, 0, 1 + n)
     for (const mode of ['casual', 'ranked'] as const) {
-      const own = Array.from({ length: mode === 'casual' ? 20 : 1 }, (_, k) => play({ id: `mock-${mode}-${n}-${k}`, game, version, mode, ended: date + (mode === 'casual' ? 2 + k : 23) * 3600_000 }, (mode === 'casual' ? .64 : .58) + week * .03, roll))
+      const own = Array.from({ length: mode === 'casual' ? 20 : 1 }, (_, k) => play({ id: `mock-${mode}-${n}-${k}`, game: version, version: `mock ${n + 1}`, mode, ended: date + (mode === 'casual' ? 2 + k : 23) * 3600_000 }, (mode === 'casual' ? .6 : .56) + n * .006, roll))
       if (mode === 'ranked') rating += Math.round((own[0].end.trophies - 5) * 8)
       runs.push(...own)
-      progress.push({ ...totals(own), date, mode, game, version, rating: mode === 'ranked' ? rating : null })
+      progress.push({ ...totals(own), date, mode, rating: mode === 'ranked' ? rating : null })
     }
   }
-  return { runs: runs.sort((a, b) => b.end.ended - a.end.ended), progress, rating }
-}
-
-/** Answers like the server will. The newest game version is the first one in `games`. */
-export function mockStats({ game, version }: Scope): PlayerStats {
-  const { runs: every, progress, rating } = made ??= make()
-  const played = every.filter(({ end }) => !game || end.game === game), runs = played.filter(({ end }) => !version || end.version === version)
+  // The fake rating ends at the real one, so that the profile is right with mock data too.
+  for (const day of progress) if (day.rating !== null) day.rating += startRank.rating - rating
+  runs.sort((a, b) => b.end.ended - a.end.ended)
   const casual = runs.filter(({ end }) => end.mode === 'casual'), ranked = runs.filter(({ end }) => end.mode === 'ranked')
   return {
-    source: 'live', updated: every[0].end.ended, games: [...new Set(every.map(({ end }) => end.game))], versions: [...new Set(played.map(({ end }) => end.version))],
-    rank: { name: 'Gold', rating }, progress, runs: every.map(({ end }) => end),
+    source: 'live', updated: runs[0].end.ended, game: version, rank: startRank,
     totals: { casual: totals(casual), ranked: totals(ranked) }, recent: totals(casual.slice(0, recentRuns)),
     trophies: Array.from({ length: maxTrophies + 1 }, (_, n) => runs.filter(({ end }) => end.trophies === n).length),
     firstDay: shares(runs, run => run.first), finalItems: shares(runs, ({ end }) => end.items.flatMap(placed => placed?.id ?? [])), packs: shares(runs, ({ end }) => end.packs),
-    days: Array.from({ length: Math.max(0, ...runs.map(({ days }) => days.length)) }, (_, n) => {
+    days: Array.from({ length: Math.max(...runs.map(({ days }) => days.length)) }, (_, n) => {
       const own = runs.flatMap(({ days }) => days[n] ?? []), of = (key: keyof typeof own[number]) => mean(own.map(day => day[key])), ended = runs.filter(({ end }) => end.day === n + 1)
       return { day: n + 1, runs: own.length, won: own.filter(({ won }) => won).length, endedWon: ended.filter(won).length, endedLost: ended.filter(run => !won(run)).length, level: of('level'), hp: of('hp'), spent: of('spent'), rerolls: of('rerolls'), bought: of('bought') }
     }),
+    progress, runs: runs.map(({ end }) => end),
   }
 }

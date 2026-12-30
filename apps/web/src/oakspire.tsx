@@ -2,10 +2,10 @@ import { useState, type ReactNode } from 'react'
 import { ArrowRight, Download, ExternalLink } from 'lucide-react'
 import { actions, combatSnapshot } from './core/combat'
 import { find, number, packs, pathOf, stars, uiIcon } from './core/data'
-import { clearMock, loadMock, setScope, useOakspire } from './core/oakspire-store'
-import { allRuns, byVersion, download, fewRuns, lastWeek, maxTrophies, oakspire, project, rankIcon, recentRuns, trophyRange, verdict, winRange, type EndBuild, type ModeTotals, type Outcome, type RunMode, type Share } from './core/oakspire'
+import { clearMock, loadMock, useOakspire } from './core/oakspire-store'
+import { allRuns, download, fewRuns, lastWeek, maxTrophies, oakspire, project, rankIcon, startRank, recentRuns, trophyRange, verdict, winRange, type EndBuild, type ModeTotals, type Outcome, type Progress, type RunMode, type Share } from './core/oakspire'
 import { toast } from './core/toast'
-import { Choice, Hint, Picker, Tag } from './core/ui'
+import { Choice, Hint, Tag } from './core/ui'
 import { Cells, Columns, fx, Head, type Col } from './sheet'
 import { Totals } from './sims'
 
@@ -40,28 +40,20 @@ const sure = (group: Outcome) => {
 }
 const sureWin = (group: Outcome) => { const [low, high] = winRange(group)!; return `The true rate is probably between ${number(low * 100)}% and ${number(high * 100)}%.` }
 
-/** Picks the runs that the averages of a page cover. */
-function ScopePick() {
-  const { stats, scope } = useOakspire()
-  const options = (list: string[] = []) => list.map(value => ({ value, name: value }))
-  return <><Picker label="Game version" value={scope.game} none="All patches" options={options(stats?.games)} onChange={game => setScope({ game, version: null })} />
-    <Picker label="Oakspire version" value={scope.version} none="All versions" options={options(stats?.versions)} onChange={version => setScope({ ...scope, version })} /></>
-}
-
 /** Title and settings that all Oakspire pages share. */
-function Bar({ title, sub, scoped, children }: { title: string; /** The page has a larger title of its own. */ sub?: boolean; /** The page shows averages of a scope. */ scoped?: boolean; children?: ReactNode }) {
-  const { mock } = useOakspire()
-  return <div className="toolbar player-bar">{sub ? <h2>{title}</h2> : <h1>{title}</h1>}{children}{scoped && <ScopePick />}
+function Bar({ title, sub, children }: { title: string; /** The page has a larger title of its own. */ sub?: boolean; children?: ReactNode }) {
+  const { mock, stats } = useOakspire()
+  return <div className="toolbar player-bar">{sub ? <h2>{title}</h2> : <h1>{title}</h1>}{stats && <small>Game {stats.game}</small>}{children}
     <button type="button" className="quiet" onClick={mock ? clearMock : loadMock}>{mock ? 'Clear mock data' : 'Load mock data'}</button><b role="status">{mock && 'Mock data. These runs are fake.'}</b></div>
 }
 
 function Profile() {
-  const { stats, say } = useStats()
-  const rank = stats?.rank, flag = rank && uiIcon(rankIcon(rank.name))
+  const { stats } = useStats()
+  const rank = stats?.rank ?? startRank, flag = uiIcon(rankIcon(rank.name))
   return <section className="profile"><img src={oakspire.image} alt="" width="1254" height="1254" /><div>
     <div className="profile-name"><h1>{oakspire.name}</h1><Hint label={project.title} href={project.path}><b>{oakspire.tagline}</b><p>{oakspire.about}</p><small>Contact: {oakspire.contact}</small><a className="open" href={project.path}>{project.link} <ArrowRight /></a></Hint></div>
-    <dl><div {...fx('Player!A1', rank ? say(`${rank.name} with a rating of ${number(rank.rating)}.`) : `Rank: ${empty}.`)}><dt>Rank</dt><dd>{flag && <img src={flag} alt="" />}{rank ? rank.name : '-'}</dd></div>
-      <div><dt>Rating</dt><dd>{rank ? number(rank.rating) : '-'}</dd></div></dl>
+    <dl><div {...fx('Player!A1', `${rank.name} with a rating of ${number(rank.rating)}.`)}><dt>Rank</dt><dd>{flag && <img src={flag} alt="" />}{rank.name}</dd></div>
+      <div><dt>Rating</dt><dd>{number(rank.rating)}</dd></div></dl>
     <a href={oakspire.steam} target="_blank" rel="noreferrer"><img src="/links/steam.svg" alt="" />Steam profile <ExternalLink /></a>
     <a href={download.path}><Download />{download.title}</a></div></section>
 }
@@ -78,6 +70,21 @@ export const Project = () => <><Head title={project.title}><a href="/oakspire/">
     { key: 'text', head: 'Answer', type: 'wrap', cell: row => <>{row.text}{row.link && <> <a className="mention" href={row.link.url} target="_blank" rel="noreferrer">{row.link.name}</a></>}</> },
   ]} /></div></>
 
+/** Average trophies over time. Few runs a day jump a lot, so the line covers seven calendar days. Dots are single days. */
+function Trend({ mode, children }: { mode: RunMode; children?: ReactNode }) {
+  const { stats, say } = useStats()
+  const list = stats?.progress.filter(day => day.mode === mode) ?? []
+  const smooth = lastWeek(list), ranges = smooth.map(week => trophyRange(week) ?? [week.trophies, week.trophies] as const)
+  const low = Math.floor(Math.min(maxTrophies - 2, ...ranges.map(([from]) => from), ...list.map(({ trophies }) => trophies)))
+  const x = (n: number) => (n + .5) / list.length * 100, y = (value: number) => (maxTrophies - value) / (maxTrophies - low) * 100
+  const path = (values: number[]) => values.map((value, n) => `${x(n)},${y(value)}`)
+  const title = <h2 className="title"><Named icon="trophy">Average trophies in {modeName(mode)}, 7 days</Named>{!stats && <small>{empty}</small>}{children}</h2>
+  if (!list.length) return <section>{title}<p className="dim">{empty}</p></section>
+  return <section>{title}<div className="trend"><span aria-hidden>{maxTrophies}</span><span aria-hidden>{low}</span><div>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><polygon points={[...path(ranges.map(([, to]) => to)), ...path(ranges.map(([from]) => from)).reverse()].join(' ')} /><polyline points={path(smooth.map(({ trophies }) => trophies)).join(' ')} /></svg>
+    <ol>{list.map((day, n) => <li key={day.date} style={{ '--day': y(day.trophies) + '%', '--week': y(smooth[n].trophies) + '%' } as React.CSSProperties} {...fx(`Trend!B${n + 1}`, say(`${dates.format(day.date)}: ${number(day.trophies, 1)} on this day, ${number(smooth[n].trophies, 1)} on average across ${smooth[n].runs} run${smooth[n].runs === 1 ? '' : 's'} in the 7 days up to then. ${sure(smooth[n])}`))}><i /><b />{n % 7 === 0 && <small>{dates.format(day.date)}</small>}</li>)}</ol></div></div></section>
+}
+
 type ModeRow = ModeTotals & { mode: RunMode; name: string }
 const totalCols = (say: (text: string) => string): Col<ModeTotals>[] => [
   { key: 'runs', head: 'Runs', value: row => row.runs, cell: row => number(row.runs) },
@@ -92,7 +99,7 @@ export function Overview() {
   const total = (name: string, at: string, value: string | undefined, text: string, icon?: string) => ({ name, icon: icon && uiIcon(icon), at: `Player!${at}`, value: value ?? '-', say: value === undefined ? `${name}: ${empty}.` : say(text) })
   const recent = stats?.recent.runs ? stats.recent : undefined
   const rows: ModeRow[] = stats ? modes.map(({ value, name }) => ({ mode: value, name, ...stats.totals[value] })).filter(row => row.runs) : []
-  return <div className="player"><Profile /><div><Bar title="Player stats" sub scoped />
+  return <div className="player"><Profile /><div><Bar title="Player stats" sub />
     <Totals list={[
       total('Runs', 'B1', all?.runs.toLocaleString('en'), `${stats?.totals.casual.runs} Casual + ${stats?.totals.ranked.runs} Ranked runs. Last run on ${stats && dates.format(stats.updated)}.`),
       total(`Last ${recentRuns} Casual runs`, 'C1', recent && number(recent.trophies, 1), `${recent && number(recent.trophies, 1)} trophies on average in the last ${recent?.runs} Casual runs. ${recent && sure(recent)}`, 'trophy'),
@@ -100,6 +107,7 @@ export function Overview() {
       total('Win rate', 'E1', runs ? percent(all!.wins, runs) : undefined, `= ${all?.wins} won / ${runs} runs in both modes. ${runs && sureWin(all!)}`, 'melee_damage'),
     ]} />
     <h2 className="title">Casual and Ranked</h2><Cells name="Modes" empty={empty} rows={rows} id={row => row.name} cols={[{ key: 'mode', head: 'Mode', cell: row => <Named icon={row.mode}>{row.name}</Named> }, ...totalCols(say) as Col<ModeRow>[]]} />
+    <Trend mode="casual"><a href="/oakspire/progress/">Progress <ArrowRight /></a></Trend>
     <section><h2 className="title"><Named icon="trophy">Trophies per run</Named>{!stats && <small>{empty}</small>}</h2><Columns name="Trophies" unit="Trophies" list={Array.from({ length: maxTrophies + 1 }, (_, n) => {
       const value = stats?.trophies[n] ?? 0
       return { id: n, value, name: String(n), text: value ? String(value) : '', on: n === maxTrophies && value > 0, fx: stats ? say(`${value} of ${runs} runs ended with ${n} trophies.`) : `${n} trophies: ${empty}.` }
@@ -129,31 +137,23 @@ export function PickedItems() {
   const { stats } = useStats()
   const [when, setWhen] = useState<typeof moments[number]['value']>('firstDay')
   const shares = useShares('item', when === 'finalItems')
-  return <><Bar title="Picked items" scoped><Choice label="When" value={when} options={[...moments]} onChange={setWhen} /></Bar><Cells name="Picks" empty={empty} rows={stats?.[when] ?? []} id={row => row.id} cols={[itemCol, ...shares]} /></>
+  return <><Bar title="Picked items"><Choice label="When" value={when} options={[...moments]} onChange={setWhen} /></Bar><Cells name="Picks" empty={empty} rows={stats?.[when] ?? []} id={row => row.id} cols={[itemCol, ...shares]} /></>
 }
 
 export function PickedPacks() {
   const { stats } = useStats()
   const shares = useShares('pack')
-  return <><Bar title="Picked packs" scoped /><Cells name="Packs" empty={empty} rows={stats?.packs ?? []} id={row => row.id} cols={[packCol, ...shares]} /></>
+  return <><Bar title="Picked packs" /><Cells name="Packs" empty={empty} rows={stats?.packs ?? []} id={row => row.id} cols={[packCol, ...shares]} /></>
 }
 
-/** How the player itself changes over time. It always covers all versions. */
+/** How the player itself changes over time. */
 export function ProgressPage() {
   const { stats, say } = useStats()
   const [mode, setMode] = useState<RunMode>('casual')
-  const [by, setBy] = useState<'day' | 'version'>('day')
-  const list = stats?.progress.filter(day => day.mode === mode) ?? []
-  // Few runs a day jump a lot, so the chart shows the average of the last seven calendar days.
-  const smooth = lastWeek(list)
-  const news = (n: number) => !n ? [] : [list[n].version !== list[n - 1].version && `new version ${list[n].version}`, list[n].game !== list[n - 1].game && `new patch ${list[n].game}`].filter(Boolean)
-  return <><Bar title="Progress"><Choice label="Mode" value={mode} options={[...modes]} onChange={setMode} /><Choice label="Rows" value={by} options={[{ value: 'day', name: 'By day' }, { value: 'version', name: 'By version' }]} onChange={setBy} /></Bar>
-    <section><h2 className="title"><Named icon="trophy">Average trophies, last 7 days</Named>{!stats && <small>{empty}</small>}</h2>{list.length > 0 ? <Columns name="Trend" unit="Day" list={list.map((row, n) => ({ id: row.date, value: smooth[n].trophies, name: n % 7 ? '' : dates.format(row.date), text: n % 7 ? '' : number(smooth[n].trophies, 1), on: news(n).length > 0, fx: say(`${[dates.format(row.date), ...news(n)].join(', ')}: ${number(smooth[n].trophies, 1)} trophies on average in ${smooth[n].runs} ${modeName(mode)} runs in the 7 days up to then. ${sure(smooth[n])}`) }))} /> : <p className="dim">{empty}</p>}</section>
-    <Cells name="Progress" empty={empty} rows={(by === 'day' ? [...list] : byVersion(list)).reverse()} id={row => `${row.date} ${row.version} ${row.game}`} cols={[
-      { key: 'date', head: by === 'day' ? 'Date' : 'Since', width: 90, cell: row => dates.format(row.date) },
-      { key: 'version', head: 'Version', cell: row => row.version },
-      { key: 'game', head: 'Patch', width: 130, type: 'extra', cell: row => row.game },
-      ...totalCols(say) as Col<typeof list[number]>[],
+  return <><Bar title="Progress"><Choice label="Mode" value={mode} options={[...modes]} onChange={setMode} /></Bar><Trend mode={mode} />
+    <Cells name="Progress" empty={empty} rows={stats?.progress.filter(day => day.mode === mode).reverse() ?? []} id={row => String(row.date)} cols={[
+      { key: 'date', head: 'Date', width: 100, cell: row => dates.format(row.date) },
+      ...totalCols(say) as Col<Progress>[],
       // Casual has no rating, but the column stays so that the table keeps its layout.
       { key: 'rating', head: 'Rating', width: 110, value: row => row.rating ?? undefined, cell: row => row.rating === null ? <span className="dim">-</span> : number(row.rating) },
     ]} /></>
@@ -161,7 +161,7 @@ export function ProgressPage() {
 
 export function Days() {
   const { stats, runs, say } = useStats()
-  return <><Bar title="Averages by run day" scoped /><Cells name="Days" empty={empty} rows={stats?.days ?? []} id={row => String(row.day)} cols={[
+  return <><Bar title="Averages by run day" /><Cells name="Days" empty={empty} rows={stats?.days ?? []} id={row => String(row.day)} cols={[
       { key: 'day', head: 'Day', cell: row => row.day },
       { key: 'runs', head: 'Runs', title: 'Runs that reached this day', value: row => row.runs, cell: row => row.runs, fx: row => { const before = stats!.days.filter(({ day }) => day < row.day), sum = (key: 'endedWon' | 'endedLost') => before.reduce((all, day) => all + day[key], 0); return say(`${row.runs} of ${runs} runs reached day ${row.day}. Before that, ${sum('endedWon')} were won and ${sum('endedLost')} lost, so late days show only the runs that were left.`) } },
       { key: 'endedWon', head: 'Runs won', title: 'Runs that were won on this day', type: 'extra', value: row => row.endedWon, cell: row => row.endedWon },
@@ -184,7 +184,6 @@ export function Runs() {
       { key: 'trophies', head: <Named icon="trophy">Trophies</Named>, title: 'Trophies', width: 120, find: row => row.trophies, value: row => row.trophies, bar: true, cell: row => row.trophies, fx: row => say(`${row.trophies} trophies, ${row.trophies === maxTrophies ? 'won' : 'lost'} on day ${row.day}.`) },
       { key: 'day', head: <Named icon="cooldown">Final day</Named>, title: 'Final day', width: 120, find: row => row.day, value: row => row.day, cell: row => row.day },
       { key: 'hp', head: <Named icon="health">Max HP</Named>, title: 'Max HP', width: 110, find: row => row.hp, value: row => row.hp, cell: row => number(row.hp) },
-      { key: 'version', head: 'Version', title: 'Version and patch', width: 120, find: row => `${row.version}, ${row.game}`, cell: row => <span className="played">{row.version}<small>{row.game}</small></span> },
       { key: 'tower', head: 'Final tower', title: 'Final tower', find: row => row.items.flatMap(placed => placed ? find(placed.id)?.name ?? placed.id : []).join(', '), cell: row => <span className="faces">{row.items.map((placed, n) => { const entry = placed && find(placed.id); return entry && <a key={n} href={pathOf(entry)} title={entry.name} aria-label={`${entry.name}, ${stars(placed.star)}`}><img src={entry.image!} alt="" />{placed.star > 0 && <small>{placed.star}★</small>}</a> })}</span> },
       { key: 'open', head: 'Simulator', width: 160, cell: row => <a className="open" href="/sim/combat/" onClick={() => open(row)}>Open in Combat <ArrowRight /></a> },
     ]} /></>

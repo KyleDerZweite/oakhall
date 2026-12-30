@@ -27,7 +27,7 @@ comes second, checking a number third.
 | `/oakspire/` | How does Oakspire do in its runs? |
 | `/oakspire/items/`, `/oakspire/packs/` | What does it pick, and how often does that win? |
 | `/oakspire/days/` | How strong is it on each day of a run? |
-| `/oakspire/progress/` | Does it get better from date to date and version to version? |
+| `/oakspire/progress/` | Does it get better over time? |
 | `/oakspire/runs/` | How did each run end, and with which tower? |
 | `/oakspire/about/` | What is this project, and is it allowed? Unlisted, behind the **?** on the profile card. |
 | `/oakspire/download/` | Can I have the bot? No. A joke page behind **Download bot**, not in the menus. |
@@ -42,9 +42,9 @@ Exchange is a single page without a dropdown until it has more to offer. Its tex
 `core/plans.ts`. The Oakspire pages show player stats. `/oakspire/about/` says that it is an AI
 with permission from the developer. It plays the same way
 in Casual and Ranked, so items, packs and run days count both. Totals, progress and the run list tell them
-apart, because opponents differ. Averages cover one scope, the newest game version by default,
-because patches and versions of the player change the results. Progress and the run list always cover everything.
-Every average shows its 95% range in the formula bar, and fewer than `fewRuns` runs never count as better or worse. Items in the
+apart, because opponents differ. The pages cover only the current game version, because a patch makes old results
+misleading. Pages for older versions would be separate. The player can change several times a day, so there is no
+version filter. The line chart shows its development instead. Every average shows its 95% range in the formula bar, and fewer than `fewRuns` runs never count as better or worse. Items in the
 final tower have no comparison, because only long runs can have strong items. Live and simulated runs (`source`) are
 never added up, and these pages show live runs only. Until there are real
 runs, the pages start with fake runs from `core/oakspire-mock.ts`. **Clear mock data** shows the empty tables
@@ -70,7 +70,7 @@ A seed and the same clicks always give the same result.
 
 ## Look
 
-The site is a spreadsheet for a pixel art game. Tables, bars and one line chart
+The site is a spreadsheet for a pixel art game. Tables, bars and line charts
 carry the content. Numbers that are derived or read from the game explain
 themselves in the formula bar.
 

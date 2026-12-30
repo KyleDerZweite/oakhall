@@ -35,9 +35,9 @@ function StatsExtra() {
     <li key={row.rarity} data-rarity={row.rarity} style={{ '--share': row.percent / 75 } as React.CSSProperties}><span>{row.rarity}</span><i /><b>{row.percent}%</b></li>)}</ul></div>
 }
 function OakspireExtra() {
-  const { mock, stats, scope } = useOakspire()
+  const { mock, stats } = useOakspire()
   const all = stats && allRuns(stats.totals)
-  return <div className="menu-find"><h3>{scope.game ?? 'All runs'}{mock && ', mock data'}</h3><p>{all ? `${number(all.trophies, 1)} trophies on average in ${number(all.runs)} runs.` : `${oakspire.empty}.`}</p></div>
+  return <div className="menu-find"><h3>{stats ? `Game ${stats.game}` : 'All runs'}{mock && ', mock data'}</h3><p>{all ? `${number(all.trophies, 1)} trophies on average in ${number(all.runs)} runs.` : `${oakspire.empty}.`}</p></div>
 }
 const asked = ['ink', 'multicast', 'soc', '3-star']
 const FaqExtra = () => <div className="menu-find"><h3>Asked often</h3><ul>{questions.filter(({ id }) => asked.includes(id)).map(({ id, question }) => <li key={id}><a href={`/faq/#${id}`}>{question}</a></li>)}</ul></div>
