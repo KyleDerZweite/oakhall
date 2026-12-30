@@ -457,6 +457,9 @@
 .sheet .with-icon img,.sheet .totals dt img {width:18px;height:18px;object-fit:contain}
 .sheet .totals dt img {display:inline;margin-right:6px;vertical-align:-3px}
 .sheet .profile a {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);color:var(--accent)}
+.sheet .profile a+a {margin-top:8px}
+.sheet .caught p {color:var(--ink);font-size:18px}
+.sheet .caught .open {width:max-content}
 .sheet .profile a:hover {background:var(--hover)}
 .sheet .profile a svg {width:15px;height:15px}
 .sheet .cells[aria-label=Builds] .faces {flex-wrap:nowrap}

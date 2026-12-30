@@ -29,6 +29,7 @@ comes second, checking a number third.
 | `/oakspire/days/` | How strong is it on each day of a run? |
 | `/oakspire/progress/` | Does it get better from date to date and version to version? |
 | `/oakspire/runs/` | How did each run end, and with which tower? |
+| `/oakspire/download/` | Can I have the bot? No. A joke page behind **Download bot**, not in the menus. |
 | `/exchange/` | What will the custom 1v1 exchange do, and can I use it yet? |
 | `/faq/` | How does this rule of the game work? |
 | `/faq/controls/`, `/faq/status/`, `/faq/rating/` | Which key, how often does it tick, and how much rating? |

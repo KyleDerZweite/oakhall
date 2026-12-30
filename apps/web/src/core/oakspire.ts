@@ -7,6 +7,14 @@ export const oakspire = {
   image: '/oakspire.webp',
   empty: 'No data',
 }
+/** The page behind the Download bot button. There is no download. */
+export const download = {
+  path: '/oakspire/download/',
+  title: 'Download bot',
+  result: 'Nice try!',
+  text: 'Botting and AI play are not allowed in Oaken Tower and can get you banned.',
+  joke: 'So there is no download here. You have to lose your own runs.',
+}
 /** Name of the flag of a rank in the catalog, such as `rank_gold_flag`. */
 export const rankIcon = (rank: string) => `rank_${rank.toLowerCase()}_flag`
 

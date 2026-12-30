@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowRight, ExternalLink } from 'lucide-react'
+import { ArrowRight, Download, ExternalLink } from 'lucide-react'
 import { actions, combatSnapshot } from './core/combat'
 import { find, number, packs, pathOf, stars, uiIcon } from './core/data'
 import { clearMock, loadMock, useOakspire } from './core/oakspire-store'
-import { allRuns, maxTrophies, oakspire, rankIcon, type EndBuild, type ModeTotals, type RunMode, type Share } from './core/oakspire'
+import { allRuns, download, maxTrophies, oakspire, rankIcon, type EndBuild, type ModeTotals, type RunMode, type Share } from './core/oakspire'
 import { toast } from './core/toast'
 import { Choice, Hint, Tag } from './core/ui'
 import { Cells, Columns, fx, type Col } from './sheet'
@@ -47,8 +47,13 @@ function Profile() {
     <div className="profile-name"><h1>{oakspire.name}</h1><Hint label={`About ${oakspire.name}`}>{oakspire.about}</Hint></div>
     <dl><div {...fx('Player!A1', rank ? say(`${rank.name} with a rating of ${number(rank.rating)}.`) : `Rank: ${empty}.`)}><dt>Rank</dt><dd>{flag && <img src={flag} alt="" />}{rank ? rank.name : '-'}</dd></div>
       <div><dt>Rating</dt><dd>{rank ? number(rank.rating) : '-'}</dd></div></dl>
-    <a href={oakspire.steam} target="_blank" rel="noreferrer"><img src="/links/steam.svg" alt="" />Steam profile <ExternalLink /></a></div></section>
+    <a href={oakspire.steam} target="_blank" rel="noreferrer"><img src="/links/steam.svg" alt="" />Steam profile <ExternalLink /></a>
+    <a href={download.path}><Download />{download.title}</a></div></section>
 }
+
+/** Where the Download bot button leads. */
+export const Caught = () => <><div className="toolbar"><h1>{download.title}</h1></div>
+  <div className="missing caught"><strong {...fx('Download!A1', '= DOWNLOAD(bot) = Nice try!')}>{download.result}</strong><p>{download.text}</p><p>{download.joke}</p><a className="open" href="/oakspire/">Back to Oakspire</a></div></>
 
 type ModeRow = ModeTotals & { mode: RunMode; name: string }
 const totalCols = (say: (text: string) => string): Col<ModeTotals>[] => [

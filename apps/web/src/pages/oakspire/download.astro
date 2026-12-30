@@ -1,0 +1,5 @@
+---
+import Layout from '../../Layout.astro'
+import { download } from '../../core/oakspire'
+---
+<Layout title={download.title} description={download.text}><h1>{download.result}</h1><p>{download.text}</p><p>{download.joke}</p><p><a href="/oakspire/">Back to Oakspire</a></p></Layout>
