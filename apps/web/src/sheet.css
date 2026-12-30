@@ -387,6 +387,36 @@
 .sheet .cells .group [aria-expanded=false] svg {rotate:-90deg}
 .sheet .cells .group small {font-weight:400;font-size:15px;color:var(--dim)}
 
+/* FAQ */
+.sheet kbd {display:inline-block;white-space:nowrap}
+.sheet .faq-bar .choice button {font-weight:400}
+.sheet .faq+.faq>.title {min-height:54px;border-top:16px solid var(--gap);background-clip:padding-box}
+.sheet .faq dl>div {display:grid;grid-template-columns:var(--axis) minmax(220px,340px) minmax(0,1fr);background:var(--back);border-bottom:1px solid var(--line)}
+.sheet .faq dl>div:target {background:var(--panel);box-shadow:inset 3px 0 var(--accent)}
+.sheet .faq dt {display:contents;font-weight:700;font-size:18px}
+.sheet .faq dt i {display:grid;place-items:start center;padding-top:14px;font:14px/1 var(--body);color:var(--dim);background:var(--head);border-right:1px solid var(--line)}
+.sheet .faq dt a {padding:10px 12px;border-right:1px solid var(--line)}
+.sheet .faq dt a:hover {color:var(--accent)}
+.sheet .faq dd {padding:10px 16px 12px;max-width:76ch}
+.sheet .faq ul {margin:6px 0 0;padding-left:18px;list-style:square}
+.sheet .faq li+li {margin-top:4px}
+.sheet .faq li::marker {color:var(--dim)}
+.sheet .mention {color:var(--accent);white-space:nowrap}
+.sheet .mention:hover {text-decoration:underline;text-underline-offset:3px}
+.sheet .mention img {display:inline-block;width:22px;height:22px;margin-right:4px;object-fit:contain;image-rendering:auto;vertical-align:-5px}
+.sheet .faq-table .cells [data-type=wrap] {width:100%}
+.sheet .faq-table [data-type=question] {width:240px;min-width:200px}
+.sheet .faq-table h3 {font-size:18px;white-space:normal}
+.sheet main>.faq-table+.title {min-height:54px;border-top:16px solid var(--gap);background-clip:padding-box}
+.sheet .cells[aria-label=Status] tr>:nth-child(2) {min-width:116px}
+.sheet .rank-head {white-space:nowrap;display:flex;align-items:center;gap:8px}
+.sheet .rank-head img {width:24px;height:32px;object-fit:contain}
+.sheet .rank-head small {display:block;color:var(--dim);font-size:14px;line-height:1.1}
+.sheet .cells td:has(>.change) {padding:0}
+.sheet .change {display:grid;place-items:center end;height:39px;padding:0 12px;background:color-mix(in srgb,var(--tone,transparent) calc(var(--heat)*.45),transparent)}
+.sheet .change[data-sign="1"] {--tone:var(--accent)}
+.sheet .change[data-sign="-1"] {--tone:var(--wrong)}
+
 /* Every page is laid out like the home sheet: blocks run to the edges, titles are rows with the row number strip, dark gaps separate the blocks. */
 .sheet main {padding:0;max-width:none;background:var(--gap)}
 .sheet main :is(.head,.toolbar,.title,.record-main>section>h2) {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 16px;min-height:38px;margin:0;padding:0 8px 0 calc(var(--axis) + 8px);font-size:20px;line-height:1.1;background:linear-gradient(90deg,var(--head) calc(var(--axis) - 1px),var(--line) 0 var(--axis),var(--bar-row) 0);border-bottom:1px solid var(--line)}
@@ -561,12 +591,12 @@
 .sheet .title .quiet {margin-left:auto;min-height:30px;font:16px var(--body);color:var(--accent)}
 .sheet main section>.taken,.sheet main>.fit {margin:0;padding:12px 16px 12px calc(var(--axis) + 8px);background:var(--back)}
 .sheet main>.fit {max-width:none;border-bottom:1px solid var(--line)}
-.sheet main .start-row.more-sims {grid-template-columns:repeat(5,1fr)}
+.sheet main .start-row.more-sims {grid-template-columns:repeat(6,1fr)}
 .sheet .more-sims li {display:grid}
 .sheet .more-sims li+li {border-left:1px solid var(--line)}
 .sheet .more-sims img {width:44px;object-fit:contain}
 
-.sheet :is(#rules,#max-hp) {scroll-margin-top:60px}
+.sheet :is(#rules,#max-hp,.faq dl>div) {scroll-margin-top:60px}
 .sheet .cells [data-type=stop] {white-space:nowrap}
 .sheet .cells[aria-label=Formula] [data-type=wrap] {width:auto}
 .sheet .cells[aria-label=Formula] [data-type=wrap]~[data-type=wrap] {width:65%}
@@ -630,7 +660,9 @@
 .sheet :is(td,.block,li,.columns>*,.hp,.answer,.totals div,.offer,.fit,.missing strong)[data-active],.sheet .cells td[data-fx]:hover,.sheet .block[data-fx]:hover {outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
 .sheet :is(td,.block)[data-active]:after {content:"";position:absolute;right:-3px;bottom:-3px;width:7px;height:7px;background:var(--accent);border:1px solid var(--back)}
 
+@media (min-width:901px) and (max-width:1100px) {.sheet .logo span {display:none}}
 @media (max-width:1240px) {
+  .sheet .menu-item[data-section=faq] .menu-panel {left:auto;right:0}
   .sheet .cells-wrap:has([aria-label=Builds]) {overflow-x:auto}
   .sheet .cells[aria-label=Builds] {min-width:1200px}
   .sheet .tabs>.credits {display:none}
@@ -644,6 +676,18 @@
   .sheet:has(>.rail) main {padding-right:0}
 }
 @media (max-width:900px) {
+  .sheet .faq dl>div {display:block}
+  .sheet .faq dt {display:block}
+  .sheet .faq dt i {display:none}
+  .sheet .faq dt a {display:block;padding:12px 12px 0;border:0}
+  .sheet .faq dd {padding:4px 12px 14px}
+  .sheet .faq-table [data-type=question] {width:auto;min-width:104px}
+  .sheet .change {padding:0 8px}
+  .sheet .cells[aria-label=Status] {min-width:860px}
+  .sheet .cells[aria-label=Rating] {min-width:930px}
+  .sheet .cells[aria-label=Status] tr>:nth-child(2) {position:sticky;left:0;z-index:2;background:var(--head)}
+  /* The trophies stay in view while the ranks scroll. */
+  .sheet .cells[aria-label=Rating] tr>:nth-child(2) {position:sticky;left:0;z-index:2;background:var(--head)}
   .sheet .cells[data-fixed]:not([aria-label=Builds]) {table-layout:auto}
   .sheet {--edge:12px;--bottom:46px}
   .sheet {--axis:0px}

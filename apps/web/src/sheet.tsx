@@ -155,7 +155,7 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
     if (tab) bar.current!.scrollLeft = tab.offsetLeft - bar.current!.offsetLeft - (bar.current!.clientWidth - tab.offsetWidth) / 2
   }, [path])
   const group = page === 'home' ? null : section(page === 'about' ? 'stats' : page)
-  const tabs = group?.links.length ? [{ name: 'Overview', path: group.path }, ...group.links] : [{ name: 'Home', path: '/' }, ...sections]
+  const tabs = group?.links.length ? [{ name: group.start ?? 'Overview', path: group.path }, ...group.links] : [{ name: 'Home', path: '/' }, ...sections]
   return <>
     <div className="top" data-small={scrolled || undefined} data-bare={!now || undefined}><header className="ribbon"><a className="logo" href="/"><img src="/logo.webp" alt="" /><span>Oakhall</span></a><Menu page={page} path={path} />
       {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}<SearchButton /></header></div>

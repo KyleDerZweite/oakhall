@@ -1,14 +1,15 @@
 import { useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
 import { Search as SearchIcon } from 'lucide-react'
 import { emptyQuery,entries,kindName,kinds,number,pathOf,search,upper,type Entry,type Kind } from './data'
+import { plain, questions } from './faq'
 import { recent } from './menu'
 import { starts } from './parts'
 import { go } from './route'
 import { Rail } from './scroll'
-import { elsewhere,elsewhereTitle,sections } from './site'
+import { elsewhere,elsewhereTitle,section,sections } from './site'
 import { Face } from './ui'
 
-type Row = { id: string; name: string; note?: string; face: ReactNode; rarity?: string; path: string; /** The path is a URL of another site. */ external?: boolean; act?: () => void }
+type Row = { id: string; name: string; note?: string; /** More words the search finds. */ terms?: string; face: ReactNode; rarity?: string; path: string; /** The path is a URL of another site. */ external?: boolean; act?: () => void }
 type Group = { name: string; rows: Row[] }
 
 const picture = (image: string) => <img src={image} alt="" />
@@ -18,6 +19,7 @@ const pages: Row[] = [{ id: '/', name: 'Home', face: picture('/logo.webp'), path
 ])]
 const tries: Row[] = starts.map(({ id, name, text, act }, n) => ({ id, name, note: text, face: picture(['/sprites/items/log.webp', '/sprites/ui/star_tier_0.webp', '/sprites/ui/melee_damage.webp'][n]), path: '/sim/combat/', act }))
 const outside: Row[] = elsewhere.map(({ name, url, text, image }) => ({ id: url, name, note: `${text}. Opens in a new tab.`, face: picture(image), path: url, external: true }))
+const answers: Row[] = questions.map(({ id, question, answer, also }) => ({ id: 'faq-' + id, name: question, note: plain(answer), terms: also, face: picture(section('faq').image), path: '/faq/#' + id }))
 const rowOf = (entry: Entry, note = entry.text): Row => ({ id: entry.id, name: entry.name, note, rarity: entry.rarity, face: <Face entry={entry} />, path: pathOf(entry) })
 
 /** Everything that fits the text. Without a text: what was open last, ways to fight and every page. */
@@ -28,7 +30,7 @@ function groupsFor(text: string): Group[] {
   const found = search({ ...emptyQuery, kind: null, text })
   // The kind with the best match comes first.
   const wiki = [...new Set(found.map(entry => entry.kind))].map((kind: Kind) => ({ name: kinds[kind], rows: found.filter(entry => entry.kind === kind).slice(0, 8).map(entry => rowOf(entry)) }))
-  return [{ name: 'Pages', rows: pages.filter(row => match(row)) }, ...wiki, { name: 'Fight', rows: tries.filter(row => match(row)) }, { name: elsewhereTitle, rows: outside.filter(row => match(row, row.note + " " + new URL(row.path).hostname)) }].filter(group => group.rows.length)
+  return [{ name: 'Pages', rows: pages.filter(row => match(row)) }, ...wiki, { name: 'FAQ', rows: answers.filter(row => match(row, row.terms)) }, { name: 'Fight', rows: tries.filter(row => match(row)) }, { name: elsewhereTitle, rows: outside.filter(row => match(row, row.note + " " + new URL(row.path).hostname)) }].filter(group => group.rows.length)
 }
 
 const listeners = new Set<() => void>()
@@ -68,7 +70,7 @@ export function Command() {
   const groups = useMemo(() => open ? groupsFor(text) : [], [open, text])
   const rows = groups.flatMap(group => group.rows)
   const show = (n: number) => { setAt(n); requestAnimationFrame(() => n ? list.current?.querySelector('[data-at]')?.scrollIntoView({ block: 'nearest' }) : list.current?.scrollTo(0, 0)) }
-  const pick = (row?: Row) => { if (!row) return; box.current?.close(); row.act?.(); if (row.external) window.open(row.path, '_blank', 'noreferrer'); else go(row.path) }
+  const pick = (row?: Row) => { if (!row) return; box.current?.close(); row.act?.(); if (row.external) window.open(row.path, '_blank', 'noreferrer'); else { const [path, hash] = row.path.split('#'); go(path, hash && '#' + hash) } }
   const keys = (event: React.KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[event.key]
     if (step) show(Math.max(0, Math.min(rows.length - 1, at + step)))

@@ -30,6 +30,9 @@ comes second, checking a number third.
 | `/oakspire/progress/` | Does it get better from date to date and version to version? |
 | `/oakspire/runs/` | How did each run end, and with which tower? |
 | `/exchange/` | What will the custom 1v1 exchange do, and can I use it yet? |
+| `/faq/` | How does this rule of the game work? |
+| `/faq/controls/`, `/faq/status/`, `/faq/rating/` | Which key, how often does it tick, and how much rating? |
+| `/faq/help/`, `/faq/details/` | Why does the game not run, and what are the exact timings? |
 | `/about/` | Where do the numbers come from, and what is missing? |
 | Any other address | Where can I go from here? |
 
@@ -94,6 +97,9 @@ the row number strip on the left, and dark gaps separate the blocks.
   pages use it for trophies, modes and the flag of the current rank, such as `rank_gold_flag`.
 - Pages have no intro sentences or footnotes. Explain a number in the formula bar and an
   assumption in `core/run/rules.ts`. A short notice in the bottom bar links to those rules.
+- The FAQ texts are in `core/faq.ts`. `[Ink]` links to the wiki entry with that name, and backticks mark a key.
+  Check the answers against oakentower-rs when the game changes, then raise `checked`. The rating table, the
+  shortcuts and the troubleshooting tips are not in oakentower-rs.
 - There is one search, `core/command.tsx`. Pages add filters, not a second search.
 - Rarities use their color and packs their tag everywhere, also in dropdowns.
 - A fight shows one simulated fight: the one with the median HP lead of 40. Do not

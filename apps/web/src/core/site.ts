@@ -1,9 +1,9 @@
 import { entries,kindPath,kinds,quirks,type Kind } from './data';
 
-export type SectionId = 'sim' | 'wiki' | 'stats' | 'oakspire' | 'exchange'
+export type SectionId = 'sim' | 'wiki' | 'stats' | 'oakspire' | 'exchange' | 'faq'
 export type Link = { name: string; path: string; text: string; image: string; count?: number; /** A shorter name for the browser tab. */ tab?: string }
 /** A section of the site. Its path is a start page of its own, the links are the pages below it. A section without links is a single page. */
-export type Section = { id: SectionId; name: string; path: string; text: string; image: string; links: Link[] }
+export type Section = { id: SectionId; name: string; path: string; text: string; image: string; links: Link[]; /** Name of the start page in the tabs. */ start?: string }
 
 const kindInfo: Record<Kind, [text: string, image: string]> = {
   item: ['Abilities and numbers at every star level', '/sprites/ui/melee_damage.webp'],
@@ -44,6 +44,13 @@ export const sections: Section[] = [
     { name: 'Latest runs', tab: 'Runs', path: '/oakspire/runs/', text: 'Casual and Ranked, with the final tower', image: '/sprites/ui/health.webp' },
   ] },
   { id: 'exchange', name: 'Exchange', path: '/exchange/', text: 'Custom 1v1 without copying build codes. Coming soon.', image: '/sprites/encounters/salesman.webp', links: [] },
+  { id: 'faq', name: 'FAQ', path: '/faq/', text: 'Short answers to common questions.', image: '/sprites/ui/star_tier_3.webp', start: 'Questions', links: [
+    { name: 'Controls', path: '/faq/controls/', text: 'Mouse and keyboard shortcuts', image: '/sprites/ui/charge.webp' },
+    { name: 'Status effects', tab: 'Status', path: '/faq/status/', text: 'Burn, Shield and type buffs compared', image: '/sprites/ui/burn.webp' },
+    { name: 'Ranked rating', tab: 'Rating', path: '/faq/rating/', text: 'Points for each result by rank', image: '/sprites/ui/rank_gold_flag.webp' },
+    { name: 'Troubleshooting', path: '/faq/help/', text: 'Crashes, saves and other systems', image: '/sprites/ui/skull.webp' },
+    { name: 'Fine details', tab: 'Details', path: '/faq/details/', text: 'Sudden Death, ties and FPS', image: '/sprites/ui/cooldown.webp' },
+  ] },
 ]
 /** Other sites about the game. None of them belongs to Oakhall. */
 export const elsewhere = [

@@ -1,0 +1,7 @@
+---
+import Layout from '../../Layout.astro'
+import { plain, questions } from '../../core/faq'
+import { section } from '../../core/site'
+const { name, text, links } = section('faq')
+---
+<Layout title={name} description={text}><h1>{name}</h1><ul>{links.map(link => <li><a href={link.path}>{link.name}</a> {link.text}</li>)}</ul>{questions.map(({ question, answer, list = [] }) => <><h2>{question}</h2><p>{plain(answer)}</p>{list.length > 0 && <ul>{list.map(point => <li>{plain(point)}</li>)}</ul>}</>)}</Layout>

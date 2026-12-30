@@ -8,6 +8,7 @@ import { Rail } from './core/scroll'
 import { Toast } from './core/toast'
 import { section, tabTitle } from './core/site'
 import { Days, Overview, PickedItems, PickedPacks, ProgressPage, Runs } from './oakspire'
+import { Controls, Details, Problems, Questions, Rating, Statuses } from './faq'
 import { design } from './sheet'
 import { Chest, Health, Leveling, Present, Shop } from './sims'
 
@@ -36,6 +37,11 @@ function render(path: string): { page: Page; title: string; view: React.ReactNod
     const View = { items: PickedItems, packs: PickedPacks, days: Days, progress: ProgressPage, runs: Runs }[second]
     if (second && !View) return missing('oakspire')
     return { page: 'oakspire', title: section('oakspire').links.find(link => link.path === path)?.name ?? 'Oakspire', view: View ? <View /> : <Overview /> }
+  }
+  if (first === 'faq') {
+    const View = { controls: Controls, status: Statuses, rating: Rating, help: Problems, details: Details }[second]
+    if (second && !View) return missing('faq')
+    return { page: 'faq', title: section('faq').links.find(link => link.path === path)?.name ?? 'FAQ', view: View ? <View /> : <Questions /> }
   }
   if (first === 'exchange') return second ? missing('exchange') : { page: 'exchange', title: section('exchange').name, view: <Exchange /> }
   if (first && first !== 'about') return missing()

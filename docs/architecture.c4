@@ -54,6 +54,7 @@ model {
       accuracy = webpart 'Accuracy and home' 'core/accuracy.ts combines bands by group'
       stats = webpart 'Rolls, items, packs, rewards and quirks'
       oakspire = webpart 'Oakspire' 'oakspire.tsx shows an overview, items, packs, run days, progress by date and runs in the shape of core/oakspire.ts and links to the Steam profile. Fake data from core/oakspire-mock.ts is on until cleared. No server calls yet'
+      faq = webpart 'FAQ' 'faq.tsx shows questions, controls, status effects, rating, troubleshooting and details from the static texts in core/faq.ts. No worker or server calls'
       plans = webpart 'Exchange' 'Static coming soon page with texts from core/plans.ts. No worker or server calls'
       ui = webpart 'Shared presentation' 'sheet.tsx, parts, design, UI primitives and styles'
       shell -> ui 'Active route'
@@ -66,6 +67,9 @@ model {
       ui -> plans 'Plan table'
       ui -> oakspire 'Tables, chart and hint'
       data -> oakspire 'Items and packs'
+      ui -> faq 'Tables and filter'
+      data -> faq 'Wiki links and icons'
+      faq -> shell 'Questions for the search and menu'
       ui -> accuracy 'Comparison tables'
     }
     dist = webpart 'apps/web/dist' 'Static pages and browser assets'

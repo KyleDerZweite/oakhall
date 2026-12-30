@@ -1,6 +1,7 @@
 import { useEffect,useRef,useState,type ReactNode } from 'react'
 import { ChevronDown,ExternalLink,Menu as MenuIcon,X } from 'lucide-react'
 import { find,number,pathOf,type Entry } from './data'
+import { questions } from './faq'
 import { allRuns,oakspire } from './oakspire'
 import { useOakspire } from './oakspire-store'
 import { MiniTower,LevelPicker,rarityRows,useOdds,useResult } from './parts'
@@ -38,8 +39,10 @@ function OakspireExtra() {
   const all = stats && allRuns(stats.totals)
   return <div className="menu-find"><h3>All runs{mock && ', mock data'}</h3><p>{all ? `${number(all.trophies, 1)} trophies on average in ${number(all.runs)} runs.` : `${oakspire.empty}.`}</p></div>
 }
-/** Something useful in each panel that is not a link: the current build, a search field, the shop odds, the average of all runs. */
-export const MenuExtra = ({ id }: { id: SectionId }) => id === 'sim' ? <SimExtra /> : id === 'wiki' ? <WikiExtra /> : id === 'oakspire' ? <OakspireExtra /> : <StatsExtra />
+const asked = ['ink', 'multicast', 'soc', '3-star']
+const FaqExtra = () => <div className="menu-find"><h3>Asked often</h3><ul>{questions.filter(({ id }) => asked.includes(id)).map(({ id, question }) => <li key={id}><a href={`/faq/#${id}`}>{question}</a></li>)}</ul></div>
+/** Something useful in each panel that is not a link: the current build, a search field, the shop odds, the average of all runs, common questions. */
+export const MenuExtra = ({ id }: { id: SectionId }) => id === 'sim' ? <SimExtra /> : id === 'wiki' ? <WikiExtra /> : id === 'oakspire' ? <OakspireExtra /> : id === 'faq' ? <FaqExtra /> : <StatsExtra />
 
 /**
  * Main navigation. The name of a section opens its start page, the arrow opens its panel, and a mouse opens the panel by hovering.

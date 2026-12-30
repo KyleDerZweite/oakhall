@@ -4,7 +4,7 @@ Oakhall works like a spreadsheet, and one cell is always selected. Point at a nu
 the formula bar where it comes from. The arrow keys move between cells. Click a
 column head to sort, and use the tabs at the bottom to change pages.
 
-The menu has five entries. Click a name to open its start page. **Simulator**, **Wiki** and **Stats** have
+The menu has six entries. Click a name to open its start page. **Simulator**, **Wiki**, **Stats**, **Oakspire** and **FAQ** have
 more pages: hover over the name or use the arrow next to it to see them. Press `Ctrl+K` (`Cmd+K` on a
 Mac) to search all wiki entries and pages. `/` does the same, but
 jumps to the filter on pages that have one.
@@ -136,6 +136,14 @@ and `8-10`. The tower field searches item names.
 There are no recorded runs yet. The pages show mock data, which is fake, so you can see what they will look
 like. **Clear mock data** empties them and **Load mock data** fills them again. The **?** next to the name
 shows who to contact for more info, and **Steam** opens the profile.
+
+## FAQ
+
+Short answers to common questions about the game. Pick a topic or type in the filter. The search
+(`Ctrl+K`) finds the questions too. Click a question to get a link to it.
+**Controls** lists the shortcuts, **Status effects** compares effects at 1x and 2x speed, and **Ranked rating** shows
+how much rating each result gives. **Troubleshooting** covers common problems, and **Fine details** covers exact timings.
+Each page shows the game version it was checked for.
 
 ## Exchange
 
