@@ -1,6 +1,9 @@
 import { useEffect,useRef,useState,type ReactNode } from 'react'
 import { ChevronDown,ExternalLink,Menu as MenuIcon,X } from 'lucide-react'
-import { find,pathOf,type Entry } from './data'
+import { find,number,pathOf,type Entry } from './data'
+import { questions } from './faq'
+import { allRuns } from './oakspire'
+import { useOakspire } from './oakspire-store'
 import { MiniTower,LevelPicker,rarityRows,useOdds,useResult } from './parts'
 import { elsewhere,elsewhereTitle,legal,sections,type Section,type SectionId } from './site'
 import { Face } from './ui'
@@ -31,8 +34,15 @@ function StatsExtra() {
   return <div className="menu-odds"><h3>Rarities at shop level {odds.level}</h3><LevelPicker odds={odds} /><ul>{rarityRows(odds.level).map(row =>
     <li key={row.rarity} data-rarity={row.rarity} style={{ '--share': row.percent / 75 } as React.CSSProperties}><span>{row.rarity}</span><i /><b>{row.percent}%</b></li>)}</ul></div>
 }
-/** Something useful in each panel that is not a link: the current build, a search field, the shop odds. */
-export const MenuExtra = ({ id }: { id: SectionId }) => id === 'sim' ? <SimExtra /> : id === 'wiki' ? <WikiExtra /> : <StatsExtra />
+function OakspireExtra() {
+  const { mock, stats, empty } = useOakspire()
+  const all = stats && allRuns(stats.totals)
+  return <div className="menu-find"><h3>All runs{mock && ', mock data'}</h3><p>{all ? `${number(all.trophies, 1)} trophies on average in ${number(all.runs)} runs.` : `${empty}.`}</p></div>
+}
+const asked = ['ink', 'multicast', 'soc', '3-star']
+const FaqExtra = () => <div className="menu-find"><h3>Asked often</h3><ul>{questions.filter(({ id }) => asked.includes(id)).map(({ id, question }) => <li key={id}><a href={`/faq/#${id}`}>{question}</a></li>)}</ul></div>
+/** Something useful in each panel that is not a link: the current build, a search field, the shop odds, the average trophies, common questions. */
+export const MenuExtra = ({ id }: { id: SectionId }) => id === 'sim' ? <SimExtra /> : id === 'wiki' ? <WikiExtra /> : id === 'oakspire' ? <OakspireExtra /> : id === 'faq' ? <FaqExtra /> : <StatsExtra />
 
 /**
  * Main navigation. The name of a section opens its start page, the arrow opens its panel, and a mouse opens the panel by hovering.

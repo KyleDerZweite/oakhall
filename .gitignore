@@ -26,6 +26,7 @@ __pycache__/
 *.sqlite
 *.duckdb
 .astro/
+apps/api/data/
 packages/data/generated/
 apps/web/public/sprites/
 packages/simulator/generated/

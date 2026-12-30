@@ -1,0 +1,1 @@
+{"extends":"../web/node_modules/astro/tsconfigs/strict.json","compilerOptions":{"types":["bun"],"noEmit":true},"include":["*.ts"]}

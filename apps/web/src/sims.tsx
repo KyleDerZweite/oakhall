@@ -35,7 +35,7 @@ const Offer = ({ product, star = 0, extra, at, note, mark, state, text, act, ver
 /** The shape of an offer while the shop opens. */
 const Bone = () => <div className="offer bone" aria-hidden><i /><i /><i /></div>
 /** Running totals under the buttons. They keep their place, so nothing jumps. */
-const Totals = ({ list }: { list: { name: string; value: ReactNode; at: string; say: string }[] }) => <dl className="totals" aria-live="polite">{list.map(({ name, value, at, say }) => <div key={name} {...fx(at, say)}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+export const Totals = ({ list }: { list: { name: string; icon?: string; value: ReactNode; at: string; say: string }[] }) => <dl className="totals" aria-live="polite">{list.map(({ name, icon, value, at, say }) => <div key={name} {...fx(at, say)}><dt>{icon && <img src={icon} alt="" />}{name}</dt><dd>{value}</dd></div>)}</dl>
 /** What was taken so far, one picture for each kind. */
 const Taken = ({ products }: { products: Product[] }) => {
   const list = [...new Map(products.map(product => [keyOf(product), product]))].map(([key, product]) => ({ ...reward(product), key, times: products.filter(each => keyOf(each) === key).length }))

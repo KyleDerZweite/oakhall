@@ -24,13 +24,31 @@ comes second, checking a number third.
 | `/stats/rewards/` | Which chest or present offers what I need, and what is it worth? |
 | `/stats/accuracy/` | Where is the simulator wrong? |
 | `/stats/quirks/` | What does the game probably do by mistake, and does it matter in my fight? |
-| `/labs/` | What will the AI player do, and how often may it play? |
+| `/oakspire/` | How does Oakspire do in its runs? |
+| `/oakspire/items/`, `/oakspire/packs/` | What does it pick, and how often does that win? |
+| `/oakspire/days/` | How strong is it on each day of a run? |
+| `/oakspire/progress/` | Does it get better over time? |
+| `/oakspire/runs/` | How did each run end, and with which tower? |
+| `/oakspire/about/` | What is this project, and is it allowed? Unlisted, behind the **?** on the profile card. |
+| `/oakspire/download/` | Can I have the bot? No. A joke page behind **Download bot**, not in the menus. |
 | `/exchange/` | What will the custom 1v1 exchange do, and can I use it yet? |
+| `/faq/` | How does this rule of the game work? |
+| `/faq/controls/`, `/faq/status/`, `/faq/rating/` | Which key, how often does it tick, and how much rating? |
+| `/faq/help/`, `/faq/details/` | Why does the game not run, and what are the exact timings? |
 | `/about/` | Where do the numbers come from, and what is missing? |
 | Any other address | Where can I go from here? |
 
-Labs and Exchange are single pages without a dropdown until they have more to offer. Their
-texts are in `core/plans.ts`. Every other section has a start page that does something its dropdown cannot do. A
+Exchange is a single page without a dropdown until it has more to offer. Its texts are in
+`core/plans.ts`. The Oakspire pages show player stats. `/oakspire/about/` says that it is an AI
+with permission from the developer. It plays the same way
+in Casual and Ranked, so items, packs and run days count both. Totals, progress and the run list tell them
+apart, because opponents differ. The pages cover only the current game version, because a patch makes old results
+misleading. Pages for older versions would be separate. The player can change several times a day, so there is no
+version filter. The line chart shows its development instead. Every average shows its 95% range in the formula bar, and fewer than `fewRuns` runs never count as better or worse. Items in the
+final tower have no comparison, because only long runs can have strong items. Live and simulated runs (`source`) are
+never added up, and these pages show live runs only. Until there are real
+runs, the [API](03_oakspire_api.md) sends fake runs. **Clear mock data** shows the empty tables
+and **Load mock data** brings the runs back. Each page and the formula bar call them mock data. Every other section has a start page that does something its dropdown cannot do. A
 dropdown holds links and one live element, such as the current build. Do not
 repeat the page list there. Add new
 pages to `core/site.ts`, so menus and tabs pick them up.
@@ -52,7 +70,7 @@ A seed and the same clicks always give the same result.
 
 ## Look
 
-The site is a spreadsheet for a pixel art game. Tables, bars and one line chart
+The site is a spreadsheet for a pixel art game. Tables, bars and line charts
 carry the content. Numbers that are derived or read from the game explain
 themselves in the formula bar.
 
@@ -80,9 +98,15 @@ the row number strip on the left, and dark gaps separate the blocks.
   or the menu on small screens, links to the legal pages from `legal` (`core/site.ts`).
 - Links to other sites about the game are in `elsewhere` in `core/site.ts`. The home page,
   the search, the mobile menu and `/about/` show them. Their logos are in `public/links/`:
-  Discord and wiki.gg from [Simple Icons](https://simpleicons.org), oaken.gg from its own site.
+  oaken.gg, Oakdle and Bocary Studios from their own sites, the others from [Simple Icons](https://simpleicons.org).
+- Links to the studio behind the game are in `developer` in `core/site.ts`. `/about/` shows them.
+- `uiIcon` returns an icon from `data/ui` of oakentower-rs, or nothing while the catalog lacks it. The Oakspire
+  pages use it for trophies, modes and the flag of the current rank, such as `rank_gold_flag`.
 - Pages have no intro sentences or footnotes. Explain a number in the formula bar and an
   assumption in `core/run/rules.ts`. A short notice in the bottom bar links to those rules.
+- The FAQ texts are in `core/faq.ts`. `[Ink]` links to the wiki entry with that name, and backticks mark a key.
+  Check the answers against oakentower-rs when the game changes, then raise `checked`. The rating table, the
+  shortcuts and the troubleshooting tips are not in oakentower-rs.
 - There is one search, `core/command.tsx`. Pages add filters, not a second search.
 - Rarities use their color and packs their tag everywhere, also in dropdowns.
 - A fight shows one simulated fight: the one with the median HP lead of 40. Do not

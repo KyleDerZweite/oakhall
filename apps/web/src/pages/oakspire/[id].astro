@@ -1,0 +1,8 @@
+---
+import Layout from '../../Layout.astro'
+import { oakspire } from '../../core/oakspire'
+import { section } from '../../core/site'
+export const getStaticPaths = () => section('oakspire').links.map(link => ({ params: { id: link.path.split('/')[2] }, props: { link } }))
+const { link } = Astro.props
+---
+<Layout title={link.name} description={link.text}><h1>{link.name}</h1><p>{link.text}.</p><p>{oakspire.empty}.</p></Layout>

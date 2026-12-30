@@ -1,0 +1,17 @@
+{
+  "name": "@oakhall/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot server.ts",
+    "build": "bun build server.ts --target bun --outdir dist",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@oakhall/web": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "6.0.3"
+  }
+}

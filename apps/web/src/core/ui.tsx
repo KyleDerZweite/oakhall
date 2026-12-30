@@ -88,6 +88,22 @@ export function Picker({ label, value, options, onChange, none, children, classN
   </div>
 }
 
+/** A question mark that leads to a page. A mouse or keyboard focus shows a short preview, a click or tap opens the page. */
+export function Hint({ label, href, children }: { label: string; href: string; children: ReactNode }) {
+  const [open, show] = useState(false)
+  const id = useId()
+  useEffect(() => {
+    if (!open) return
+    const keys = (event: KeyboardEvent) => { if (event.key === 'Escape') show(false) }
+    addEventListener('keydown', keys)
+    return () => removeEventListener('keydown', keys)
+  }, [open])
+  return <div className="hint-box" onPointerEnter={event => event.pointerType === 'mouse' && show(true)} onPointerLeave={() => show(false)}
+    onFocus={event => event.target.matches(':focus-visible') && show(true)} onBlur={event => !event.currentTarget.contains(event.relatedTarget) && show(false)}>
+    <a className="hint-button" href={href} aria-label={label} aria-describedby={open ? id : undefined}>?</a>
+    <div className="hint-panel">{open && <div id={id} className="hint-card">{children}</div>}</div></div>
+}
+
 /** Repeats a step while a button is held. The click itself does the first one. */
 function useHold(step: (way: number) => void) {
   const latest = useRef(step)

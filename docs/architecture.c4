@@ -53,7 +53,9 @@ model {
       sims = webpart 'Shop, Chest, Present, Health and Leveling' 'sims.tsx and core/run handle seeds, offers, chances and loot. leveling.ts plans XP by day'
       accuracy = webpart 'Accuracy and home' 'core/accuracy.ts combines bands by group'
       stats = webpart 'Rolls, items, packs, rewards and quirks'
-      plans = webpart 'Labs and Exchange' 'Static coming soon pages with texts from core/plans.ts. No worker or server calls'
+      oakspire = webpart 'Oakspire' 'oakspire.tsx shows an overview, items, packs, run days, progress by date and runs in the shape of core/oakspire.ts and links to the Steam profile. core/oakspire-store.ts asks the API once. Fake data is marked and can be hidden'
+      faq = webpart 'FAQ' 'faq.tsx shows questions, controls, status effects, rating, troubleshooting and details from the static texts in core/faq.ts. No worker or server calls'
+      plans = webpart 'Exchange' 'Static coming soon page with texts from core/plans.ts. No worker or server calls'
       ui = webpart 'Shared presentation' 'sheet.tsx, parts, design, UI primitives and styles'
       shell -> ui 'Active route'
       data -> wiki 'Item records'
@@ -63,15 +65,33 @@ model {
       ui -> combat 'Editor controls'
       ui -> wiki 'Item sheets'
       ui -> plans 'Plan table'
+      ui -> oakspire 'Tables, chart and hint'
+      data -> oakspire 'Items and packs'
+      ui -> faq 'Tables and filter'
+      data -> faq 'Wiki links and icons'
+      faq -> shell 'Questions for the search and menu'
       ui -> accuracy 'Comparison tables'
+    }
+    api = webpart 'Oakspire API' {
+      server = webpart 'Server' 'apps/api: Bun server with GET /api/oakspire and token uploads, which are off until OTRR can be read'
+      mock = webpart 'Mock runs' 'mock.ts writes mock.oakspire.db while there is no real database'
+      db = webpart 'SQLite' 'oakspire.db with runs, packs, items and days'
+      originals = webpart 'Originals' 'Uploaded OTRR files, private and unchanged'
+      server -> originals 'Upload'
+      server -> db 'Runs and totals'
+      mock -> db 'Fake runs'
     }
     dist = webpart 'apps/web/dist' 'Static pages and browser assets'
     release = webpart 'Container release' {
-      workflow = webpart 'Release workflow' 'release.yml runs the CI checks for a pushed version tag'
-      image = webpart 'Container image' 'apps/web/Dockerfile and Caddyfile serve /srv on port 80'
-      test = webpart 'Container test' 'container-test.sh checks health, headers, files and compression'
+      workflow = webpart 'Release workflow' 'release.yml runs the CI checks for a pushed version tag and releases both images'
+      image = webpart 'Container image' 'apps/web/Dockerfile and Caddyfile serve /srv on port 80 and forward GET /api/ to the API'
+      api = webpart 'API image' 'apps/api/Dockerfile runs the bundled server on port 4322'
+      test = webpart 'Container test' 'container-test.sh of each app checks health, headers, files and compression'
       publish = webpart 'Publish script' 'publish.sh tags the tested digest with its version and production'
       workflow -> image 'Tested site artifact'
+      workflow -> api 'Tested server bundle'
+      api -> test 'Pushed digest'
+      image -> api 'GET /api/'
       image -> test 'Pushed digest'
       test -> publish 'Passed digest'
     }
@@ -83,6 +103,9 @@ model {
     combat.search -> runtime.client 'Placement blocks'
     combat.state -> runtime.client 'Build codes'
     pages.stats -> runtime.client 'Reward chances'
+    build.data -> api.mock 'Items and packs'
+    pages.oakspire -> api.server 'GET /api/oakspire'
+    pages.oakspire -> combat.state 'End build to open'
     pages.sims -> runtime.client 'Run and health requests'
     combat.state -> pages.combat 'Towers and results'
     pages -> dist 'Static build'
@@ -94,6 +117,7 @@ views {
   view webMap of hall { include hall.* }
   view webBuild of hall.build { include hall.build.* }
   view release of hall.release { include hall.release.*, hall.dist }
+  view api of hall.api { include hall.api.*, hall.pages.oakspire }
   view browser of hall { include hall.combat.*, hall.runtime.*, hall.pages.combat }
   view surfaces of hall { include hall.pages.*, hall.build.data, hall.build.rules, hall.build.totals }
 }

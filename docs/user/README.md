@@ -4,13 +4,13 @@ Oakhall works like a spreadsheet, and one cell is always selected. Point at a nu
 the formula bar where it comes from. The arrow keys move between cells. Click a
 column head to sort, and use the tabs at the bottom to change pages.
 
-The menu has five entries. Click a name to open its start page. **Simulator**, **Wiki** and **Stats** have
+The menu has six entries. Click a name to open its start page. **Simulator**, **Wiki**, **Stats**, **Oakspire** and **FAQ** have
 more pages: hover over the name or use the arrow next to it to see them. Press `Ctrl+K` (`Cmd+K` on a
 Mac) to search all wiki entries and pages. `/` does the same, but
 jumps to the filter on pages that have one.
 
 Look for **More Oaken Tower** at the bottom of the home page to find the official Oaken Tower
-Discord server, oaken.gg and the Oaken Tower Wiki. You can also find these links in search
+Discord server, oaken.gg, the Oaken Tower Wiki and Oakdle, a daily guessing game. You can also find these links in search
 (**Ctrl+K**), the mobile menu and **Method and limits**.
 
 ## Combat simulator
@@ -124,12 +124,36 @@ chances within a rarity.
 Everything labeled simulated comes from oakentower-rs and
 can be wrong.
 
-## Labs and Exchange
+## Oakspire
 
-Both pages show what is planned. Neither works yet.
+Player stats for Oakspire, an AI research project that plays with permission from Bocary, the developer. The bot is private
+and is not shared, sold or used to boost accounts. The overview has a profile card with the rank, and shows trophies and win rate, with Casual and
+Ranked listed separately. **Picked items**, **Picked packs** and **Averages by run day** include runs from both modes.
+These pages count only runs in the current game version, which the footer shows.
+**vs. average** compares the average trophies of an item or pack with the average of all runs. It is colored only if the difference is
+probably not chance. Numbers from fewer than 20 runs are gray and sorted last. Point at a number to see how far it can be off.
+**Progress** shows how average trophies change: the line covers 7 days, a dot is one day, and the shaded area shows
+how far the line can be off. **Latest runs** lists up to 500 individual runs with their
+final tower. You can filter
+by mode or type into the field above a column. Number fields accept `10`, `>8`, `<=5`
+and `8-10`. The tower field searches item names.
 
-- **Labs**: an AI that plays Oaken Tower, with permission from Bocary. It is limited to 2 Ranked runs
-  per day and can play any number of Casual runs. Its current state and stats will be on this page.
-  Inviting it to a 1v1 or a Duo run is an idea for later.
-- **Exchange**: a custom 1v1 between two players. The Oakhall server passes the builds between them, so
-  nobody has to copy build codes. The page does not send or store any builds yet.
+The number next to the rating is its change over the last 7 days. The colors under **Trophies per run** show whether a
+Ranked run with that result gains or loses rating in the current rank, like the table under **Ranked rating**.
+
+There are no recorded runs yet. The pages show mock data, which is fake, so you can see what they will look
+like. **Clear mock data** empties them and **Load mock data** fills them again. The **?** next to the name
+leads to a page about the project, and **Steam** opens the profile.
+
+## FAQ
+
+Short answers to common questions about the game. Pick a topic or type in the filter. The search
+(`Ctrl+K`) finds the questions too. Click a question to get a link to it.
+**Controls** lists the shortcuts, **Status effects** compares effects at 1x and 2x speed, and **Ranked rating** shows
+how much rating each result gives. **Troubleshooting** covers common problems, and **Fine details** covers exact timings.
+Each page shows the game version it was checked for.
+
+## Exchange
+
+A custom 1v1 between two players. It does not work yet. The Oakhall server will pass builds between them,
+so nobody has to copy build codes. The page does not send or store any builds yet. It lists what is not decided.

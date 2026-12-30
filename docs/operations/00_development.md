@@ -5,6 +5,7 @@ Install the tools listed in the [README](../../README.md#run-locally). Then run
 
 | Command | Purpose |
 | --- | --- |
+| `bun run dev` | Generate, then start the site and the [Oakspire API](../internals/03_oakspire_api.md) on port 4322 |
 | `bun run generate` | Import the catalog and sprites, then build the WASM simulator, its catalog bundle and its rules, then import recorded fight totals and check starting HP |
 | `bun run check` | Generate, then check types |
 | `bun run test` | Generate, then test the catalog and check the accuracy totals |
@@ -28,12 +29,14 @@ CI runs once per PR commit and once per merge to `main`. It caches
 reuses the Cargo packages and build output of an earlier one. PRs can only read caches
 from their own branch and `main`.
 
-After the site build, CI builds the container image and runs `apps/web/container-test.sh`
-against it. Run the same steps locally with Docker:
+After the builds, CI builds both container images and runs the `container-test.sh` of each app. Run the same steps locally with Docker:
 
 ```sh
 docker build --platform linux/amd64 -t oakhall apps/web
 apps/web/container-test.sh oakhall
+bun run --filter @oakhall/api build
+docker build --platform linux/amd64 -t oakhall-api apps/api
+apps/api/container-test.sh oakhall-api
 ```
 
 CI never publishes an image. See [Releases](01_releases.md).

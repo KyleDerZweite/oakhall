@@ -3,7 +3,7 @@ import icon from '../../../public/favicon.png?url'
 import App from './App'
 import { legal, tabTitle } from './core/site'
 import './base.css'
-const { title, description = 'Fight simulator, wiki and odds for Oaken Tower.' } = Astro.props
+const { title, description = 'Fight simulator, wiki and odds for Oaken Tower.', unlisted = false } = Astro.props
 ---
 <!doctype html>
 <html lang="en">
@@ -12,6 +12,7 @@ const { title, description = 'Fight simulator, wiki and odds for Oaken Tower.' }
   <meta name="viewport" content="width=device-width" />
   <title>{tabTitle(title)}</title>
   <meta name="description" content={description} />
+  {unlisted && <meta name="robots" content="noindex" />}
   <link rel="icon" href={icon} />
 </head>
 <body><App client:only="react"><div slot="fallback" class="fallback"><slot /><p>{legal.map(({ name, url }) => <><a href={url}>{name}</a>{' '}</>)}</p></div></App></body>

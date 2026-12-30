@@ -1,5 +1,6 @@
 ---
 import Layout from '../Layout.astro'
 import { about } from '../core/parts'
+import { developer } from '../core/site'
 ---
-<Layout title="Method"><h1>Method and limits</h1>{about.map(({ title, text }) => <><h2>{title}</h2><p>{text}</p></>)}</Layout>
+<Layout title="Method"><h1>Method and limits</h1>{about.map(({ title, text }) => <><h2>{title}</h2><p>{text}</p></>)}<h2>Game developer</h2><p>Bocary Studios makes Oaken Tower.</p><ul>{developer.map(({ name, url }) => <li><a href={url}>{name}</a></li>)}</ul></Layout>
