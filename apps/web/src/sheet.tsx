@@ -236,13 +236,13 @@ const parse = (range: string) => {
   const [from, to = from] = range.split(':').map(ref => [ref.charCodeAt(0) - 64, +ref.slice(1)])
   return { x: from[0], y: from[1], w: to[0] - from[0] + 1, h: to[1] - from[1] + 1 }
 }
-type CellProps = { at: string; say?: string; href?: string; type?: string; rarity?: string; bar?: number; first?: boolean; act?: () => void; children?: ReactNode }
+type CellProps = { at: string; /** Columns on phones, out of nine, if not the same as in `at`. */ phone?: number; say?: string; href?: string; type?: string; rarity?: string; bar?: number; first?: boolean; act?: () => void; children?: ReactNode }
 /** One block of the home sheet. `say` is what the formula bar shows for it. */
-function At({ at, say, href, type, rarity, bar, first, act, children }: CellProps) {
+function At({ at, phone, say, href, type, rarity, bar, first, act, children }: CellProps) {
   const { x, y, w, h } = parse(at)
   const own = {
     className: 'block', 'data-at': at, 'data-type': type, 'data-rarity': rarity, 'data-bar': bar === undefined ? undefined : true, ...(say ? fx('Home!' + at.split(':')[0], say) : {}),
-    style: { gridArea: `${y + 1}/${x + 1}/span ${h}/span ${w}`, '--w': w, ...(bar === undefined ? {} : share(bar)) } as CSSProperties,
+    style: { gridArea: `${y + 1}/${x + 1}/span ${h}/span ${w}`, '--w': phone ?? w, ...(bar === undefined ? {} : share(bar)) } as CSSProperties,
   }
   return href ? <a href={href} onClick={act} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} {...own}>{children}</a> : <div tabIndex={say ? first ? 0 : -1 : undefined} {...own}>{children}</div>
 }
@@ -323,14 +323,14 @@ function Home() {
     {homeOdds.map((row, k) => [<At key={k} at={`K${k + 7}:L${k + 7}`} type="label" rarity={row.rarity}>{row.name}</At>, ...shopOdds.map((_, n) => <At key={k + '-' + n} at={`${letter(n + 12)}${k + 7}`} type="number" rarity={row.rarity} bar={row.value(n)} first={!k && !n} say={row.say(n)}>{number(row.value(n) * 100)}%</At>)])}
 
     <At at="A14:I14" type="heading"><h2>Most damage per second</h2><Choice label="Star level" className="stars" value={star} options={starOptions} onChange={setStar} /><More href="/stats/items/">Compare items</More></At>
-    <At at="A15:C15" type="head">Item</At><At at="D15" type="head">Damage</At><At at="E15" type="head">Cooldown</At><At at="F15:I15" type="head">Damage / s</At>
+    <At at="A15:C15" type="head">Item</At><At at="D15" phone={2} type="head">Damage</At><At at="E15" phone={2} type="head">Cooldown</At><At at="F15:I15" phone={2} type="head">Damage / s</At>
     {best.map((item, n) => {
       const y = n + 16
       const { damage, cooldown } = item.star_stats[star]
       return [<At key={item.id} at={`A${y}:C${y}`} type="label" href={pathOf(item)} rarity={item.rarity}><img src={item.image} alt="" />{item.display_name}</At>,
-        <At key={item.id + 'd'} at={`D${y}`} type="number" say={`Damage of ${item.display_name} at ${stars(star)}. Read from the game.`}>{number(damage!, 1)}</At>,
-        <At key={item.id + 'c'} at={`E${y}`} type="number" say={`Cooldown of ${item.display_name} at ${stars(star)}. Read from the game.`}>{number(cooldown!, 2)} s</At>,
-        <At key={item.id + 'r'} at={`F${y}:I${y}`} type="number" bar={rate(item, star)! / rate(best[0], star)!} say={rateText(item, star, `D${y} / E${y}`)}><Charges item={item} star={star} />{number(rate(item, star)!, 1)}</At>]
+        <At key={item.id + 'd'} at={`D${y}`} phone={2} type="number" say={`Damage of ${item.display_name} at ${stars(star)}. Read from the game.`}>{number(damage!, 1)}</At>,
+        <At key={item.id + 'c'} at={`E${y}`} phone={2} type="number" say={`Cooldown of ${item.display_name} at ${stars(star)}. Read from the game.`}>{number(cooldown!, 2)} s</At>,
+        <At key={item.id + 'r'} at={`F${y}:I${y}`} phone={2} type="number" bar={rate(item, star)! / rate(best[0], star)!} say={rateText(item, star, `D${y} / E${y}`)}><Charges item={item} star={star} />{number(rate(item, star)!, 1)}</At>]
     })}
 
     <At at="K14:S14" type="heading"><h2>Simulator vs. real fights</h2><More href="/stats/accuracy/">Accuracy</More></At>
