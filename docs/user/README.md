@@ -4,8 +4,8 @@ Oakhall works like a spreadsheet, and one cell is always selected. Point at a nu
 the formula bar where it comes from. The arrow keys move between cells. Click a
 column head to sort, and use the tabs at the bottom to change pages.
 
-The menu has three sections. Click a name to open the start page of the section.
-Hover over it or use the arrow next to it to see all pages. Press `Ctrl+K` (`Cmd+K` on a
+The menu has five entries. Click a name to open its start page. **Simulator**, **Wiki** and **Stats** have
+more pages: hover over the name or use the arrow next to it to see them. Press `Ctrl+K` (`Cmd+K` on a
 Mac) to search all wiki entries and pages. `/` does the same, but
 jumps to the filter on pages that have one.
 
@@ -121,3 +121,13 @@ chances within a rarity.
 
 Everything labeled simulated comes from oakentower-rs and
 can be wrong.
+
+## Labs and Exchange
+
+Both pages show what is planned. Neither works yet.
+
+- **Labs**: an AI that plays Oaken Tower, with permission from Bocary. It is limited to 2 Ranked runs
+  per day and can play any number of Casual runs. Its current state and stats will be on this page.
+  Inviting it to a 1v1 or a Duo run is an idea for later.
+- **Exchange**: a custom 1v1 between two players. The Oakhall server passes the builds between them, so
+  nobody has to copy build codes. The page does not send or store any builds yet.

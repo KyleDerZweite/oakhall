@@ -13,7 +13,7 @@ type Group = { name: string; rows: Row[] }
 
 const picture = (image: string) => <img src={image} alt="" />
 const pages: Row[] = [{ id: '/', name: 'Home', face: picture('/logo.webp'), path: '/' }, ...sections.flatMap(section => [
-  { id: section.path, name: section.name, note: section.text, face: picture(section.id === 'wiki' ? '/sprites/items/wildfire.webp' : section.links[0].image), path: section.path },
+  { id: section.path, name: section.name, note: section.text, face: picture(section.image), path: section.path },
   ...section.links.map(link => ({ id: link.path, name: link.name, note: link.text, face: picture(link.image), path: link.path })),
 ])]
 const tries: Row[] = starts.map(({ id, name, text, act }, n) => ({ id, name, note: text, face: picture(['/sprites/items/log.webp', '/sprites/ui/star_tier_0.webp', '/sprites/ui/melee_damage.webp'][n]), path: '/sim/combat/', act }))

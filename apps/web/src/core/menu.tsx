@@ -59,12 +59,12 @@ export function Menu({ page, path, label }: { page: string; path: string; label?
   }
   return <nav className="menu" aria-label="Main" ref={box} onKeyDown={escape}>
     <ul className="menu-bar">{sections.map(section => <li key={section.id} className="menu-item" data-section={section.id} data-open={open === section.id || undefined} data-on={page === section.id || undefined}
-      onPointerEnter={event => event.pointerType === 'mouse' && wait(section.id, open ? 60 : 110)} onPointerLeave={event => event.pointerType === 'mouse' && !box.current?.querySelector('.menu-panel [data-open]') && wait(null, 220)}>
+      onPointerEnter={event => event.pointerType === 'mouse' && wait(section.links.length ? section.id : null, open ? 60 : 110)} onPointerLeave={event => event.pointerType === 'mouse' && !box.current?.querySelector('.menu-panel [data-open]') && wait(null, 220)}>
       <a className="menu-top" href={section.path} aria-current={page === section.id ? 'page' : undefined}>{label ? label(section) : section.name}</a>
-      <button type="button" className="menu-arrow" aria-expanded={open === section.id} aria-label={`Pages in ${section.name}`} onClick={() => { clearTimeout(timer.current); setOpen(open === section.id ? null : section.id) }}><ChevronDown /></button>
+      {section.links.length > 0 && <button type="button" className="menu-arrow" aria-expanded={open === section.id} aria-label={`Pages in ${section.name}`} onClick={() => { clearTimeout(timer.current); setOpen(open === section.id ? null : section.id) }}><ChevronDown /></button>}
       {open === section.id && <div className="menu-panel"><MenuLinks section={section} active={path} /><div className="menu-extra"><MenuExtra id={section.id} /></div></div>}</li>)}</ul>
     <button type="button" className="menu-button" aria-expanded={open === 'all'} onClick={() => setOpen(open === 'all' ? null : 'all')}>{open === 'all' ? <X /> : <MenuIcon />}Menu</button>
-    {open === 'all' && <div className="menu-sheet">{sections.map(section => <section key={section.id}><h2><a href={section.path}>{section.name}</a></h2><MenuLinks section={section} active={path} /></section>)}
+    {open === 'all' && <div className="menu-sheet">{sections.map(section => <section key={section.id}><h2><a href={section.path}>{section.name}</a></h2>{section.links.length > 0 && <MenuLinks section={section} active={path} />}</section>)}
       <section><h2>{elsewhereTitle}</h2><ul className="menu-links">{elsewhere.map(({ name, url, text, image }) => <li key={url}><a href={url} target="_blank" rel="noreferrer"><img src={image} alt="" /><span><b>{name}<ExternalLink aria-label="Opens in a new tab" /></b><small>{text}</small></span></a></li>)}</ul></section>
       <section><h2>Legal (in German)</h2><p className="menu-legal">{legal.map(({ name, url }) => <a key={url} href={url}>{name}</a>)}</p></section></div>}
   </nav>

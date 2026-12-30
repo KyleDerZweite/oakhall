@@ -1,9 +1,9 @@
 import { entries,kindPath,kinds,quirks,type Kind } from './data';
 
-export type SectionId = 'sim' | 'wiki' | 'stats'
+export type SectionId = 'sim' | 'wiki' | 'stats' | 'labs' | 'exchange'
 export type Link = { name: string; path: string; text: string; image: string; count?: number; /** A shorter name for the browser tab. */ tab?: string }
-/** A section of the site. Its path is a start page of its own, the links are the pages below it. */
-export type Section = { id: SectionId; name: string; path: string; text: string; links: Link[] }
+/** A section of the site. Its path is a start page of its own, the links are the pages below it. A section without links is a single page. */
+export type Section = { id: SectionId; name: string; path: string; text: string; image: string; links: Link[] }
 
 const kindInfo: Record<Kind, [text: string, image: string]> = {
   item: ['Abilities and numbers at every star level', '/sprites/ui/melee_damage.webp'],
@@ -17,7 +17,7 @@ const kindInfo: Record<Kind, [text: string, image: string]> = {
   present: ['Rewards for each color', '/sprites/presents/red_present.webp'],
 }
 export const sections: Section[] = [
-  { id: 'sim', name: 'Simulator', path: '/sim/', text: 'Try it here before you try it in a run.', links: [
+  { id: 'sim', name: 'Simulator', path: '/sim/', text: 'Try it here before you try it in a run.', image: '/sprites/ui/melee_damage.webp', links: [
     { name: 'Combat', path: '/sim/combat/', text: 'Two towers, one fight', image: '/sprites/ui/melee_damage.webp' },
     { name: 'Shop', path: '/sim/shop/', text: 'Reroll and count the gold', image: '/sprites/ui/gold.webp' },
     { name: 'Chest', path: '/sim/chest/', text: 'What a merge can give you', image: '/sprites/chest/legendary.webp' },
@@ -25,9 +25,9 @@ export const sections: Section[] = [
     { name: 'Health', path: '/sim/health/', text: 'Max HP at every level', image: '/sprites/ui/health.webp' },
     { name: 'Leveling', path: '/sim/leveling/', text: 'When to buy XP', image: '/sprites/ui/level.webp' },
   ] },
-  { id: 'wiki', name: 'Wiki', path: '/wiki/', text: 'Everything in the game, with its numbers.', links:
+  { id: 'wiki', name: 'Wiki', path: '/wiki/', text: 'Everything in the game, with its numbers.', image: '/sprites/potions/wrath_potion.webp', links:
     (Object.keys(kinds) as Kind[]).map(kind => ({ name: kinds[kind], path: kindPath(kind), text: kindInfo[kind][0], image: kindInfo[kind][1], count: entries.filter(entry => entry.kind === kind).length })) },
-  { id: 'stats', name: 'Stats', path: '/stats/', text: 'Odds, comparisons and simulator accuracy.', links: [
+  { id: 'stats', name: 'Stats', path: '/stats/', text: 'Odds, comparisons and simulator accuracy.', image: '/sprites/ui/crit.webp', links: [
     { name: 'Item rolls', tab: 'Rolls', path: '/stats/rolls/', text: 'Estimated chance to see an item', image: '/sprites/ui/gold.webp' },
     { name: 'Item comparison', tab: 'Compare', path: '/stats/items/', text: `Top items by any stat`, image: '/sprites/ui/cooldown.webp' },
     { name: 'Packs and rarities', tab: 'Packs', path: '/stats/packs/', text: 'What each pack is good at', image: '/pack.svg' },
@@ -36,6 +36,8 @@ export const sections: Section[] = [
     { name: 'Game quirks', tab: 'Quirks', path: '/stats/quirks/', text: `${quirks.length} things the game probably does by mistake`, image: '/sprites/ui/skull.webp' },
     { name: 'Method and limits', tab: 'Method', path: '/about/', text: 'Where the numbers come from', image: '/sprites/ui/level.webp' },
   ] },
+  { id: 'labs', name: 'Labs', path: '/labs/', text: 'An AI that plays Oaken Tower. Coming soon.', image: '/sprites/encounters/chronomancer.webp', links: [] },
+  { id: 'exchange', name: 'Exchange', path: '/exchange/', text: 'Custom 1v1 without copying build codes. Coming soon.', image: '/sprites/encounters/salesman.webp', links: [] },
 ]
 /** Other sites about the game. None of them belongs to Oakhall. */
 export const elsewhere = [

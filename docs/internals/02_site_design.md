@@ -24,10 +24,13 @@ comes second, checking a number third.
 | `/stats/rewards/` | Which chest or present offers what I need? |
 | `/stats/accuracy/` | Where is the simulator wrong? |
 | `/stats/quirks/` | What does the game probably do by mistake, and does it matter in my fight? |
+| `/labs/` | What will the AI player do, and how often may it play? |
+| `/exchange/` | What will the custom 1v1 exchange do, and can I use it yet? |
 | `/about/` | Where do the numbers come from, and what is missing? |
 | Any other address | Where can I go from here? |
 
-Every section has a start page that does something its dropdown cannot do. A
+Labs and Exchange are single pages without a dropdown until they have more to offer. Their
+texts are in `core/plans.ts`. Every other section has a start page that does something its dropdown cannot do. A
 dropdown holds links and one live element, such as the current build. Do not
 repeat the page list there. Add new
 pages to `core/site.ts`, so menus and tabs pick them up.
