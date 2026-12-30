@@ -3,10 +3,10 @@ import { ArrowRight, Download, ExternalLink } from 'lucide-react'
 import { actions, combatSnapshot } from './core/combat'
 import { find, number, packs, pathOf, stars, uiIcon } from './core/data'
 import { clearMock, loadMock, useOakspire } from './core/oakspire-store'
-import { allRuns, download, maxTrophies, oakspire, rankIcon, type EndBuild, type ModeTotals, type RunMode, type Share } from './core/oakspire'
+import { allRuns, download, maxTrophies, oakspire, project, rankIcon, type EndBuild, type ModeTotals, type RunMode, type Share } from './core/oakspire'
 import { toast } from './core/toast'
 import { Choice, Hint, Tag } from './core/ui'
-import { Cells, Columns, fx, type Col } from './sheet'
+import { Cells, Columns, fx, Head, type Col } from './sheet'
 import { Totals } from './sims'
 
 const modes = [{ value: 'casual', name: 'Casual' }, { value: 'ranked', name: 'Ranked' }] as const
@@ -44,7 +44,7 @@ function Profile() {
   const { stats, say } = useStats()
   const rank = stats?.rank, flag = rank && uiIcon(rankIcon(rank.name))
   return <section className="profile"><img src={oakspire.image} alt="" width="1254" height="1254" /><div>
-    <div className="profile-name"><h1>{oakspire.name}</h1><Hint label={`About ${oakspire.name}`}>{oakspire.about} {oakspire.purpose} {oakspire.contact}</Hint></div>
+    <div className="profile-name"><h1>{oakspire.name}</h1><Hint label={project.title} href={project.path}><b>{oakspire.tagline}</b><p>{oakspire.about}</p><small>Contact: {oakspire.contact}</small><a className="open" href={project.path}>{project.link} <ArrowRight /></a></Hint></div>
     <dl><div {...fx('Player!A1', rank ? say(`${rank.name} with a rating of ${number(rank.rating)}.`) : `Rank: ${empty}.`)}><dt>Rank</dt><dd>{flag && <img src={flag} alt="" />}{rank ? rank.name : '-'}</dd></div>
       <div><dt>Rating</dt><dd>{rank ? number(rank.rating) : '-'}</dd></div></dl>
     <a href={oakspire.steam} target="_blank" rel="noreferrer"><img src="/links/steam.svg" alt="" />Steam profile <ExternalLink /></a>
@@ -54,7 +54,14 @@ function Profile() {
 /** Where the Download bot button leads. */
 export const Caught = () => <><div className="toolbar"><h1>{download.title}</h1></div>
   <div className="missing caught"><strong {...fx('Download!A1', '= DOWNLOAD(bot) = Nice try!')}>{download.result}</strong><p>{download.text}</p><p>{download.joke}</p></div>
-  <h2 className="title">What is Oakspire?</h2><div className="missing caught"><p>{oakspire.about}</p><p>{oakspire.purpose}</p><p>{oakspire.contact}</p><a className="open" href="/oakspire/">Back to Oakspire</a></div></>
+  <h2 className="title">And Oakspire?</h2><div className="missing caught"><p>{download.permission}</p><a className="open" href={project.path}>{project.link} <ArrowRight /></a><a className="open" href="/oakspire/">Back to Oakspire</a></div></>
+
+/** Explains the project behind the account. */
+export const Project = () => <><Head title={project.title}><a href="/oakspire/">Back to Oakspire</a></Head>
+  <div className="faq-table"><Cells name="Project" rows={[...project.rows, { title: 'Contact', text: oakspire.contact }]} id={row => row.title} cols={[
+    { key: 'title', head: 'Question', type: 'question', cell: row => <h2>{row.title}</h2> },
+    { key: 'text', head: 'Answer', type: 'wrap', cell: row => row.text },
+  ]} /></div></>
 
 type ModeRow = ModeTotals & { mode: RunMode; name: string }
 const totalCols = (say: (text: string) => string): Col<ModeTotals>[] => [

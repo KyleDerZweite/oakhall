@@ -136,7 +136,7 @@ and `8-10`. The tower field searches item names.
 
 There are no recorded runs yet. The pages show mock data, which is fake, so you can see what they will look
 like. **Clear mock data** empties them and **Load mock data** fills them again. The **?** next to the name
-explains the project and who to contact, and **Steam** opens the profile.
+leads to a page about the project, and **Steam** opens the profile.
 
 ## FAQ
 

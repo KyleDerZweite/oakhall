@@ -2,12 +2,26 @@ import type { Placed } from './combat'
 
 export const oakspire = {
   name: 'Oakspire',
-  about: 'Oakspire is an AI research project that plays Oaken Tower with permission from Bocary, the developer. The goal is to see which builds and strategies it finds.',
-  purpose: 'The bot is private. It is not shared, sold or used to boost accounts.',
-  contact: 'For more info, message @kylederzweite on Discord.',
+  tagline: 'A side project',
+  about: 'An AI that learns to play Oaken Tower, with permission from the developer.',
+  contact: '@kylederzweite on Discord',
   steam: 'https://steamcommunity.com/id/oakspire/',
   image: '/oakspire.webp',
   empty: 'No data',
+}
+/** The page behind the question mark. Only Oakspire pages link to it. */
+export const project = {
+  path: '/oakspire/about/',
+  title: 'About Oakspire',
+  link: 'More about Oakspire',
+  rows: [
+    { title: 'What is it?', text: 'A side project. Oakspire is an AI that learns to play Oaken Tower.' },
+    { title: 'Why?', text: 'Research and curiosity. The goal is to see which builds and strategies an AI finds on its own, and how far they get against real builds.' },
+    { title: 'Is this allowed?', text: 'Yes. Bocary, the developer of Oaken Tower, gave permission for this project. The limits for live play were set together with Bocary, who also gets progress updates.' },
+    { title: 'How does it play?', text: 'Like a normal player, on its own Steam account and without exploits. Most of the training happens offline in a simulator.' },
+    { title: 'What is it not for?', text: 'Boosting accounts, selling runs or running many bots. The bot is private and will not be shared.' },
+    { title: 'Can I run my own bot?', text: "Not without permission. Bocary's permission covers only Oakspire, so ask the developer first." },
+  ],
 }
 /** The page behind the Download bot button. There is no download. */
 export const download = {
@@ -16,6 +30,7 @@ export const download = {
   result: 'Nice try!',
   text: 'Botting and AI play are not allowed in Oaken Tower without permission and can get you banned.',
   joke: 'So there is no download here. You have to lose your own runs.',
+  permission: 'Oakspire is a research project and has permission from the developer.',
 }
 /** Name of the flag of a rank in the catalog, such as `rank_gold_flag`. */
 export const rankIcon = (rank: string) => `rank_${rank.toLowerCase()}_flag`

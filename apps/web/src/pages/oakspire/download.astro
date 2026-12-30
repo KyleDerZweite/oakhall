@@ -1,5 +1,5 @@
 ---
 import Layout from '../../Layout.astro'
-import { download, oakspire } from '../../core/oakspire'
+import { download, project } from '../../core/oakspire'
 ---
-<Layout title={download.title} description={download.text}><h1>{download.result}</h1><p>{download.text}</p><p>{download.joke}</p><h2>What is Oakspire?</h2><p>{oakspire.about}</p><p>{oakspire.purpose}</p><p>{oakspire.contact}</p><p><a href="/oakspire/">Back to Oakspire</a></p></Layout>
+<Layout title={download.title} description={download.text} unlisted><h1>{download.result}</h1><p>{download.text}</p><p>{download.joke}</p><p>{download.permission} <a href={project.path}>{project.link}</a></p><p><a href="/oakspire/">Back to Oakspire</a></p></Layout>

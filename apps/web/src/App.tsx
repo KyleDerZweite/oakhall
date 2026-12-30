@@ -7,9 +7,9 @@ import { Command } from './core/command'
 import { Rail } from './core/scroll'
 import { Toast } from './core/toast'
 import { section, tabTitle } from './core/site'
-import { Caught, Days, Overview, PickedItems, PickedPacks, ProgressPage, Runs } from './oakspire'
+import { Caught, Days, Overview, PickedItems, PickedPacks, ProgressPage, Project, Runs } from './oakspire'
 import { Controls, Details, Problems, Questions, Rating, Statuses } from './faq'
-import { download } from './core/oakspire'
+import { download, project } from './core/oakspire'
 import { design } from './sheet'
 import { Chest, Health, Leveling, Present, Shop } from './sims'
 
@@ -35,9 +35,9 @@ function render(path: string): { page: Page; title: string; view: React.ReactNod
     return { page: 'stats', title: statsTab(path) ?? 'Stats', view: View ? <View /> : <StatsHome /> }
   }
   if (first === 'oakspire') {
-    const View = { items: PickedItems, packs: PickedPacks, days: Days, progress: ProgressPage, runs: Runs, download: Caught }[second]
+    const View = { items: PickedItems, packs: PickedPacks, days: Days, progress: ProgressPage, runs: Runs, download: Caught, about: Project }[second]
     if (second && !View) return missing('oakspire')
-    return { page: 'oakspire', title: section('oakspire').links.find(link => link.path === path)?.name ?? (second && download.title) ?? 'Oakspire', view: View ? <View /> : <Overview /> }
+    return { page: 'oakspire', title: section('oakspire').links.find(link => link.path === path)?.name ?? [download, project].find(page => page.path === path)?.title ?? 'Oakspire', view: View ? <View /> : <Overview /> }
   }
   if (first === 'faq') {
     const View = { controls: Controls, status: Statuses, rating: Rating, help: Problems, details: Details }[second]

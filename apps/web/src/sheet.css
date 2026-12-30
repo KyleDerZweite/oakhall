@@ -387,6 +387,8 @@
 .sheet .cells .group [aria-expanded=false] svg {rotate:-90deg}
 .sheet .cells .group small {font-weight:400;font-size:15px;color:var(--dim)}
 
+.sheet .cells[aria-label=Project] h2 {font-size:18px;white-space:normal}
+
 /* FAQ */
 .sheet kbd {display:inline-block;white-space:nowrap}
 .sheet .faq-bar .choice button {font-weight:400}
@@ -456,10 +458,10 @@
 .sheet .with-icon {display:inline-flex;align-items:center;gap:6px}
 .sheet .with-icon img,.sheet .totals dt img {width:18px;height:18px;object-fit:contain}
 .sheet .totals dt img {display:inline;margin-right:6px;vertical-align:-3px}
-.sheet .profile a {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);color:var(--accent)}
-.sheet .profile a+a {margin-top:8px}
+.sheet .profile a:not(.hint-button) {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);color:var(--accent)}
+.sheet .profile>div>a+a {margin-top:8px}
 .sheet .missing.caught p {max-width:76ch;color:var(--ink);font-size:18px}
-.sheet .caught .open {width:max-content}
+.sheet .caught .open {display:inline-flex;align-items:center;gap:4px;width:max-content}
 .sheet .profile a:hover {background:var(--hover)}
 .sheet .profile a svg {width:15px;height:15px}
 .sheet .cells[aria-label=Builds] .faces {flex-wrap:nowrap}
@@ -471,7 +473,10 @@
 .sheet .hint-button:is(:hover,[aria-expanded=true]) {background:var(--hover);color:var(--ink)}
 .sheet .hint-panel {position:absolute;z-index:40;left:0;top:100%;padding-top:4px}
 .sheet .hint-panel:empty {display:none}
-.sheet .hint-panel p {width:max-content;max-width:min(320px,60vw);padding:8px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);line-height:1.4;box-shadow:0 18px 50px #000a}
+.sheet .hint-card {display:grid;gap:8px;width:300px;padding:12px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);line-height:1.4;box-shadow:0 18px 50px #000a}
+.sheet .hint-card b {font-size:20px;line-height:1.2}
+.sheet .hint-card small {font-size:15px;color:var(--dim)}
+.sheet .profile .hint-card a {justify-content:flex-start;min-height:0;margin:0 -16px -12px;padding:10px 16px;border-width:1px 0 0}
 .sheet main .cells {border-left:0;border-top:0}
 .sheet main :is(.two,.after,.rolls) {gap:16px 24px;margin:0;align-items:stretch}
 .sheet main :is(.two,.after,.rolls)>section {min-width:0;background:var(--back)}
@@ -682,8 +687,7 @@
   .sheet .faq dl>div {display:block}
   .sheet .profile .hint-box {position:static}
   .sheet .profile .profile-name {position:relative}
-  .sheet .profile .hint-panel {left:auto;right:0;width:min(320px,calc(100vw - 24px));max-width:none}
-  .sheet .profile .hint-panel p {width:auto;max-width:none}
+  .sheet .profile .hint-panel {left:auto;right:0}
   .sheet .faq dt {display:block}
   .sheet .faq dt i {display:none}
   .sheet .faq dt a {display:block;padding:12px 12px 0;border:0}

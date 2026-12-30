@@ -29,6 +29,7 @@ comes second, checking a number third.
 | `/oakspire/days/` | How strong is it on each day of a run? |
 | `/oakspire/progress/` | Does it get better from date to date and version to version? |
 | `/oakspire/runs/` | How did each run end, and with which tower? |
+| `/oakspire/about/` | What is this project, and is it allowed? Unlisted, behind the **?** on the profile card. |
 | `/oakspire/download/` | Can I have the bot? No. A joke page behind **Download bot**, not in the menus. |
 | `/exchange/` | What will the custom 1v1 exchange do, and can I use it yet? |
 | `/faq/` | How does this rule of the game work? |
@@ -38,7 +39,7 @@ comes second, checking a number third.
 | Any other address | Where can I go from here? |
 
 Exchange is a single page without a dropdown until it has more to offer. Its texts are in
-`core/plans.ts`. The Oakspire pages show player stats. The **?** and `/oakspire/download/` say that it is an AI
+`core/plans.ts`. The Oakspire pages show player stats. `/oakspire/about/` says that it is an AI
 with permission from the developer. It plays the same way
 in Casual and Ranked, so items, packs and run days count both. Totals, progress and the run list tell them
 apart, because opponents differ. Until there are real
