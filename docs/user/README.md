@@ -144,7 +144,7 @@ Short answers to common questions about the game. Pick a topic or type in the fi
 (`Ctrl+K`) finds the questions too. Click a question to get a link to it.
 **Controls** lists the shortcuts, **Status effects** compares effects at 1x and 2x speed, and **Ranked rating** shows
 how much rating each result gives. **Troubleshooting** covers common problems, and **Fine details** covers exact timings.
-Each page shows the game version it was checked for.
+Each page shows the game version it is for.
 
 ## Exchange
 

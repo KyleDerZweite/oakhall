@@ -1,7 +1,7 @@
 import { entries, type Entry } from './data'
 
-/** The game version the answers were checked for. Change it only after another check. */
-export const checked = 'v0.6.5.6'
+/** The game version the answers are for. Change it only after going through them again. */
+export const writtenFor = 'v0.6.5.6'
 
 /** `[Ink]` links to the wiki entry with that name, and a backtick pair marks a key. */
 export type Part = string | { key: string } | { entry: Entry }
@@ -30,9 +30,9 @@ export const questions: Question[] = [
 
   { id: 'ink', topic: topics[1], question: 'What is Ink for?', answer: '[Ink] sets the cooldown of an item to 100 seconds. This gives its Start of Combat or scaling effects time to build up.', list: ['Ink [Nightfall], scale it with [Dark Necklace], then use a 3-star [Dream Catcher] to set its cooldown to 1 second. [Dark Orb] can trigger it too.', 'On an empty slot, Ink removes the slot buff.'], also: 'cooldown 100' },
   { id: 'multicast', topic: topics[1], question: 'How does Multicast work?', answer: 'Each trigger casts 1 + Multicast times. There is no luck involved and no cap.', list: ['Casts follow each other every 0.1 s, or every 0.05 s at 2x.', 'The number of casts is set when the item triggers. Its cooldown keeps running.', 'An item stops immediately when its charges run out.'], also: 'queue casts' },
-  { id: 'soc', topic: topics[1], question: 'What is SoC?', answer: 'Start of Combat. These effects trigger once when a fight begins.', list: ['A [Night Slot] triggers them twice, and [Nightquill] adds one more trigger.', '[Dark Necklace] triggers them again during the fight.'], also: 'start of combat' },
+  { id: 'soc', topic: topics[1], question: 'What is SoC?', answer: 'Start of Combat. These effects trigger once when a fight begins.', list: ['A [Night Slot] triggers them twice, and [Nightquill] adds 1, 2, 3 or 6 more triggers at 0 to 3 stars.', '[Dark Necklace] triggers them again during the fight.'], also: 'start of combat' },
   { id: 'cooldown', topic: topics[1], question: 'Why did I lose with a faster cooldown?', answer: 'Bows and other ranged items shoot projectiles that need time to land. Melee and Magic hit instantly.', also: 'projectile bow ranged' },
-  { id: 'crit', topic: topics[1], question: 'What does Crit over 100% do?', answer: 'Every hit is already a Crit at 100%, but some items still use the extra Crit.', list: ['[Warhorn] turns it into bonus damage: 1, 2, 4 or 6 times the Crit chance at 0 to 3 stars.', "[M'Arrow] gains 1, 2, 3 or 3 Multicast per full 50% Crit chance.", '[Dragonbone] and [Draconic Spear] use it too.'], also: 'critical cap' },
+  { id: 'crit', topic: topics[1], question: 'What does Crit over 100% do?', answer: 'Every hit is already a Crit at 100%, but some items still use the extra Crit.', list: ['[Warhorn] turns it into bonus damage for the fight: 1, 2, 4 or 6 times the Crit chance at 0 to 3 stars.', "[M'Arrow] gains 1, 2, 3 or 3 Multicast per full 50% Crit chance.", '[Dragonbone] and [Draconic Spear] use it too.'], also: 'critical cap' },
 
   { id: '3-star', topic: topics[2], question: 'How do I get a 3-star item?', answer: 'There are three ways to upgrade a 2-star item.', list: [
     '[Crownforge Brew]: use it on the item. Of all Lucky Shops, 4% offer it before day 8, about 3% on days 8 to 11, and about 6% from day 12. A random potion is this brew in 1 of 500 cases.',
@@ -73,7 +73,7 @@ export const statuses: Status[] = [
   { name: 'Bleed', icon: 'bleed', path: '/wiki/effect/bleed/', does: 'Adds its stacks to every hit that deals damage.', normal: 'On hit', double: 'On hit', shield: 'Blocked', stacks: 'Stay' },
   { name: 'Shock', icon: 'shock', path: '/wiki/effect/shock/', does: 'Deals your Shock Damage, which starts at 20.', normal: 'Every 1 s', double: 'Every 0.5 s', shield: 'Blocked', stacks: 'Lose 1 per tick' },
   { name: 'Freeze', does: 'Pauses the cooldown of an item. Cannot be cleansed.', normal: 'For 2 s', double: 'For 2 s, or 1 s if already frozen', shield: 'No effect', stacks: 'Restarts, does not stack' },
-  { name: 'Shield', icon: 'block', does: 'Takes damage before HP.', normal: '', double: '', shield: '', stacks: 'Stay, no cap' },
+  { name: 'Shield', icon: 'block', does: 'Takes damage before HP.', normal: '', double: '', shield: '', stacks: 'Stays, no cap' },
   { name: 'Lifesteal', icon: 'lifesteal', path: '/wiki/effect/lifesteal/', does: 'Heals half of the damage of a hit, Bleed included, rounded up.', normal: 'On hit', double: 'On hit', shield: '', stacks: '' },
   { name: 'Cleanse', does: 'Removes Burn first, then Poison, Bleed and Shock.', normal: '', double: '', shield: '', stacks: '' },
 ]
@@ -102,7 +102,7 @@ export const modifiers: Note[] = [
   { title: 'Random packs', text: '+20%.' },
   { title: 'Random perks', text: '+20%. You need to unlock the perks first.' },
   { title: 'Stronger enemies', text: 'If their average rating is 500 or more above yours, you gain 20% more and lose 20% less.' },
-  { title: 'Weaker enemies', text: 'If it is 500 or more below yours, you gain 20% less and lose 20% more.' },
+  { title: 'Weaker enemies', text: 'If their average rating is 500 or more below yours, you gain 20% less and lose 20% more.' },
 ]
 export const problems: Note[] = [
   { title: 'Connection errors', text: 'Update Steam, try it without a VPN or proxy, and allow Oaken Tower.exe in your firewall.' },

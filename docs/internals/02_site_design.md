@@ -101,7 +101,7 @@ the row number strip on the left, and dark gaps separate the blocks.
 - Pages have no intro sentences or footnotes. Explain a number in the formula bar and an
   assumption in `core/run/rules.ts`. A short notice in the bottom bar links to those rules.
 - The FAQ texts are in `core/faq.ts`. `[Ink]` links to the wiki entry with that name, and backticks mark a key.
-  Check the answers against oakentower-rs when the game changes, then raise `checked`. The rating table, the
+  Check the answers against oakentower-rs when the game changes, then raise `writtenFor`. The rating table, the
   shortcuts and the troubleshooting tips are not in oakentower-rs.
 - There is one search, `core/command.tsx`. Pages add filters, not a second search.
 - Rarities use their color and packs their tag everywhere, also in dropdowns.
