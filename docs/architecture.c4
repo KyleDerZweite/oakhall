@@ -82,6 +82,7 @@ model {
     combat.batch -> runtime.client 'Fight and trace requests'
     combat.search -> runtime.client 'Placement blocks'
     combat.state -> runtime.client 'Build codes'
+    pages.stats -> runtime.client 'Reward chances'
     pages.sims -> runtime.client 'Run and health requests'
     combat.state -> pages.combat 'Towers and results'
     pages -> dist 'Static build'

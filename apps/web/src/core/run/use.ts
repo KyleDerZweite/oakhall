@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { call, helpers, SimulatorError, type Call, type Api, type Entry, type ShopSearch } from '@oakhall/simulator'
+import { averageHalf, chestLoot, everyPack, presentLoot } from './loot'
 
 /** Loads something from the simulator. The last value stays until the new one is there, marked as old. */
 export function useAsync<T>(key: string | null, load: () => Promise<T>) {
@@ -13,6 +14,12 @@ export function useAsync<T>(key: string | null, load: () => Promise<T>) {
   return { value: state.value, error: state.key === key ? state.error : undefined, old: state.key !== key }
 }
 export const useCall = <E extends Entry>(entry: E, request: Api[E][0]) => useAsync(entry + JSON.stringify(request), () => call(entry, request))
+
+/** Average half price of an offer in each chest and present, by the ID of its wiki entry. */
+export const useHalves = () => useAsync('halves', async () => new Map(await Promise.all([...chestLoot, ...presentLoot].map(async ({ id, container }) => {
+  const { rewards } = await call('loot.chances', { container, setup: { packs: everyPack, treasure_perk: false } })
+  return [container.kind === 'chest' ? `${id}-chest` : id, averageHalf(rewards)] as const
+}))))
 
 export const tries = 1000
 const block = 50

@@ -6,6 +6,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { ChevronDown, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ExternalLink, Pause, Play } from 'lucide-react'
 import { actions,difference,keyOf,oakOrderInUse,runs,sideName,team,type OakOrder,type Order,type Placed,type Result } from './core/combat'
 import { emptyQuery, isLoot, rate, kindName, tags, ability, chance, entries, find, holders, items, kinds, label, number, packs, pathOf, pool, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, version, worth, type Entry, type Item, type Kind } from './core/data'
+import { useHalves } from './core/run/use'
 import type { Design } from './core/design'
 import {
 abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,GameCode,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Palette,RunButton,
@@ -646,7 +647,14 @@ function Packs() {
 }
 function Rewards() {
   const { rows, picker } = useRewards()
-  return <><div className="toolbar"><h1>Rewards</h1>{picker}</div><Cells name="Rewards" cols={lootCols} rows={rows} id={row => row.entry.id} first="each" /></>
+  const { value: halves, error } = useHalves()
+  const cols = useMemo((): Col<LootRow>[] => [...lootCols.slice(0, -1).map(col => ['offers', 'size'].includes(col.key) ? { ...col, type: 'extra' } : col), // Small screens leave these two out, so that the prices fit.
+    { key: 'price', head: 'Price', low: true, value: row => row.entry.cost, cell: row => row.entry.cost === undefined ? '' : <Gold value={row.entry.cost} />, fx: row => `${row.entry.name} costs ${row.entry.cost} gold in the shop.` },
+    { key: 'half', head: 'Avg half price', title: 'Average of half the price of each reward', value: row => halves?.get(row.entry.id), cell: row => { const value = halves?.get(row.entry.id); return value === undefined ? '' : <Gold value={value} /> },
+      fx: row => `= AVERAGE(price / 2) = ${number(halves?.get(row.entry.id) ?? 0, 1)} gold per reward in ${row.entry.name}, weighted by estimated chance. Items sell for half their price, rounded up. Potions and candies cannot be sold, but count the same way.` },
+    lootCols.at(-1)!,
+  ], [halves])
+  return <><div className="toolbar"><h1>Rewards</h1>{picker}{error && <p role="alert">The average half prices could not be loaded: {error.message}</p>}</div><Cells name="Rewards" cols={cols} rows={rows} id={row => row.entry.id} first="each" /></>
 }
 function Accuracy() {
   return <><Head title="Simulator accuracy" text={`${number(overall.exact)} of ${number(overall.count)} recordings reproduced exactly`} />
