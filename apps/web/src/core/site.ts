@@ -57,6 +57,7 @@ export const elsewhere = [
   { name: 'Oaken Tower Discord', url: 'https://discord.gg/ahwc23Nj9n', text: 'Official Discord server', image: '/links/discord.svg' },
   { name: 'oaken.gg', url: 'https://www.oaken.gg', text: 'Community builds', image: '/links/oaken-gg.png' },
   { name: 'Oaken Tower Wiki', url: 'https://oakentower.wiki.gg', text: 'Items and mechanics', image: '/links/wiki-gg.svg' },
+  { name: 'Oakdle', url: 'https://www.oakdle.com', text: 'Daily guessing game', image: '/links/oakdle.png' },
 ]
 /** Pages of the studio that makes the game. */
 export const developer = [

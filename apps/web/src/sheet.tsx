@@ -334,7 +334,7 @@ function Home() {
     {results.map(([label, count], n) => <At key={label} at={`K${15 + n}:S${15 + n}`} type="accuracy" say={`${label}: ${number(count)}`}>{label}<b>{number(count)}</b></At>)}
 
     <At at="A24:C24" type="heading"><h2>{elsewhereTitle}</h2></At>
-    {elsewhere.map(({ name, url, text, image }, n) => <At key={url} at={['D24:I24', 'K24:N24', 'O24:S24'][n]} type="link" href={url} say={`${text}. Opens in a new tab.`}><img src={image} alt="" /><b>{name}</b><small>{text}</small><ExternalLink aria-label="Opens in a new tab" /></At>)}
+    {elsewhere.map(({ name, url, text, image }, n) => <At key={url} at={['D24:G24', 'H24:I24', 'K24:O24', 'P24:S24'][n]} type="link" href={url} say={`${text}. Opens in a new tab.`}><img src={image} alt="" /><b>{name}</b><small>{text}</small><ExternalLink aria-label="Opens in a new tab" /></At>)}
   </div>
 }
 
