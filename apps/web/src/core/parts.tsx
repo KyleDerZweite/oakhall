@@ -375,7 +375,7 @@ export const about = [
   { title: 'Item order', text: 'At the selected speed, short simulations narrow the field. Longer simulations compare the finalists with your current order. The search can miss an order that is almost as good or slightly better. Against a rival, win rate comes first and average HP lead breaks ties. Against the Oak, there are two goals: damage in the first 30 s of game time (15 s at 2x), and total damage until your tower falls. Both count all HP the Oak loses, including Sudden Death.' },
   { title: 'Build codes', text: 'A code does not include the day. Check the estimate before you fight. Wild Magic needs the active packs for the run.' },
   { title: 'Accuracy', text: `Simulator accuracy compares the best replay with each recorded fight.` },
-  { title: 'Not here', text: 'No tier lists or player statistics. We have no data on other players.' },
+  { title: 'Not here', text: 'No tier lists and no statistics about other players. We have no data on them.' },
 ]
 
 /** The towers as plain pictures, for previews. */

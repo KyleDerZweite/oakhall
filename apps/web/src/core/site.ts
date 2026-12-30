@@ -51,6 +51,14 @@ export const elsewhere = [
   { name: 'oaken.gg', url: 'https://www.oaken.gg', text: 'Community builds', image: '/links/oaken-gg.png' },
   { name: 'Oaken Tower Wiki', url: 'https://oakentower.wiki.gg', text: 'Items and mechanics', image: '/links/wiki-gg.svg' },
 ]
+/** Pages of the studio that makes the game. */
+export const developer = [
+  { name: 'Website', url: 'https://www.bocarystudios.com/', image: '/links/bocary-studios.png' },
+  { name: 'Steam', url: 'https://store.steampowered.com/developer/bocarystudios', image: '/links/steam.svg' },
+  { name: 'YouTube', url: 'https://www.youtube.com/@Bocary_', image: '/links/youtube.svg' },
+  { name: 'X', url: 'https://x.com/BocaryStudios', image: '/links/x.svg' },
+  { name: 'itch.io', url: 'https://bocary.itch.io/', image: '/links/itch-io.svg' },
+]
 /** Legal pages of the operator. They cover the subdomains too and are in German. */
 export const legal = [
   { name: 'Impressum', url: 'https://kylehub.dev/impressum/' },

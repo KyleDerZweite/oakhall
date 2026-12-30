@@ -7,6 +7,9 @@ export type Item = {
   aliases?: string[]; availability: string; abilities: Record<string, string | undefined>; star_stats: Record<string, Stats>
 }
 export const { version, revision } = catalog
+const uiIcons = new Set<string>(catalog.ui)
+/** An icon from the game's interface, or nothing if the catalog does not have it. */
+export const uiIcon = (name: string) => uiIcons.has(name) ? `/sprites/ui/${name}.webp` : undefined
 export const sourceUrl = 'https://github.com/KyleDerZweite/oakentower-rs/tree/' + revision
 export const items = catalog.items as unknown as Item[]
 // Shards give an amount the catalog does not know. Their text has a placeholder for it.

@@ -7,8 +7,8 @@ export const oakspire = {
   image: '/oakspire.webp',
   empty: 'No data',
 }
-/** Icons of the ranks by name. The catalog has none yet, so ranks show only their name. */
-export const rankIcons: Record<string, string | undefined> = {}
+/** Name of the flag of a rank in the catalog, such as `rank_gold`. */
+export const rankIcon = (rank: string) => 'rank_' + rank.toLowerCase()
 
 export type RunMode = 'casual' | 'ranked'
 /** Runs that share something, such as an item, and how many of them were won. */

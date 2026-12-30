@@ -20,7 +20,7 @@ import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
 import { rules, statusText } from './core/run/rules'
 import { exchange, soon } from './core/plans'
-import { elsewhere,elsewhereTitle,legal,repositoryUrl,section,sections } from './core/site'
+import { developer,elsewhere,elsewhereTitle,legal,repositoryUrl,section,sections } from './core/site'
 
 /* Every number on the site can explain itself: `fx` marks it, the formula bar in the frame shows the text. */
 export const fx = (ref: string, text: string) => ({ 'data-ref': ref, 'data-fx': text })
@@ -684,8 +684,9 @@ function Quirks() {
 }
 const credits = <span id="credits" className="inline-links">Site: <a href={repositoryUrl} target="_blank" rel="noreferrer">oakhall</a>. Data and simulator: <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>. Catalog contributions: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
 const links = <span className="inline-links">{elsewhere.map(({ name, url, text, image }) => <Fragment key={url}><img src={image} alt="" /> <a href={url} target="_blank" rel="noreferrer">{name}</a>: {text}. </Fragment>)}Oakhall is an independent project.</span>
+const studio = <span className="inline-links studio">Bocary Studios makes Oaken Tower.{developer.map(({ name, url, image }) => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={image} alt="" />{name}</a>)}</span>
 const legalLinks = <span className="inline-links">{legal.map(({ name, url }, n) => <Fragment key={url}>{n > 0 && ', '}<a href={url}>{name}</a></Fragment>)} (in German)</span>
-const About = () => <><Head title="Method and limits" /><Cells name="Method" rows={[...about, { title: elsewhereTitle, text: links }, { title: 'Credits', text: credits }, { title: 'Legal', text: legalLinks }]} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Details', type: 'wrap', cell: row => row.text }]} />
+const About = () => <><Head title="Method and limits" /><Cells name="Method" rows={[...about, { title: 'Game developer', text: studio }, { title: elsewhereTitle, text: links }, { title: 'Credits', text: credits }, { title: 'Legal', text: legalLinks }]} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Details', type: 'wrap', cell: row => row.text }]} />
   <h2 className="title" id="rules">What is known and what we assume</h2><Cells name="Rules" rows={rules} id={row => row.name + row.text} cols={[{ key: 'page', head: 'Page', cell: row => <a className="open" href={row.path}>{row.page}</a> }, { key: 'name', head: 'Topic', cell: row => row.name }, { key: 'status', head: 'Status', cell: row => <span className="verdict" data-status={row.status}><i />{statusText[row.status]}</span> }, { key: 'text', head: 'Rule', type: 'wrap', cell: row => row.text }]} /></>
 
 /** A page that has no function yet, only its plan. */

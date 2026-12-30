@@ -83,11 +83,12 @@ try {
     }
   }
   mkdirSync(join(next, 'ui'))
-  for (const name of readdirSync(join(stage, 'data/ui')).filter(name => name.endsWith('.webp'))) {
+  const ui = readdirSync(join(stage, 'data/ui')).filter(name => name.endsWith('.webp')).sort()
+  for (const name of ui) {
     copyFileSync(join(stage, 'data/ui', name), join(next, 'ui', name))
   }
   writeFileSync(join(stage, 'catalog.json'), JSON.stringify({
-    version, revision, items, effects, encounters, packs, perks, potions, slots, chests, presents, candy,
+    version, revision, ui: ui.map(name => name.slice(0, -'.webp'.length)), items, effects, encounters, packs, perks, potions, slots, chests, presents, candy,
   }))
   mkdirSync(resolve(sprites, '..'), { recursive: true })
   const previous = join(output, 'previous-sprites')
