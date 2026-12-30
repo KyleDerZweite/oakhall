@@ -1,0 +1,7 @@
+---
+import Layout from '../Layout.astro'
+import { exchange, soon } from '../core/plans'
+import { section } from '../core/site'
+const { name, text } = section('exchange')
+---
+<Layout title={name} description={text}><h1>{name}: custom 1v1</h1><p>{soon}</p>{exchange.map(({ title, text }) => <><h2>{title}</h2><p>{text}</p></>)}</Layout>

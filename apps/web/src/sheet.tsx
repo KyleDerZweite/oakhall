@@ -18,6 +18,7 @@ import accuracy, { health } from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
 import { rules, statusText } from './core/run/rules'
+import { exchange, player, soon } from './core/plans'
 import { elsewhere,elsewhereTitle,legal,repositoryUrl,section,sections } from './core/site'
 
 /* Every number on the site can explain itself: `fx` marks it, the formula bar in the frame shows the text. */
@@ -143,13 +144,13 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
     if (tab) bar.current!.scrollLeft = tab.offsetLeft - bar.current!.offsetLeft - (bar.current!.clientWidth - tab.offsetWidth) / 2
   }, [path])
   const group = page === 'home' ? null : section(page === 'about' ? 'stats' : page)
-  const tabs = group ? [{ name: 'Overview', path: group.path }, ...group.links] : [{ name: 'Home', path: '/' }, ...sections]
+  const tabs = group?.links.length ? [{ name: 'Overview', path: group.path }, ...group.links] : [{ name: 'Home', path: '/' }, ...sections]
   return <>
     <div className="top" data-small={scrolled || undefined} data-bare={!now || undefined}><header className="ribbon"><a className="logo" href="/"><img src="/logo.webp" alt="" /><span>Oakhall</span></a><Menu page={page} path={path} />
       {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}<SearchButton /></header></div>
     <main ref={main} onPointerOver={event => event.pointerType === 'mouse' && point(cellOf(event.target))} onPointerLeave={() => point(null)} onFocus={event => { const cell = cellOf(event.target); if (cell) { hold(cell); point(null) } }}
       onClick={event => { const cell = cellOf(event.target); if (cell) { hold(cell); if (!(event.target as Element).closest('a,button') && cell.tabIndex < 0) cell.focus({ preventScroll: true }) } }} onKeyDown={walk}>{children}</main>
-    <nav className="tabs" aria-label={group ? `Pages in ${group.name}` : 'Sections'}><div ref={bar}>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div>{notices[path] && <a className="notice" href="/about/#rules">{notices[path]}</a>}<a href="/about/#credits">Game {version}, © Bocary</a>{legal.map(({ name, url }) => <a key={url} className="legal" href={url}>{name}</a>)}</nav>
+    <nav className="tabs" aria-label={group?.links.length ? `Pages in ${group.name}` : 'Sections'}><div ref={bar}>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group?.links.length && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div>{notices[path] && <a className="notice" href="/about/#rules">{notices[path]}</a>}<a href="/about/#credits">Game {version}, © Bocary</a>{legal.map(({ name, url }) => <a key={url} className="legal" href={url}>{name}</a>)}</nav>
   </>
 }
 
@@ -679,8 +680,13 @@ const legalLinks = <span className="inline-links">{legal.map(({ name, url }, n) 
 const About = () => <><Head title="Method and limits" /><Cells name="Method" rows={[...about, { title: elsewhereTitle, text: links }, { title: 'Credits', text: credits }, { title: 'Legal', text: legalLinks }]} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Details', type: 'wrap', cell: row => row.text }]} />
   <h2 className="title" id="rules">What is known and what we assume</h2><Cells name="Rules" rows={rules} id={row => row.name + row.text} cols={[{ key: 'page', head: 'Page', cell: row => <a className="open" href={row.path}>{row.page}</a> }, { key: 'name', head: 'Topic', cell: row => row.name }, { key: 'status', head: 'Status', cell: row => <span className="verdict" data-status={row.status}><i />{statusText[row.status]}</span> }, { key: 'text', head: 'Rule', type: 'wrap', cell: row => row.text }]} /></>
 
+/** A page that has no function yet, only its plan. */
+const Plan = ({ title, rows }: { title: string; rows: { title: string; text: string }[] }) => <><Head title={title} text={soon} /><Cells name="Plan" rows={rows} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Plan', type: 'wrap', cell: row => row.text }]} /></>
+const Labs = () => <Plan title="AI player" rows={player} />
+const Exchange = () => <Plan title="Custom 1v1" rows={exchange} />
+
 /** The answer of a spreadsheet to an address that does not exist. */
 const Missing: Design['Missing'] = ({ path }) => <><Head title="Page not found" />
   <div className="missing"><strong {...fx('Missing!A1', `= ${path}. There is no page at this address.`)}>#REF!</strong><p>There is no page at {path}</p></div>
-  <h2 className="title">Where to go next</h2><ul className="start-row">{sections.map((each, n) => <li key={each.id}><a href={each.path}><img src={['/sprites/ui/melee_damage.webp', '/sprites/potions/wrath_potion.webp', '/sprites/ui/crit.webp'][n]} alt="" /><b>{each.name}</b><span>{each.text}</span></a></li>)}</ul></>
-export const design: Design = { Missing, Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Packs, Rewards, Accuracy, Quirks, About }
+  <h2 className="title">Where to go next</h2><ul className="start-row more-sims">{sections.map(each => <li key={each.id}><a href={each.path}><img src={each.image} alt="" /><b>{each.name}</b><span>{each.text}</span></a></li>)}</ul></>
+export const design: Design = { Missing, Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Packs, Rewards, Accuracy, Quirks, Labs, Exchange, About }

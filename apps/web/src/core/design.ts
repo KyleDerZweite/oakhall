@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Entry,Kind } from './data'
 
-export type Page = 'home' | 'sim' | 'wiki' | 'stats' | 'about'
+export type Page = 'home' | 'sim' | 'wiki' | 'stats' | 'labs' | 'exchange' | 'about'
 /** The frame and every page of the site. */
 export type Design = {
   /** Header with the menu, and the page inside <main>. `path` is the current URL path. */
@@ -34,6 +34,10 @@ export type Design = {
   Accuracy: () => ReactNode
   /** /stats/quirks/ */
   Quirks: () => ReactNode
+  /** /labs/ */
+  Labs: () => ReactNode
+  /** /exchange/ */
+  Exchange: () => ReactNode
   /** /about/ */
   About: () => ReactNode
 }
