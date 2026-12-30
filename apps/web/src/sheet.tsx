@@ -12,14 +12,13 @@ import {
 abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,GameCode,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Palette,RunButton,
 ShopSlider,SlotButton,StartLink,starts,starOptions,supportText,Tools,TowerStats,useFirstRun,useOdds,useQuirks,useResult,useRewards,useStar,useWiki,vitals,waitText,type LootRow,
 } from './core/parts'
-import { Picker, Choice, Face, Hint, SeedBox, Tag } from './core/ui'
+import { Picker, Choice, Face, SeedBox, Tag } from './core/ui'
 import { oakFights } from '@oakhall/simulator'
 import { bands, breakdown, groups, overall, results, type Bands } from './core/accuracy'
 import accuracy, { health } from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
 import { Menu } from './core/menu'
 import { rules, statusText } from './core/run/rules'
-import { oakspire } from './core/labs'
 import { exchange, soon } from './core/plans'
 import { elsewhere,elsewhereTitle,legal,repositoryUrl,section,sections } from './core/site'
 
@@ -40,7 +39,7 @@ export type Col<T> = {
 /** Splits a table into groups. A row can be in several, such as an item with two tags. */
 type Grouping<T> = { name: string; order: string[]; keys: (row: T) => string[]; head: (key: string) => ReactNode }
 /** A spreadsheet with column letters, row numbers, sortable numbers and bars inside the cells. */
-export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group }: { group?: Grouping<T>; name: string; cols: Col<T>[]; rows: T[]; id: (row: T) => string; mark?: (row: T) => boolean; first?: string | null; rare?: (row: T) => string | undefined }) {
+export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group, empty }: { group?: Grouping<T>; /** Takes the place of the rows when there are none. */ empty?: string; name: string; cols: Col<T>[]; rows: T[]; id: (row: T) => string; mark?: (row: T) => boolean; first?: string | null; rare?: (row: T) => string | undefined }) {
   const [sort, setSort] = useState<{ key: string; up: boolean } | null>(first ? { key: first, up: false } : null)
   const by = cols.find(col => col.key === sort?.key)
   const list = useMemo(() => !by?.value ? rows : [...rows].sort((a, b) => {
@@ -83,7 +82,7 @@ export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group
       const value = col.value?.(row)
       return <td key={col.key} data-type={col.type} data-num={col.value ? true : undefined} data-bar={col.bar && value ? true : undefined} style={col.bar && value ? share(value / top[n]) : undefined}
         {...(col.fx && (!col.value || value !== undefined) ? spot(`${name}!${letter(n)}${at + r + (key === null ? 0 : 1)}`, col.fx(row)) : {})}>{col.cell(row)}</td>
-    })}</tr>)}</Fragment>)}</tbody></table></div>
+    })}</tr>)}</Fragment>)}{empty && !rows.length && <tr><td className="row-number" aria-hidden /><td className="dim" colSpan={cols.length}>{empty}</td></tr>}</tbody></table></div>
 }
 
 /** Moves between cells with the arrow keys, like any spreadsheet. */
@@ -691,12 +690,10 @@ const About = () => <><Head title="Method and limits" /><Cells name="Method" row
 
 /** A page that has no function yet, only its plan. */
 const Plan = ({ title, rows }: { title: string; rows: { title: string; text: string }[] }) => <><Head title={title} text={soon} /><Cells name="Plan" rows={rows} id={row => row.title} cols={[{ key: 'title', head: 'Topic', type: 'question', cell: row => <h2>{row.title}</h2> }, { key: 'text', head: 'Plan', type: 'wrap', cell: row => row.text }]} /></>
-const Labs = () => <><header className="head"><div className="named"><h1>{oakspire.name}</h1><Hint label={`About ${oakspire.name}`}>{oakspire.about}</Hint></div><a href={oakspire.steam} target="_blank" rel="noreferrer">Steam <ExternalLink /></a></header>
-  <h2 className="title">{oakspire.stats}</h2><p className="none">{oakspire.empty}</p></>
 const Exchange = () => <Plan title="Custom 1v1" rows={exchange} />
 
 /** The answer of a spreadsheet to an address that does not exist. */
 const Missing: Design['Missing'] = ({ path }) => <><Head title="Page not found" />
   <div className="missing"><strong {...fx('Missing!A1', `= ${path}. There is no page at this address.`)}>#REF!</strong><p>There is no page at {path}</p></div>
   <h2 className="title">Where to go next</h2><ul className="start-row more-sims">{sections.map(each => <li key={each.id}><a href={each.path}><img src={each.image} alt="" /><b>{each.name}</b><span>{each.text}</span></a></li>)}</ul></>
-export const design: Design = { Missing, Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Packs, Rewards, Accuracy, Quirks, Labs, Exchange, About }
+export const design: Design = { Missing, Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Packs, Rewards, Accuracy, Quirks, Exchange, About }

@@ -31,7 +31,8 @@ comes second, checking a number third.
 
 Labs and Exchange are single pages without a dropdown until they have more to offer. Their
 texts are in `core/labs.ts` and `core/plans.ts`. Labs shows only Oakspire and its stats, without
-plans or limits. Every other section has a start page that does something its dropdown cannot do. A
+plans or limits. Without data, every table says so. **Load mock data** fills them with invented runs from
+`core/labs-mock.ts`, and the page and its formula bar call them mock data. Every other section has a start page that does something its dropdown cannot do. A
 dropdown holds links and one live element, such as the current build. Do not
 repeat the page list there. Add new
 pages to `core/site.ts`, so menus and tabs pick them up.

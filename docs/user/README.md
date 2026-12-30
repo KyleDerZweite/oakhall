@@ -126,7 +126,8 @@ can be wrong.
 
 ## Labs and Exchange
 
-- **Labs**: player stats for Oakspire, a side project. There are no recorded runs yet. The **?** next
+- **Labs**: player stats for Oakspire, a side project. There are no recorded runs yet, so the tables are
+  empty. **Load mock data** fills them with fake runs to show what they will look like. The **?** next
   to the name shows who to contact for more info, and **Steam** opens its profile.
 - **Exchange**: a custom 1v1 between two players. It does not work yet. The Oakhall server will pass
   builds between them, so nobody has to copy build codes. The page does not send or store any builds yet.

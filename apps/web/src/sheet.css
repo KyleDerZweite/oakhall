@@ -395,6 +395,17 @@
 .sheet main .head[data-hidden] {position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
 .sheet main .head p {margin:0;font-size:16px}
 .sheet main .head>.named {align-items:center;gap:0}
+.sheet main .labs-bar {border-top:1px solid var(--line)}
+.sheet .labs-bar h2 {font-size:20px;margin-right:8px}
+.sheet .labs-bar .quiet {color:var(--accent)}
+.sheet .labs-bar b {color:var(--outside)}
+.sheet main .labs,.sheet main .labs+.title {border-top:16px solid var(--gap);background-clip:padding-box}
+.sheet main .labs+.title {min-height:54px}
+.sheet .labs .name img {width:35px;height:35px;object-fit:contain}
+.sheet .cells[aria-label=Builds] .faces {flex-wrap:nowrap}
+.sheet .cells[aria-label=Builds] .faces :is(a,img) {flex:none}
+.sheet .cells .open:has(svg) {display:inline-flex;align-items:center;gap:4px;color:var(--accent)}
+.sheet .cells .open svg {width:15px;height:15px}
 .sheet .hint-box {position:relative;display:flex}
 .sheet .hint-button {display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--line);background:var(--back);color:var(--dim);font:700 15px/1 var(--body)}
 .sheet .hint-button:is(:hover,[aria-expanded=true]) {background:var(--hover);color:var(--ink)}
@@ -622,6 +633,7 @@
   .sheet .sim .spread .columns {min-width:max(100%,calc(var(--n,16) * 52px));margin:0}
   .sheet .offers {grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:8px}
   .sheet .totals {flex-wrap:wrap}
+  .sheet .labs-bar+.totals div {flex-basis:34%}
   .sheet .loot {grid-template-columns:1fr}
   .sheet .loot .offer {grid-template-columns:56px 1fr;height:100px;padding:8px 12px}
   .sheet .loot .offer img {width:52px;height:52px}

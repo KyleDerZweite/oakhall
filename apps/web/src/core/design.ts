@@ -34,8 +34,6 @@ export type Design = {
   Accuracy: () => ReactNode
   /** /stats/quirks/ */
   Quirks: () => ReactNode
-  /** /labs/ */
-  Labs: () => ReactNode
   /** /exchange/ */
   Exchange: () => ReactNode
   /** /about/ */
