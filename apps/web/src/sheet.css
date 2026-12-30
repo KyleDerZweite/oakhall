@@ -186,6 +186,7 @@
 .sheet .block[data-type=heading]>a {margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-size:16px}
 .sheet .block[data-type=heading] svg {width:15px;height:15px}
 .sheet .block .choice {border-block:0}
+@media (min-width:901px) {.sheet .block .choice {flex-wrap:nowrap} .sheet .block[data-type=heading]>:is(h2,.choice,a) {flex:none}}
 .sheet .block .choice button {min-height:32px}
 .sheet .block[data-type=kind] {display:grid;grid-template-columns:40px 1fr;gap:0 8px;align-content:center;padding:0 12px}
 .sheet .block[data-type=kind] img {width:40px;height:40px;grid-row:1/3}
@@ -271,7 +272,7 @@
 .sheet .plot .quiet svg {width:15px}
 .sheet [data-old] :is(.plot,.cells,.ending) {opacity:.45}
 .sheet .report {display:grid;gap:16px}
-.sheet .loadouts {display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.sheet .loadouts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
 .sheet .loadout {min-width:0}
 .sheet .loadout .cells :is(td,th) {height:35px;padding:0 8px}
 .sheet .loadout .name {gap:8px}
@@ -688,6 +689,15 @@
 .sheet :is(td,.block)[data-active]:after {content:"";position:absolute;right:-3px;bottom:-3px;width:7px;height:7px;background:var(--accent);border:1px solid var(--back)}
 
 @media (min-width:901px) and (max-width:1100px) {.sheet .logo span {display:none}}
+@media (min-width:901px) and (max-width:1400px) {
+  .sheet .block[data-type=heading] {gap:12px}
+  .sheet .block .choice button {gap:4px;padding-inline:8px}
+  .sheet .block:is([data-at=D15],[data-at=E15]) {padding-inline:2px 4px;font-size:14px}
+}
+@media (min-width:901px) and (max-width:1200px) {
+  .sheet .block .choice+a {display:none}
+  .sheet .block:is([data-at=D15],[data-at=E15]) {font-size:12px}
+}
 @media (max-width:1240px) {
   .sheet .menu-item[data-section=faq] .menu-panel {left:auto;right:0}
   .sheet .cells-wrap:has([aria-label=Builds]) {overflow-x:auto}
@@ -724,6 +734,7 @@
   .sheet main,.sheet:has(>.rail) main {padding-right:0;padding-bottom:70px}
   .sheet .menu-sheet {inset:57px 0 var(--bottom);padding-bottom:24px}
   .sheet .cells-wrap {overflow-x:auto;max-width:100%;background:var(--back)}
+  .sheet .cells th button .with-icon img {display:none}
   .sheet .tabs>span {display:none}
   .sheet .tabs {padding-left:0}
   .sheet :is(.two,.after,.bench,.rolls,.record,.start-row,.pair) {grid-template-columns:minmax(0,1fr)}
@@ -811,6 +822,9 @@
   .sheet .block:is([data-type=outcome],[data-type=chart]) {grid-column:1/-1!important}
   .sheet .block[data-type=link],.sheet .block[data-at^=A24] {grid-column:1/-1!important}
   .sheet .block h2 {font-size:17px}
+  .sheet .block[data-type=heading] {gap:8px}
+  .sheet .block .choice button {gap:3px;padding-inline:6px}
+  .sheet .block .choice+a {display:none}
   .sheet .block[data-type=chart] {height:200px}
   .sheet .command [role=option] {grid-template-columns:32px minmax(0,1fr)}
   .sheet .command small {display:none}
