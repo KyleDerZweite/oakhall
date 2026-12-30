@@ -62,5 +62,4 @@ and roles of private repositories are cleared for this table only.
 
 Update [docs/architecture.c4](docs/architecture.c4) whenever a change alters
 pages, routes, worker boundaries, data sources, static build steps or
-external integrations. Follow [the C4 skill](.agents/skills/c4/SKILL.md)
-for modeling conventions and validation.
+external integrations, and run `likec4 validate docs` from the repository root.
