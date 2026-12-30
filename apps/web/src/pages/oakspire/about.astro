@@ -2,4 +2,4 @@
 import Layout from '../../Layout.astro'
 import { oakspire, project } from '../../core/oakspire'
 ---
-<Layout title={project.title} description={oakspire.about} unlisted><h1>{project.title}</h1>{project.rows.map(({ title, text }) => <><h2>{title}</h2><p>{text}</p></>)}<h2>Contact</h2><p>{oakspire.contact}</p><p><a href="/oakspire/">Back to Oakspire</a></p></Layout>
+<Layout title={project.title} description={oakspire.about} unlisted><h1>{project.title}</h1>{project.rows.map(({ title, text, link }) => <><h2>{title}</h2><p>{text}{link && <> <a href={link.url}>{link.name}</a></>}</p></>)}<h2>Contact</h2><p>{oakspire.contact}</p><p><a href="/oakspire/">Back to Oakspire</a></p></Layout>

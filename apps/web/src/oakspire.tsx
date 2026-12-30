@@ -58,9 +58,9 @@ export const Caught = () => <><div className="toolbar"><h1>{download.title}</h1>
 
 /** Explains the project behind the account. */
 export const Project = () => <><Head title={project.title}><a href="/oakspire/">Back to Oakspire</a></Head>
-  <div className="faq-table"><Cells name="Project" rows={[...project.rows, { title: 'Contact', text: oakspire.contact }]} id={row => row.title} cols={[
+  <div className="faq-table"><Cells name="Project" rows={[...project.rows, { title: 'Contact', text: oakspire.contact, link: undefined }]} id={row => row.title} cols={[
     { key: 'title', head: 'Question', type: 'question', cell: row => <h2>{row.title}</h2> },
-    { key: 'text', head: 'Answer', type: 'wrap', cell: row => row.text },
+    { key: 'text', head: 'Answer', type: 'wrap', cell: row => <>{row.text}{row.link && <> <a className="mention" href={row.link.url} target="_blank" rel="noreferrer">{row.link.name}</a></>}</> },
   ]} /></div></>
 
 type ModeRow = ModeTotals & { mode: RunMode; name: string }

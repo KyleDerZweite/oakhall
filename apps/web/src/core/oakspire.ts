@@ -14,14 +14,14 @@ export const project = {
   path: '/oakspire/about/',
   title: 'About Oakspire',
   link: 'More about Oakspire',
-  rows: [
+  rows: <{ title: string; text: string; link?: { name: string; url: string } }[]>[
     { title: 'What is it?', text: 'A side project. Oakspire is an AI that learns to play Oaken Tower.' },
     { title: 'Why?', text: 'Research and curiosity. The goal is to see which builds and strategies an AI finds on its own, and how far they get against real builds.' },
     { title: 'Is this allowed?', text: 'Yes. Bocary, the developer of Oaken Tower, gave permission for this project. The limits for live play were set together with Bocary, who also gets progress updates.' },
     { title: 'How does it play?', text: 'Like a normal player, on its own Steam account and without exploits. Most of the training happens offline in a simulator. It will not play in the live lobbies of 1.0.' },
     { title: 'What is it not for?', text: 'Boosting accounts, selling runs or running many bots. The bot is private and will not be shared.' },
     { title: 'Can I run my own bot?', text: 'Please do not plan on it. Bocary gave permission only for Oakspire, and from 1.0 on, bots are not allowed in live lobbies at all. Please be considerate: Bocary works on the game alone, and if too many people ask, bots might be banned completely.' },
-    { title: 'Can I contribute?', text: 'Yes, message me on Discord. We might find something we can work on together.' },
+    { title: 'Can I contribute?', text: 'Yes. The simulator is open source, and every improvement to it helps. You can also message me on Discord. We might find something we can work on together.', link: { name: 'oakentower-rs on GitHub', url: 'https://github.com/KyleDerZweite/oakentower-rs' } },
   ],
 }
 /** The page behind the Download bot button. There is no download. */
