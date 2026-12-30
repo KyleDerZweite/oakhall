@@ -24,15 +24,21 @@ comes second, checking a number third.
 | `/stats/rewards/` | Which chest or present offers what I need, and what is it worth? |
 | `/stats/accuracy/` | Where is the simulator wrong? |
 | `/stats/quirks/` | What does the game probably do by mistake, and does it matter in my fight? |
-| `/labs/` | How does Oakspire do in its runs? |
+| `/oakspire/` | How does Oakspire do in its runs? |
+| `/oakspire/items/`, `/oakspire/packs/` | What does it pick, and how often does that win? |
+| `/oakspire/days/` | How strong is it on each day of a run? |
+| `/oakspire/progress/` | Does it get better from date to date and version to version? |
+| `/oakspire/runs/` | How did each run end, and with which tower? |
 | `/exchange/` | What will the custom 1v1 exchange do, and can I use it yet? |
 | `/about/` | Where do the numbers come from, and what is missing? |
 | Any other address | Where can I go from here? |
 
-Labs and Exchange are single pages without a dropdown until they have more to offer. Their
-texts are in `core/labs.ts` and `core/plans.ts`. Labs shows only Oakspire and its stats, without
-plans or limits. Without data, every table says so. **Load mock data** fills them with invented runs from
-`core/labs-mock.ts`, and the page and its formula bar call them mock data. Every other section has a start page that does something its dropdown cannot do. A
+Exchange is a single page without a dropdown until it has more to offer. Its texts are in
+`core/plans.ts`. The Oakspire pages show only player stats, without plans or limits. It plays the same way
+in Casual and Ranked, so items, packs and run days count both. Totals, progress and the run list tell them
+apart, because opponents differ. Until there are real
+runs, the pages start with fake runs from `core/oakspire-mock.ts`. **Clear mock data** shows the empty tables
+and **Load mock data** brings the runs back. Each page and the formula bar call them mock data. Every other section has a start page that does something its dropdown cannot do. A
 dropdown holds links and one live element, such as the current build. Do not
 repeat the page list there. Add new
 pages to `core/site.ts`, so menus and tabs pick them up.

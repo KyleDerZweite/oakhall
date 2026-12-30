@@ -124,10 +124,18 @@ chances within a rarity.
 Everything labeled simulated comes from oakentower-rs and
 can be wrong.
 
-## Labs and Exchange
+## Oakspire
 
-- **Labs**: player stats for Oakspire, a side project. There are no recorded runs yet, so the tables are
-  empty. **Load mock data** fills them with fake runs to show what they will look like. The **?** next
-  to the name shows who to contact for more info, and **Steam** opens its profile.
-- **Exchange**: a custom 1v1 between two players. It does not work yet. The Oakhall server will pass
-  builds between them, so nobody has to copy build codes. The page does not send or store any builds yet.
+Player stats for Oakspire, a side project. The overview has a profile card with the rank, and shows trophies and win rate, with Casual and
+Ranked listed separately. **Picked items**, **Picked packs** and **Averages by run day** include runs from both modes.
+**Progress** shows how results change by date and version. **Latest runs** lists individual runs with their
+final tower. You can filter by mode.
+
+There are no recorded runs yet. The pages show mock data, which is fake, so you can see what they will look
+like. **Clear mock data** empties them and **Load mock data** fills them again. The **?** next to the name
+shows who to contact for more info, and **Steam** opens the profile.
+
+## Exchange
+
+A custom 1v1 between two players. It does not work yet. The Oakhall server will pass builds between them,
+so nobody has to copy build codes. The page does not send or store any builds yet.

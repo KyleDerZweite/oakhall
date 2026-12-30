@@ -7,7 +7,7 @@ import { Command } from './core/command'
 import { Rail } from './core/scroll'
 import { Toast } from './core/toast'
 import { section, tabTitle } from './core/site'
-import { Labs } from './labs'
+import { Days, Overview, PickedItems, PickedPacks, ProgressPage, Runs } from './oakspire'
 import { design } from './sheet'
 import { Chest, Health, Leveling, Present, Shop } from './sims'
 
@@ -32,7 +32,12 @@ function render(path: string): { page: Page; title: string; view: React.ReactNod
     if (second && !View) return missing('stats')
     return { page: 'stats', title: statsTab(path) ?? 'Stats', view: View ? <View /> : <StatsHome /> }
   }
-  if (first === 'labs' || first === 'exchange') return second ? missing(first) : { page: first, title: section(first).name, view: first === 'labs' ? <Labs /> : <Exchange /> }
+  if (first === 'oakspire') {
+    const View = { items: PickedItems, packs: PickedPacks, days: Days, progress: ProgressPage, runs: Runs }[second]
+    if (second && !View) return missing('oakspire')
+    return { page: 'oakspire', title: section('oakspire').links.find(link => link.path === path)?.name ?? 'Oakspire', view: View ? <View /> : <Overview /> }
+  }
+  if (first === 'exchange') return second ? missing('exchange') : { page: 'exchange', title: section('exchange').name, view: <Exchange /> }
   if (first && first !== 'about') return missing()
   return first ? { page: 'about', title: 'Method', view: <About /> } : { page: 'home', title: 'Oakhall', view: <Home /> }
 }

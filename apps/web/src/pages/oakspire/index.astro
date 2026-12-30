@@ -1,0 +1,7 @@
+---
+import Layout from '../../Layout.astro'
+import { oakspire } from '../../core/oakspire'
+import { section } from '../../core/site'
+const { name, text, links } = section('oakspire')
+---
+<Layout title={name} description={text}><h1>{name}</h1><p>{oakspire.about}</p><p><a href={oakspire.steam}>Steam</a></p><ul>{links.map(link => <li><a href={link.path}>{link.name}</a> {link.text}</li>)}</ul></Layout>

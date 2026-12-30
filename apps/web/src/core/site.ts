@@ -1,6 +1,6 @@
 import { entries,kindPath,kinds,quirks,type Kind } from './data';
 
-export type SectionId = 'sim' | 'wiki' | 'stats' | 'labs' | 'exchange'
+export type SectionId = 'sim' | 'wiki' | 'stats' | 'oakspire' | 'exchange'
 export type Link = { name: string; path: string; text: string; image: string; count?: number; /** A shorter name for the browser tab. */ tab?: string }
 /** A section of the site. Its path is a start page of its own, the links are the pages below it. A section without links is a single page. */
 export type Section = { id: SectionId; name: string; path: string; text: string; image: string; links: Link[] }
@@ -36,7 +36,13 @@ export const sections: Section[] = [
     { name: 'Game quirks', tab: 'Quirks', path: '/stats/quirks/', text: `${quirks.length} things the game probably does by mistake`, image: '/sprites/ui/skull.webp' },
     { name: 'Method and limits', tab: 'Method', path: '/about/', text: 'Where the numbers come from', image: '/sprites/ui/level.webp' },
   ] },
-  { id: 'labs', name: 'Labs', path: '/labs/', text: 'Oakspire and its player stats.', image: '/sprites/encounters/chronomancer.webp', links: [] },
+  { id: 'oakspire', name: 'Oakspire', path: '/oakspire/', text: 'Player stats', image: '/sprites/encounters/chronomancer.webp', links: [
+    { name: 'Picked items', tab: 'Items', path: '/oakspire/items/', text: 'Bought on day 1 or kept to the end', image: '/sprites/ui/melee_damage.webp' },
+    { name: 'Picked packs', tab: 'Packs', path: '/oakspire/packs/', text: 'How often, and how often they win', image: '/pack.svg' },
+    { name: 'Averages by run day', tab: 'Run days', path: '/oakspire/days/', text: 'Fights, levels, HP and gold', image: '/sprites/ui/level.webp' },
+    { name: 'Progress', path: '/oakspire/progress/', text: 'How results change by date', image: '/sprites/ui/income.webp' },
+    { name: 'Latest runs', tab: 'Runs', path: '/oakspire/runs/', text: 'Casual and Ranked, with the final tower', image: '/sprites/ui/health.webp' },
+  ] },
   { id: 'exchange', name: 'Exchange', path: '/exchange/', text: 'Custom 1v1 without copying build codes. Coming soon.', image: '/sprites/encounters/salesman.webp', links: [] },
 ]
 /** Other sites about the game. None of them belongs to Oakhall. */
