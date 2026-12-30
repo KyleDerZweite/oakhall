@@ -516,12 +516,13 @@
 .sheet .title .quiet {margin-left:auto;min-height:30px;font:16px var(--body);color:var(--accent)}
 .sheet main section>.taken,.sheet main>.fit {margin:0;padding:12px 16px 12px calc(var(--axis) + 8px);background:var(--back)}
 .sheet main>.fit {max-width:none;border-bottom:1px solid var(--line)}
-.sheet main .start-row.more-sims {grid-template-columns:repeat(4,1fr)}
+.sheet main .start-row.more-sims {grid-template-columns:repeat(5,1fr)}
 .sheet .more-sims li {display:grid}
 .sheet .more-sims li+li {border-left:1px solid var(--line)}
 .sheet .more-sims img {width:44px;object-fit:contain}
 
 .sheet :is(#rules,#max-hp) {scroll-margin-top:60px}
+.sheet .cells [data-type=stop] {white-space:nowrap}
 .sheet .cells[aria-label=Formula] [data-type=wrap] {width:auto}
 .sheet .cells[aria-label=Formula] [data-type=wrap]~[data-type=wrap] {width:65%}
 .sheet .stack {width:100%}
@@ -640,7 +641,8 @@
   .sheet .cells :is(.row-number,.corner),.sheet .cells .letters td:first-child {width:26px;min-width:26px}
   .sheet .cells [data-type=income] {display:none}
   .sheet .cells:is([aria-label=Health],[aria-label=Formula],[aria-label=Strength]) :is(td,th,th button) {padding-inline:5px}
-  .sheet .cells[aria-label=Health] [data-type=day] {width:48px;min-width:48px}
+  .sheet .cells:is([aria-label=Leveling],[aria-label=Stops]) :is(td,th,th button) {padding-inline:5px}
+  .sheet .cells:is([aria-label=Health],[aria-label=Leveling]) [data-type=day] {width:48px;min-width:48px}
   .sheet .ending :is(th,td) {padding-left:8px}
   .sheet .ending th:first-child {padding-left:0}
   .sheet .ending td {white-space:nowrap}

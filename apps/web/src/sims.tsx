@@ -4,6 +4,7 @@ import { call, SimulatorError, type Credits, type LuckyShop, type Offer as Goods
 import { ability, chance, find, item, label, luckByDay, maxLuck, number, pool as shopItems, shopOdds, shopRarities, shopSize, stars } from './core/data'
 import { copiesChance, quantile, shopsFor, waits } from './core/run/chances'
 import { bonuses, lastChange, levelUp, past, softCap, strength, type Bonus, type Stage } from '@oakhall/simulator/health'
+import { daily, incomePerLevel, levelPlan, planTotals, start as runStart, xpNeeded, xpPack, type LevelDay } from '@oakhall/simulator/leveling'
 import { chestLoot, choosable, everyPack, keyOf, presentLoot, reward, type Loot } from './core/run/loot'
 import { newSeed } from './core/run/seed'
 import { tries, useAsync, useCall, useSearches } from './core/run/use'
@@ -376,3 +377,64 @@ export function Health() {
     <h2 className="title">How max HP is calculated<a href="/stats/accuracy/#max-hp">Compare with real fights <ArrowRight /></a></h2><Cells name="Formula" cols={stageCols(rows)} rows={stages} id={row => row.id} />
     <h2 className="title">Share and falloff by level</h2><Cells name="Strength" cols={strengthCols} rows={strengths} id={row => row.name} /></>
 }
+
+/* Leveling */
+type LevelSetup = { items: number; stop: number; days: number; losses: number }
+const topLevel = 12
+const oddsAt = (level: number) => shopOdds[Math.min(level, shopOdds.length) - 1]
+/** Losses spread evenly over the run. */
+const lostOn = (day: number, { days, losses }: LevelSetup) => Math.floor(day * losses / days) > Math.floor((day - 1) * losses / days)
+const planOf = (setup: LevelSetup, stop = setup.stop) => levelPlan({ ...setup, stop, won: day => !lostOn(day, setup) })
+export function Leveling() {
+  const [setup, put] = useKept<LevelSetup>('leveling', () => ({ items: 25, stop: 7, days: 14, losses: 4 }))
+  const change = (part: Partial<LevelSetup>) => { const next = { ...setup, ...part }; put({ ...next, losses: Math.min(next.losses, next.days) }) }
+  const days = planOf(setup)
+  const stops = Array.from({ length: topLevel }, (_, n) => {
+    const stop = n + 1, plan = planOf(setup, stop), { bought, rest, last } = planTotals(plan)
+    return { stop, on: plan.find(({ level }) => level >= stop)?.day, bought, rest, last }
+  })
+  const none = stops[0], own = stops[setup.stop - 1], best = stops.reduce((best, row) => row.rest > best.rest ? row : best)
+  type Stop = typeof stops[number]
+  const dayCols: Col<LevelDay>[] = [
+    { key: 'day', head: 'Day', type: 'day', cell: row => <b>{row.day}</b> },
+    { key: 'income', head: 'Income', value: row => row.income, cell: row => <Gold value={row.income} />, fx: row => row.day === 1 ? 'Gold at the start of a run.' : `= ${runStart.income} + ${incomePerLevel} * (level - 1) = ${number(row.income)}, with the level of the evening before.` },
+    { key: 'free', head: 'Free XP', value: row => row.free || undefined, cell: row => row.free ? '+' + row.free : '', fx: row => `= ${daily.xp} + ${row.free - daily.xp}. ${daily.xp} XP for the new day and ${row.free - daily.xp} for the ${row.free - daily.xp === daily.win ? 'win' : 'loss'} on day ${row.day - 1}.` },
+    { key: 'bought', head: 'Buy XP', value: row => row.bought || undefined, bar: true, cell: row => row.bought ? <b>{row.bought}</b> : '', fx: row => `Buy ${row.bought} XP for ${row.bought} gold to reach level ${row.level}.` },
+    { key: 'level', head: 'Level', value: row => row.level, cell: row => <b>{row.level}</b>, fx: row => `Level ${row.level} with ${row.xp} of ${xpNeeded(row.level)} XP for the next one.` },
+    { key: 'gold', head: 'Gold left', value: row => row.gold, cell: row => <Gold value={row.gold} />, fx: row => `Gold after buying XP. ${number(Math.min(setup.items, row.gold))} of it is for items today, and the rest carries over.` },
+    { key: 'hp', head: 'Max HP', value: row => row.hp, cell: row => number(row.hp), fx: row => `Max HP at level ${row.level}, without any rewards.` },
+    { key: 'odds', head: 'Legendary', value: row => oddsAt(row.level)[3] || undefined, cell: row => oddsAt(row.level)[3] ? oddsAt(row.level)[3] + '%' : '', fx: row => `Chance that one item in a level ${row.level} shop is Legendary. Read from the game.` },
+  ]
+  const stopCols: Col<Stop>[] = [
+    { key: 'stop', head: 'Buy up to', type: 'stop', cell: row => <b>{row.stop === 1 ? 'Buy no XP' : `Level ${row.stop}`}</b> },
+    { key: 'on', head: 'Reached', value: row => row.stop === 1 ? undefined : row.on, low: true, cell: row => row.stop === 1 ? '' : row.on ? `Day ${row.on}` : 'Not reached', fx: row => `First day at level ${row.stop} or higher.` },
+    { key: 'bought', head: 'Gold for XP', value: row => row.bought, cell: row => number(row.bought), fx: () => `All XP bought up to day ${setup.days}.` },
+    { key: 'rest', head: 'Gold for items', value: row => row.rest, bar: true, cell: row => <b>{number(row.rest)}</b>, fx: row => `= ${number(row.rest + row.bought)} income - ${number(row.bought)} for XP = ${number(row.rest)}, from day 1 to day ${setup.days}.` },
+    { key: 'more', head: 'Compared with no XP', value: row => row.stop === 1 ? undefined : row.rest - none.rest, cell: row => row.stop === 1 ? '' : (row.rest > none.rest ? '+' : '') + number(row.rest - none.rest), fx: row => `= ${number(row.rest)} - ${number(none.rest)}. Gold for items compared with buying no XP.` },
+    { key: 'level', head: 'Final level', value: row => row.last.level, cell: row => row.last.level, fx: () => `Level on day ${setup.days}. It keeps rising with free XP after you stop buying.` },
+    { key: 'hp', head: 'Max HP', value: row => row.last.hp, cell: row => number(row.last.hp), fx: () => `Max HP on day ${setup.days}, without any rewards.` },
+  ]
+  const difference = own.rest - none.rest
+  return <><div className="rolls sim tall"><section className="inputs"><h1 className="title">Leveling</h1><Inputs>
+      <Input name="Items" say="Gold you keep for items every day. Everything above it can go into XP."><Stepper label="Per day" icon="/sprites/ui/gold.webp" value={setup.items} min={0} max={200} step={5} onChange={items => change({ items })} /></Input>
+      <Input name="Buy XP" say="From this level on, you only get free XP."><Stepper label="Up to level" value={setup.stop} min={1} max={topLevel} onChange={stop => change({ stop })} /></Input>
+      <Input name="Run" say="A normal run ends with 10 wins."><Stepper label="Days" value={setup.days} min={2} max={40} onChange={days => change({ days })} /><Stepper label="Losses" value={setup.losses} min={0} max={setup.days} onChange={losses => change({ losses })} /></Input></Inputs>
+      <div className="answer" {...fx('Leveling!B4', `= ${number(own.rest)} - ${number(none.rest)}. Gold for items up to day ${setup.days}, compared with buying no XP.`)}><strong>{difference > 0 ? '+' : ''}{number(difference)}</strong><p>Gold for items, compared with buying no XP. {best.stop === 1 ? 'Buying no XP leaves the most gold.' : `Buying up to level ${best.stop} leaves the most gold.`}</p></div></section>
+      <section><h2 className="title">Level by day</h2><div className="spread"><Columns name="Plan" unit="Day" list={days.map(row => ({ id: row.day, value: row.level, name: String(row.day), text: String(row.level), on: row.bought > 0, fx: `Day ${row.day}: level ${row.level}${row.bought ? ` after buying ${row.bought} XP` : ''}.` }))} /></div></section></div>
+    <h2 className="title">Fastest way to level {setup.stop}</h2><Cells name="Leveling" cols={dayCols} rows={days} id={row => String(row.day)} mark={row => row.bought > 0} />
+    <h2 className="title">When to stop buying XP</h2><Cells name="Stops" cols={stopCols} rows={stops} id={row => String(row.stop)} mark={row => row.stop === setup.stop} />
+    <h2 className="title">How it is calculated<a href="/sim/health/">Max HP formula <ArrowRight /></a></h2><Cells name="Formula" cols={formulaCols} rows={levelFormulas} id={row => row.name} /></>
+}
+const levelFormulas = [
+  { name: 'XP for the next level', text: `48 + 4 * level, so ${xpNeeded(1)} at level 1` },
+  { name: 'Free XP', text: `${daily.xp} each new day, plus ${daily.win} after a win or ${daily.loss} after a loss` },
+  { name: 'Price of XP', text: `1 gold each, in packs of ${xpPack}. The price never changes` },
+  { name: 'Income', text: `${runStart.income} + ${incomePerLevel} * (level - 1) gold per day. Day 1 starts with ${runStart.gold} gold` },
+  { name: 'Shop odds', text: `They get better up to level ${shopOdds.length}. Higher levels only add income and max HP` },
+  { name: 'Fastest way', text: 'Buy XP as soon as it completes a level and leaves enough gold for items. Gold and XP both carry over, so waiting never helps' },
+  { name: 'Left out', text: 'Gold and XP from perks, encounters, items and sales' },
+]
+const formulaCols: Col<typeof levelFormulas[number]>[] = [
+  { key: 'name', head: 'What', type: 'wrap', cell: row => <b>{row.name}</b> },
+  { key: 'text', head: 'Rule', type: 'wrap', cell: row => row.text },
+]

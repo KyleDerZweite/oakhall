@@ -3,7 +3,7 @@ import { ArrowLeftRight,ArrowRight,Check,Link2,Search,Trash2,X } from 'lucide-re
 import { SimulatorError,type Side } from '@oakhall/simulator'
 import {
 ability,chance,emptyQuery,entries,find,isLoot,items,kindName,kinds,kindPath,label,mentions,named,number,packs,pathOf,pool,quirks,rarities,related,rollChance,search,seenChance,siblings,stars,version,
-shopOdds,shopRarities,slotEffect,slots,slotSupport,support,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query
+shopOdds,shopRarities,slotEffect,slots,slotSupport,support,statIcon,statKeys,statsOf,tags,unit,upper,type Entry,type Item,type Kind,type Query,rate,worth
 } from './data'
 import { actions,combatSnapshot,directions,keyOf,quirkEffects,missing,rival,runs,shareLink,sideName,slotName,summary,useCombat,type Result,type Spot,type Tower } from './combat'
 import { meetDays } from './fight'
@@ -356,10 +356,16 @@ export const findings = (() => {
   const top = (key: string, star: number, low = false) => items.filter(entry => entry.star_stats[star][key]).reduce((best, entry) => (entry.star_stats[star][key]! < best.star_stats[star][key]!) === low ? entry : best)
   const [hard, fast] = [top('damage', 3), top('cooldown', 0, true)]
   const legendary = pool[3][0]
+  const best = (read: (item: Item, star: number) => number | undefined) => items.reduce((best, entry) => (read(entry, 0) ?? 0) > (read(best, 0) ?? 0) ? entry : best)
+  const [quick, cheap, shield, heal] = [best(rate), best(worth), top('shield', 3), top('heal', 3)]
   return [
     { value: chance(seenChance(rollChance(legendary, 7), 1)), text: 'estimated chance for one specific Legendary in a level 7 shop', path: '/stats/rolls/?item=' + legendary.id, image: '/sprites/ui/gold.webp' },
     { value: number(hard.star_stats[3].damage!), text: `most damage per hit: ${hard.display_name}, 3 stars`, path: '/stats/items/', image: hard.image },
     { value: number(fast.star_stats[0].cooldown!, 2) + ' s', text: `shortest cooldown: ${fast.display_name}, 0 stars`, path: '/stats/items/', image: fast.image },
+    { value: number(rate(quick, 0)!, 1), text: `most damage per second: ${quick.display_name}, 0 stars`, path: '/stats/items/', image: quick.image },
+    { value: number(worth(cheap, 0)!, 1), text: `most damage per second per 100 gold: ${cheap.display_name}, 0 stars`, path: '/stats/items/', image: cheap.image },
+    { value: number(shield.star_stats[3].shield!), text: `most Shield per trigger: ${shield.display_name}, 3 stars`, path: '/stats/items/', image: shield.image },
+    { value: number(heal.star_stats[3].heal!), text: `most Heal per trigger: ${heal.display_name}, 3 stars`, path: '/stats/items/', image: heal.image },
   ]
 })()
 /** Method and limits of the site, for the about page. */

@@ -5,7 +5,7 @@ import './sheet.css'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ExternalLink, Pause, Play } from 'lucide-react'
 import { actions,difference,keyOf,oakOrderInUse,runs,sideName,team,type OakOrder,type Order,type Placed,type Result } from './core/combat'
-import { emptyQuery, isLoot, rate, kindName, tags, ability, chance, entries, find, holders, items, kinds, label, number, packs, pathOf, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, version, type Entry, type Item, type Kind } from './core/data'
+import { emptyQuery, isLoot, rate, kindName, tags, ability, chance, entries, find, holders, items, kinds, label, number, packs, pathOf, pool, quirks, rarities, rollChance, seenChance, shopOdds, shopRarities, shopSize, slotGrowth, sourceUrl, support, stars, statIcon, statKeys, unit, upper, version, worth, type Entry, type Item, type Kind } from './core/data'
 import type { Design } from './core/design'
 import {
 abilities,about,AddButton,Connections,Crumbs,encounterDays,Ending,Field,Filters,GameCode,findings,Inspector,ItemPicker,Journey,LevelPicker,lootRows,ModeSwitch,Palette,RunButton,
@@ -163,6 +163,7 @@ const Charges = ({ item, star }: { item: Item; star: number }) => { const { char
 /** Numbers we work out from the stats in the game. */
 const derived: Record<string, { name: string; short: string; of: (item: Item, star: number) => number | undefined; text: (item: Item, star: number) => string }> = {
   rate: { name: 'Damage per second', short: 'Dmg / s', of: rate, text: rateText },
+  worth: { name: 'Damage per second per 100 gold', short: 'Dmg / gold', of: worth, text: (item, star) => `= 100 * ${number(rate(item, star)!, 1)} / ${number(item.star_stats[star].cost!)} gold = ${number(worth(item, star)!, 2)} damage per second per 100 gold. Without crits, multicast and effects.` },
 }
 const statOf = (item: Item, key: string, star: number) => derived[key] ? derived[key].of(item, star) : item.star_stats[star]?.[key]
 const statName = (key: string) => derived[key]?.name ?? upper(label(key))
@@ -577,7 +578,7 @@ function StatsHome() {
   return <><Head title="Stats" hidden /><div className="two">
     <section><RarityTitle><More href="/stats/rolls/">Odds for one item</More></RarityTitle><RarityColumns />
       <h2 className="title">Simulator vs. real fights<More href="/stats/accuracy/">Accuracy</More></h2><Totals /></section>
-    <section><h2 className="title">Extremes<More href="/stats/items/">Compare items</More></h2><Cells name="Extremes" rows={findings} id={row => row.text} cols={[
+    <section><h2 className="title">Extremes<More href="/stats/packs/">Packs and rarities</More></h2><Cells name="Extremes" rows={findings} id={row => row.text} cols={[
       { key: 'value', head: 'Number', type: 'big', cell: row => <a href={row.path}>{row.value}</a> }, { key: 'text', head: 'What it is', type: 'wrap', cell: row => <span className="name"><img src={row.image} alt="" /><span>{upper(row.text)}</span></span> }]} />
       <h2 className="title">Best sources for one reward<More href="/stats/rewards/">Find a reward</More></h2><Cells name="Rewards" cols={lootCols} rows={bestLoot} id={row => row.entry.id} /></section></div></>
 }
@@ -589,7 +590,16 @@ function Rolls() {
       <div className="answer" {...fx('Odds!B4', seenText(odds.entry, odds.level, odds.shops))}><a href={pathOf(odds.entry)}><img src={odds.entry.image} alt={odds.entry.display_name} /></a><strong>{chance(odds.seen)}</strong><p>Estimated. {waitText(odds)}.</p></div></section>
       <section><h2 className="title">After this many shops</h2><Columns name="Shops" unit="Shop" onPick={shops => odds.put({ shops })} list={counts.map(n => ({ id: n, value: seenAt(odds.entry, odds.level, n), name: n % 10 ? '' : String(n), text: n === odds.shops ? chance(odds.seen) : '', fx: seenText(odds.entry, odds.level, n), on: n === odds.shops }))} />
         <div className="pair"><section><h2 className="title">In one shop</h2><LevelColumns item={odds.entry} level={odds.level} onPick={level => odds.put({ level })} /></section>
-          <section><RarityTitle /><RarityColumns level={odds.level} onPick={level => odds.put({ level })} /></section></div></section></div></>
+          <section><RarityTitle /><RarityColumns level={odds.level} onPick={level => odds.put({ level })} /></section></div></section></div>
+    <h2 className="title">How it is calculated</h2><Cells name="Formula" rows={oddsRows(odds.entry, odds.level, odds.shops)} id={row => row.name} cols={[{ key: 'name', head: 'Chance', type: 'wrap', cell: row => <b>{row.name}</b> }, { key: 'text', head: 'Formula', type: 'wrap', cell: row => row.text }, { key: 'value', head: 'For your item', cell: row => row.value }]} /></>
+}
+function oddsRows(item: Item, level: number, shops: number) {
+  const k = shopRarities.indexOf(item.rarity), one = rollChance(item, level)
+  return [
+    { name: 'One place in the shop', text: `Odds of the rarity / items of that rarity = ${shopOdds[level - 1][k] ?? 0}% / ${pool[k]?.length ?? 0}`, value: number(one * 100, 2) + '%' },
+    { name: 'One shop', text: `1 - (1 - ${number(one * 100, 2)}%) ^ ${shopSize}, because a shop has ${shopSize} items`, value: chance(seenAt(item, level)) },
+    { name: `${shops} ${shops === 1 ? 'shop' : 'shops'}`, text: `1 - (1 - ${number(one * 100, 2)}%) ^ (${shopSize} * ${shops})`, value: chance(seenAt(item, level, shops)) },
+  ]
 }
 const ranked = [...Object.keys(derived), ...shownStats]
 function Compare() {
@@ -599,8 +609,39 @@ function Compare() {
   const read = (item: Item) => statOf(item, key, star)
   const list = items.filter(item => read(item) && (rarity === 'All' || item.rarity === rarity)).sort((a, b) => (key === 'cooldown' ? -1 : 1) * (read(b)! - read(a)!)).slice(0, 30)
   return <><div className="toolbar"><h1>Item comparison</h1>{picker}<Choice label="Rarity" value={rarity} onChange={setRarity} options={['All', ...rarities.slice(0, 7)].map(value => ({ value, name: <span data-rarity={value}>{value}</span>, title: value }))} /><small>Top {list.length}</small></div>
-    <div className="toolbar"><Choice label="Stat" className="stats" value={key} onChange={setKey} options={ranked.map(value => ({ value, title: value === 'rate' ? 'Damage per second. Items with a charge icon stop when their charges run out' : statName(value), name: <>{!derived[value] && <Icon stat={value} />}{derived[value]?.short ?? statName(value)}</> }))} /></div>
-    {list.length ? <Bars name="Compare" list={list.map(item => ({ id: item.id, name: item.display_name, image: item.image, href: pathOf(item), mark: key === 'rate' && <Charges item={item} star={star} />, value: read(item)!, text: number(read(item)!, 2) + unit(key), fx: derived[key] ? derived[key].text(item, star) : `${upper(label(key))} of ${item.display_name} at ${stars(star)}. Read from the game.` }))} /> : <p className="none">No {rarity} item has this stat.</p>}</>
+    <div className="toolbar"><Choice label="Stat" className="stats" value={key} onChange={setKey} options={ranked.map(value => ({ value, title: derived[value] ? statName(value) + '. Items with a charge icon stop when their charges run out' : statName(value), name: <>{!derived[value] && <Icon stat={value} />}{derived[value]?.short ?? statName(value)}</> }))} /></div>
+    {list.length ? <Bars name="Compare" list={list.map(item => ({ id: item.id, name: item.display_name, image: item.image, href: pathOf(item), mark: derived[key] && <Charges item={item} star={star} />, value: read(item)!, text: number(read(item)!, 2) + unit(key), fx: derived[key] ? derived[key].text(item, star) : `${upper(label(key))} of ${item.display_name} at ${stars(star)}. Read from the game.` }))} /> : <p className="none">No {rarity} item has this stat.</p>}</>
+}
+const average = (list: number[]) => list.reduce((sum, value) => sum + value, 0) / list.length || undefined
+const effectNames = ['shield', 'heal', 'burn', 'bleed', 'poison', 'shock']
+type PackRow = { name: string; path: string; members: Item[]; dealers: Item[]; rate?: number; cost?: number; best?: Item }
+const packStats = (star: number): PackRow[] => packs.map(pack => {
+  const members = items.filter(item => item.packs.includes(pack.display_name)), dealers = members.filter(item => rate(item, star))
+  return { name: pack.display_name, path: pathOf({ id: pack.id + '-pack' }), members, dealers, rate: average(dealers.map(item => rate(item, star)!)), cost: average(members.flatMap(item => item.star_stats[star].cost ?? [])), best: [...dealers].sort((a, b) => rate(b, star)! - rate(a, star)!)[0] }
+})
+const withStat = (list: Item[], key: string, star: number) => list.filter(item => item.star_stats[star][key]).length
+const Best = ({ item }: { item?: Item }) => item ? <a className="name" href={pathOf(item)}><img src={item.image} alt="" /><span>{item.display_name}</span></a> : null
+/** What the packs and rarities have in common, from the catalog alone. */
+function Packs() {
+  const { star, picker } = useStar()
+  const rows = useMemo(() => packStats(star), [star])
+  const byRarity = useMemo(() => rarities.slice(0, 7).map(rarity => {
+    const members = items.filter(item => item.rarity === rarity), dealers = members.filter(item => rate(item, star)), k = shopRarities.indexOf(rarity)
+    return { name: rarity, members, dealers, rate: average(dealers.map(item => rate(item, star)!)), cost: average(members.flatMap(item => item.star_stats[star].cost ?? [])), seen: k < 0 ? undefined : seenAt(pool[k][0], shopOdds.length), pooled: k < 0 ? 0 : pool[k].length, best: [...dealers].sort((a, b) => rate(b, star)! - rate(a, star)!)[0] }
+  }), [star])
+  type Shared = Pick<PackRow, 'name' | 'members' | 'dealers' | 'rate' | 'cost' | 'best'>
+  const shared: Col<Shared>[] = [
+    { key: 'items', head: 'Items', value: row => row.members.length, cell: row => row.members.length, fx: row => `${row.members.length} items, ${row.dealers.length} of them deal direct damage.` },
+    { key: 'rate', head: 'Avg dmg / s', title: 'Average damage per second of the items that deal direct damage', value: row => row.rate, bar: true, cell: row => row.rate ? number(row.rate, 1) : '', fx: row => `Average damage per second of ${row.dealers.length} items at ${stars(star)}. Without crits, multicast and effects.` },
+    { key: 'cost', head: 'Avg cost', value: row => row.cost, low: true, cell: row => row.cost ? <Gold value={row.cost} /> : '', fx: row => `Average price of ${row.members.length} items at ${stars(star)}.` },
+  ]
+  const best: Col<Shared> = { key: 'best', head: 'Highest dmg / s', type: 'best', cell: row => <Best item={row.best} />, fx: row => row.best ? rateText(row.best, star) : 'No item deals direct damage.' }
+  const effectCols: Col<Shared>[] = effectNames.map(key => ({ key, head: <Icon stat={key} />, title: `Items with ${upper(key)}`, value: row => withStat(row.members, key, star) || undefined, cell: row => withStat(row.members, key, star) || '', fx: row => `${withStat(row.members, key, star)} of ${row.members.length} items have ${upper(key)} at ${stars(star)}.` }))
+  return <><div className="toolbar"><h1>Packs and rarities</h1>{picker}</div>
+    <Cells name="Packs" rows={rows} id={row => row.name} cols={[{ key: 'name', head: 'Pack', cell: row => <a href={row.path}><Tag pack={row.name} /></a> }, ...shared, ...effectCols, best] as Col<PackRow>[]} />
+    <h2 className="title">Rarities<More href="/stats/rolls/">Odds for one item</More></h2>
+    <Cells name="Rarities" rows={byRarity} id={row => row.name} rare={row => row.name} cols={[{ key: 'name', head: 'Rarity', type: 'rarity', cell: row => row.name }, ...shared as Col<typeof byRarity[number]>[],
+      { key: 'seen', head: 'One item, one shop', title: `Estimated chance to see one specific item of this rarity in a level ${shopOdds.length} shop`, value: row => row.seen, cell: row => row.seen ? chance(row.seen) : <span className="dim">Not in normal shops</span>, fx: row => `Estimated chance to see one specific ${row.name} item in a level ${shopOdds.length} shop. ${row.pooled} items share the odds of this rarity.` }, best as Col<typeof byRarity[number]>]} /></>
 }
 function Rewards() {
   const { rows, picker } = useRewards()
@@ -642,4 +683,4 @@ const About = () => <><Head title="Method and limits" /><Cells name="Method" row
 const Missing: Design['Missing'] = ({ path }) => <><Head title="Page not found" />
   <div className="missing"><strong {...fx('Missing!A1', `= ${path}. There is no page at this address.`)}>#REF!</strong><p>There is no page at {path}</p></div>
   <h2 className="title">Where to go next</h2><ul className="start-row">{sections.map((each, n) => <li key={each.id}><a href={each.path}><img src={['/sprites/ui/melee_damage.webp', '/sprites/potions/wrath_potion.webp', '/sprites/ui/crit.webp'][n]} alt="" /><b>{each.name}</b><span>{each.text}</span></a></li>)}</ul></>
-export const design: Design = { Missing, Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Rewards, Accuracy, Quirks, About }
+export const design: Design = { Missing, Frame, Home, SimHome, Combat, WikiHome, Index, Record, StatsHome, Rolls, Compare, Packs, Rewards, Accuracy, Quirks, About }

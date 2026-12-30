@@ -5,6 +5,7 @@
   "exports": {
     ".": "./client.ts",
     "./health": "./health.ts",
+    "./leveling": "./leveling.ts",
     "./accuracy": "./generated/accuracy.json",
     "./rules": "./generated/rules.json"
   },

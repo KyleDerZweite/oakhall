@@ -26,6 +26,8 @@ export type Design = {
   Rolls: () => ReactNode
   /** /stats/items/ */
   Compare: () => ReactNode
+  /** /stats/packs/ */
+  Packs: () => ReactNode
   /** /stats/rewards/ */
   Rewards: () => ReactNode
   /** /stats/accuracy/ */

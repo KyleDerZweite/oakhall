@@ -123,6 +123,9 @@ export const unit = (key: string) => key === 'cooldown' ? ' s' : key === 'crit' 
 /** Damage per second. Items with charges only keep it up until the charges run out, so mark them. */
 export const rate = (item: Item, star: number) => { const { damage, cooldown } = item.star_stats[star]; return damage && cooldown ? damage / cooldown : undefined }
 
+/** Damage per second for each 100 gold of the item's price. */
+export const worth = (item: Item, star: number) => { const [speed, cost] = [rate(item, star), item.star_stats[star].cost]; return speed && cost ? speed / cost * 100 : undefined }
+
 /** Items that share the most with this one: packs first, then tags. */
 export function related(entry: Entry, count = 8) {
   if (!entry.item) return []

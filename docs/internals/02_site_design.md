@@ -13,12 +13,14 @@ comes second, checking a number third.
 | `/sim/shop/` | How much gold does it take to find this item? |
 | `/sim/chest/`, `/sim/present/` | What do I get when I open it, and how often? |
 | `/sim/health/` | How much max HP do I have at a level, and when is a reward worth the most? |
+| `/sim/leveling/` | When do I buy XP, and does it pay back? |
 | `/wiki/` | Which kinds of entries are there? What is in each pack? Who appears on which day? |
 | `/wiki/<kind>/` | Which entries of this kind fit my criteria? |
 | `/wiki/<kind>/<id>/` | What does it do, how does it scale, where do I get it, what works with it? In this order. |
 | `/stats/` | What are the most useful numbers, and can I trust them? |
 | `/stats/rolls/` | How likely do I see this item at my shop level? |
 | `/stats/items/` | Which items lead in a stat? |
+| `/stats/packs/` | What is each pack and rarity good at? |
 | `/stats/rewards/` | Which chest or present offers what I need? |
 | `/stats/accuracy/` | Where is the simulator wrong? |
 | `/stats/quirks/` | What does the game probably do by mistake, and does it matter in my fight? |
@@ -34,7 +36,9 @@ pages to `core/site.ts`, so menus and tabs pick them up.
 
 Shops, chests, presents, health and fights come from oakentower-rs. `core/run/` only holds what the
 pages add: formulas for waiting times in `chances.ts`, names and pictures of rewards in `loot.ts`
-and the hooks that call the simulator in `use.ts`. Do not add game rules here. `/about/#rules` shows the
+and the hooks that call the simulator in `use.ts`. Do not add game rules here.
+The level plan needs gold and XP by day, which no request returns, so `leveling.ts` in
+`packages/simulator` repeats those rules. A test plays the same plans in the run simulator. `/about/#rules` shows the
 rules of the simulator with their status, plus the entries in `rules.ts` for what the site
 assumes or leaves out.
 

@@ -55,7 +55,7 @@ before it, so add those to your tower. For Electric, enter the higher Shock dama
 change your tower, so enter what they gave you, such as the Shield from Heavy Armor. If the simulator leaves out an ability or slot in your fight, the line
 below the result names it.
 
-## Shop, Chest, Present and Health
+## Shop, Chest, Present, Health and Leveling
 
 - **Shop** rolls shops with the odds of your level. Set the Stock perk, the reroll
   price and the packs in play. Press `R` to reroll. Point at an item to see what it
@@ -72,6 +72,10 @@ below the result names it.
 - **Health** shows max HP, XP and income for levels 1 to 15. Add the rewards of
   Priest, Cleric and Bishop, and the level you take them at. Below the table are the
   formula and what changes at 20,000 HP and above. Select a level-up to see its numbers in the formula bar.
+- **Leveling** shows which days to buy XP on to reach a level as soon as possible, while
+  keeping a fixed amount of gold for items each day. The second table compares levels to stop at
+  and how much gold is left for items in total. It leaves out gold and XP from perks,
+  encounters, items and sales.
 
 We do not know how likely each reward is, so chests and presents assume equal odds.
 The number of openings until you find a reward is estimated from its chance. The shop says so when no
@@ -99,6 +103,8 @@ and links to items that work with it.
 - **Item rolls**: estimated chance to see an item by shop level and number of shops.
 - **Item comparison**: top items by one stat. Items with a charge icon next to their name stop when their
   charges run out. The formula bar shows how much damage they deal until then.
+- **Packs and rarities**: average damage per second, price and effects of the items in each
+  pack and of each rarity.
 - **Rewards**: which chests and presents can offer a reward, and how often.
 - **Simulator accuracy** shows how many recorded fights the simulator reproduces exactly.
   Fights without randomness use one replay. If randomness could affect the result, the simulator

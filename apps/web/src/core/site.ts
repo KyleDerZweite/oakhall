@@ -23,12 +23,14 @@ export const sections: Section[] = [
     { name: 'Chest', path: '/sim/chest/', text: 'What a merge can give you', image: '/sprites/chest/legendary.webp' },
     { name: 'Present', path: '/sim/present/', text: 'Unwrap all eight presents', image: '/sprites/presents/red_present.webp' },
     { name: 'Health', path: '/sim/health/', text: 'Max HP at every level', image: '/sprites/ui/health.webp' },
+    { name: 'Leveling', path: '/sim/leveling/', text: 'When to buy XP', image: '/sprites/ui/level.webp' },
   ] },
   { id: 'wiki', name: 'Wiki', path: '/wiki/', text: 'Everything in the game, with its numbers.', links:
     (Object.keys(kinds) as Kind[]).map(kind => ({ name: kinds[kind], path: kindPath(kind), text: kindInfo[kind][0], image: kindInfo[kind][1], count: entries.filter(entry => entry.kind === kind).length })) },
   { id: 'stats', name: 'Stats', path: '/stats/', text: 'Odds, comparisons and simulator accuracy.', links: [
     { name: 'Item rolls', tab: 'Rolls', path: '/stats/rolls/', text: 'Estimated chance to see an item', image: '/sprites/ui/gold.webp' },
     { name: 'Item comparison', tab: 'Compare', path: '/stats/items/', text: `Top items by any stat`, image: '/sprites/ui/cooldown.webp' },
+    { name: 'Packs and rarities', tab: 'Packs', path: '/stats/packs/', text: 'What each pack is good at', image: '/pack.svg' },
     { name: 'Rewards', path: '/stats/rewards/', text: 'Which chest or present holds it', image: '/sprites/presents/red_present.webp' },
     { name: 'Simulator accuracy', tab: 'Accuracy', path: '/stats/accuracy/', text: `How closely the simulator reproduces recorded fights`, image: '/sprites/ui/crit.webp' },
     { name: 'Game quirks', tab: 'Quirks', path: '/stats/quirks/', text: `${quirks.length} things the game probably does by mistake`, image: '/sprites/ui/skull.webp' },
