@@ -129,7 +129,9 @@ can be wrong.
 Player stats for Oakspire, a side project. The overview has a profile card with the rank, and shows trophies and win rate, with Casual and
 Ranked listed separately. **Picked items**, **Picked packs** and **Averages by run day** include runs from both modes.
 **Progress** shows how results change by date and version. **Latest runs** lists individual runs with their
-final tower. You can filter by mode.
+final tower. You can filter
+by mode or type into the field above a column. Number fields accept `10`, `>8`, `<=5`
+and `8-10`. The tower field searches item names.
 
 There are no recorded runs yet. The pages show mock data, which is fake, so you can see what they will look
 like. **Clear mock data** empties them and **Load mock data** fills them again. The **?** next to the name

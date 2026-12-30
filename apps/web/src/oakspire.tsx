@@ -43,7 +43,7 @@ function Bar({ title, sub, children }: { title: string; /** The page has a large
 function Profile() {
   const { stats, say } = useStats()
   const rank = stats?.rank, flag = rank && uiIcon(rankIcon(rank.name))
-  return <section className="profile"><img src={oakspire.image} alt="" width="640" height="640" /><div>
+  return <section className="profile"><img src={oakspire.image} alt="" width="1254" height="1254" /><div>
     <div className="profile-name"><h1>{oakspire.name}</h1><Hint label={`About ${oakspire.name}`}>{oakspire.about}</Hint></div>
     <dl><div {...fx('Player!A1', rank ? say(`${rank.name} with a rating of ${number(rank.rating)}.`) : `Rank: ${empty}.`)}><dt>Rank</dt><dd>{flag && <img src={flag} alt="" />}{rank ? rank.name : '-'}</dd></div>
       <div><dt>Rating</dt><dd>{rank ? number(rank.rating) : '-'}</dd></div></dl>
@@ -81,9 +81,9 @@ export function Overview() {
 function useShares(what: string): Col<Share>[] {
   const { runs, say } = useStats()
   return [
-    { key: 'runs', head: 'Runs', title: `Runs with this ${what}`, value: row => row.runs, bar: true, cell: row => number(row.runs), fx: row => say(`${row.runs} of ${runs} runs, ${percent(row.runs, runs)}.`) },
-    { key: 'share', head: 'Share', value: row => row.runs, cell: row => percent(row.runs, runs) },
-    { key: 'won', head: 'Win rate', title: `Won runs with this ${what}`, value: row => row.wins / row.runs, cell: row => percent(row.wins, row.runs), fx: row => say(`= ${row.wins} won / ${row.runs} runs = ${percent(row.wins, row.runs)}.`) },
+    { key: 'runs', head: 'Runs', width: 170, title: `Runs with this ${what}`, value: row => row.runs, bar: true, cell: row => number(row.runs), fx: row => say(`${row.runs} of ${runs} runs, ${percent(row.runs, runs)}.`) },
+    { key: 'share', head: 'Share', width: 120, value: row => row.runs, cell: row => percent(row.runs, runs) },
+    { key: 'won', head: 'Win rate', width: 130, title: `Won runs with this ${what}`, value: row => row.wins / row.runs, cell: row => percent(row.wins, row.runs), fx: row => say(`= ${row.wins} won / ${row.runs} runs = ${percent(row.wins, row.runs)}.`) },
   ]
 }
 const itemCol: Col<Share> = { key: 'item', head: 'Item', cell: ({ id }) => { const entry = find(id); return entry ? <a className="name" href={pathOf(entry)}><img src={entry.image!} alt="" /><span>{entry.name}</span></a> : id } }
@@ -115,10 +115,11 @@ export function ProgressPage() {
   return <><Bar title="Progress"><Choice label="Mode" value={mode} options={[...modes]} onChange={setMode} /></Bar>
     <section><h2 className="title"><Named icon="trophy">Average trophies, last 7 days</Named>{!stats && <small>{empty}</small>}</h2>{rows.length > 0 ? <Columns name="Trend" unit="Day" list={rows.map((row, n) => ({ id: row.date, value: row.smooth.trophies, name: n % 7 ? '' : dates.format(row.date), text: n % 7 ? '' : number(row.smooth.trophies, 1), on: fresh(n), fx: say(`${dates.format(row.date)}, version ${row.version}${fresh(n) ? ' (new)' : ''}: ${number(row.smooth.trophies, 1)} trophies on average in the last ${row.smooth.runs} ${modeName(mode)} runs.`) }))} /> : <p className="dim">{empty}</p>}</section>
     <Cells name="Progress" empty={empty} rows={[...rows].reverse()} id={row => String(row.date)} cols={[
-      { key: 'date', head: 'Date', cell: row => dates.format(row.date) },
+      { key: 'date', head: 'Date', width: 100, cell: row => dates.format(row.date) },
       { key: 'version', head: 'Version', cell: row => row.version },
       ...totalCols(say) as Col<typeof rows[number]>[],
-      ...mode === 'ranked' ? [{ key: 'rating', head: 'Rating', value: row => row.rating ?? undefined, cell: row => row.rating === null ? '' : number(row.rating) } satisfies Col<typeof rows[number]>] : [],
+      // Casual has no rating, but the column stays so that the table keeps its layout.
+      { key: 'rating', head: 'Rating', width: 110, value: row => row.rating ?? undefined, cell: row => row.rating === null ? <span className="dim">-</span> : number(row.rating) },
     ]} /></>
 }
 
@@ -139,13 +140,13 @@ export function Days() {
 export function Runs() {
   const { stats, say } = useStats()
   const [mode, setMode] = useState<RunMode | 'all'>('all')
-  return <><Bar title="Latest runs"><Choice label="Mode" value={mode} options={[{ value: 'all', name: 'All' }, ...modes]} onChange={setMode} /></Bar><Cells name="Builds" empty={empty} rows={stats?.runs.filter(run => mode === 'all' || run.mode === mode).slice(0, listed) ?? []} id={row => row.id} cols={[
-      { key: 'ended', head: 'Date', cell: row => dates.format(row.ended) },
-      { key: 'mode', head: 'Mode', cell: row => <Named icon={row.mode}>{modeName(row.mode)}</Named> },
-      { key: 'trophies', head: <Named icon="trophy">Trophies</Named>, value: row => row.trophies, bar: true, cell: row => row.trophies, fx: row => say(`${row.trophies} trophies, ${row.trophies === maxTrophies ? 'won' : 'lost'} on day ${row.day}.`) },
-      { key: 'day', head: <Named icon="cooldown">Final day</Named>, value: row => row.day, cell: row => row.day },
-      { key: 'hp', head: <Named icon="health">Max HP</Named>, value: row => row.hp, cell: row => number(row.hp) },
-      { key: 'tower', head: 'Final tower', cell: row => <span className="faces">{row.items.map((placed, n) => { const entry = placed && find(placed.id); return entry && <a key={n} href={pathOf(entry)} title={entry.name} aria-label={`${entry.name}, ${stars(placed.star)}`}><img src={entry.image!} alt="" />{placed.star > 0 && <small>{placed.star}★</small>}</a> })}</span> },
-      { key: 'open', head: 'Simulator', cell: row => <a className="open" href="/sim/combat/" onClick={() => open(row)}>Open in Combat <ArrowRight /></a> },
+  return <><Bar title="Latest runs"><Choice label="Mode" value={mode} options={[{ value: 'all', name: 'All' }, ...modes]} onChange={setMode} /></Bar><Cells name="Builds" empty={empty} rows={stats?.runs.filter(run => mode === 'all' || run.mode === mode) ?? []} limit={listed} id={row => row.id} cols={[
+      { key: 'ended', head: 'Date', title: 'Date', width: 90, find: row => dates.format(row.ended), cell: row => dates.format(row.ended) },
+      { key: 'mode', head: 'Mode', title: 'Mode', width: 120, find: row => modeName(row.mode), cell: row => <Named icon={row.mode}>{modeName(row.mode)}</Named> },
+      { key: 'trophies', head: <Named icon="trophy">Trophies</Named>, title: 'Trophies', width: 130, find: row => row.trophies, value: row => row.trophies, bar: true, cell: row => row.trophies, fx: row => say(`${row.trophies} trophies, ${row.trophies === maxTrophies ? 'won' : 'lost'} on day ${row.day}.`) },
+      { key: 'day', head: <Named icon="cooldown">Final day</Named>, title: 'Final day', width: 130, find: row => row.day, value: row => row.day, cell: row => row.day },
+      { key: 'hp', head: <Named icon="health">Max HP</Named>, title: 'Max HP', width: 130, find: row => row.hp, value: row => row.hp, cell: row => number(row.hp) },
+      { key: 'tower', head: 'Final tower', title: 'Final tower', find: row => row.items.flatMap(placed => placed ? find(placed.id)?.name ?? placed.id : []).join(', '), cell: row => <span className="faces">{row.items.map((placed, n) => { const entry = placed && find(placed.id); return entry && <a key={n} href={pathOf(entry)} title={entry.name} aria-label={`${entry.name}, ${stars(placed.star)}`}><img src={entry.image!} alt="" />{placed.star > 0 && <small>{placed.star}★</small>}</a> })}</span> },
+      { key: 'open', head: 'Simulator', width: 170, cell: row => <a className="open" href="/sim/combat/" onClick={() => open(row)}>Open in Combat <ArrowRight /></a> },
     ]} /></>
 }

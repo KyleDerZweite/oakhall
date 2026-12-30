@@ -390,13 +390,21 @@
 /* Every page is laid out like the home sheet: blocks run to the edges, titles are rows with the row number strip, dark gaps separate the blocks. */
 .sheet main {padding:0;max-width:none;background:var(--gap)}
 .sheet main :is(.head,.toolbar,.title,.record-main>section>h2) {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 16px;min-height:38px;margin:0;padding:0 8px 0 calc(var(--axis) + 8px);font-size:20px;line-height:1.1;background:linear-gradient(90deg,var(--head) calc(var(--axis) - 1px),var(--line) 0 var(--axis),var(--bar-row) 0);border-bottom:1px solid var(--line)}
-.sheet:has(>.rail:not([hidden])) main {padding-right:14px}
+.sheet:has(>.rail) main {padding-right:14px}
 .sheet main .toolbar {gap:8px;padding-block:4px;font-size:inherit}
 @media (min-width:901px) {.sheet main .toolbar>.choice:first-child {margin-left:-9px}}
 .sheet main .head>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px}
 .sheet main :is(.head,.toolbar) h1 {font-size:20px;margin-right:8px}
 .sheet main .head[data-hidden] {position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
 .sheet main .head p {margin:0;font-size:16px}
+.sheet .cells[data-fixed] {table-layout:fixed}
+.sheet .cells .find-row td {top:78px;height:36px;padding:0;z-index:3}
+.sheet .cells .find-row input {display:block;width:100%;height:35px;padding:0 8px;border-radius:0;background:var(--back);color:var(--ink);font:inherit;outline:none}
+.sheet .cells .find-row input::placeholder {color:var(--dim);opacity:.7}
+.sheet .cells .find-row input:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.sheet .cells td .with-icon {vertical-align:middle}
+.sheet .cells td>.quiet {color:var(--accent)}
+.sheet .player-bar .choice button {font-weight:400}
 .sheet .player-bar .quiet {color:var(--accent)}
 .sheet .player-bar b {color:var(--outside)}
 .sheet .player-bar h2 {font-size:20px;margin-right:8px}
@@ -623,7 +631,9 @@
 .sheet :is(td,.block)[data-active]:after {content:"";position:absolute;right:-3px;bottom:-3px;width:7px;height:7px;background:var(--accent);border:1px solid var(--back)}
 
 @media (max-width:1240px) {
-  .sheet .tabs>[href='/about/#credits'] {display:none}
+  .sheet .cells-wrap:has([aria-label=Builds]) {overflow-x:auto}
+  .sheet .cells[aria-label=Builds] {min-width:1200px}
+  .sheet .tabs>.credits {display:none}
   .sheet .index-item :is([data-type=rarity],[data-type=extra]) {display:none}
   .sheet .arena {grid-template-columns:236px 1fr 236px;gap:16px}
   .sheet .kind-links {grid-template-columns:repeat(5,1fr)}
@@ -631,12 +641,13 @@
 }
 @media (pointer:coarse) {
   .sheet .hint-button {width:44px;height:44px}
-  .sheet:has(>.rail:not([hidden])) main {padding-right:0}
+  .sheet:has(>.rail) main {padding-right:0}
 }
 @media (max-width:900px) {
+  .sheet .cells[data-fixed]:not([aria-label=Builds]) {table-layout:auto}
   .sheet {--edge:12px;--bottom:46px}
   .sheet {--axis:0px}
-  .sheet main,.sheet:has(>.rail:not([hidden])) main {padding-right:0;padding-bottom:70px}
+  .sheet main,.sheet:has(>.rail) main {padding-right:0;padding-bottom:70px}
   .sheet .menu-sheet {inset:57px 0 var(--bottom);padding-bottom:24px}
   .sheet .cells-wrap {overflow-x:auto;max-width:100%;background:var(--back)}
   .sheet .tabs>span {display:none}

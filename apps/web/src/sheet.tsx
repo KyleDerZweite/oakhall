@@ -17,6 +17,7 @@ import { oakFights } from '@oakhall/simulator'
 import { bands, breakdown, groups, overall, results, type Bands } from './core/accuracy'
 import accuracy, { health } from '@oakhall/simulator/accuracy'
 import { SearchButton } from './core/command'
+import { fits } from './core/filter'
 import { Menu } from './core/menu'
 import { rules, statusText } from './core/run/rules'
 import { exchange, soon } from './core/plans'
@@ -35,17 +36,25 @@ export type Col<T> = {
   fx?: (row: T) => string; type?: string
   /** Group rows show the average of this column, with this unit. */
   average?: string
+  /** What the filter of this column searches. Columns with it get a filter field. */
+  find?: (row: T) => string | number
+  /** Fixed width in px. If any column has one, the widths no longer depend on the rows. */
+  width?: number
 }
 /** Splits a table into groups. A row can be in several, such as an item with two tags. */
 type Grouping<T> = { name: string; order: string[]; keys: (row: T) => string[]; head: (key: string) => ReactNode }
 /** A spreadsheet with column letters, row numbers, sortable numbers and bars inside the cells. */
-export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group, empty }: { group?: Grouping<T>; /** Takes the place of the rows when there are none. */ empty?: string; name: string; cols: Col<T>[]; rows: T[]; id: (row: T) => string; mark?: (row: T) => boolean; first?: string | null; rare?: (row: T) => string | undefined }) {
+export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group, empty, limit }: { /** Shows only this many rows, after filtering and sorting. */ limit?: number; group?: Grouping<T>; /** Takes the place of the rows when there are none. */ empty?: string; name: string; cols: Col<T>[]; rows: T[]; id: (row: T) => string; mark?: (row: T) => boolean; first?: string | null; rare?: (row: T) => string | undefined }) {
   const [sort, setSort] = useState<{ key: string; up: boolean } | null>(first ? { key: first, up: false } : null)
   const by = cols.find(col => col.key === sort?.key)
-  const list = useMemo(() => !by?.value ? rows : [...rows].sort((a, b) => {
+  const [wanted, want] = useState<Record<string, string>>({})
+  const kept = useMemo(() => rows.filter(row => cols.every(col => !col.find || fits(col.find(row), wanted[col.key] ?? ''))), [rows, cols, wanted])
+  const sorted = useMemo(() => !by?.value ? kept : [...kept].sort((a, b) => {
     const [x, y] = [by.value!(a), by.value!(b)]
     return x === undefined ? (y === undefined ? 0 : 1) : y === undefined ? -1 : sort!.up ? x - y : y - x
-  }), [rows, cols, sort])
+  }), [kept, cols, sort])
+  const list = limit ? sorted.slice(0, limit) : sorted
+  const fixed = cols.some(col => col.width), filters = cols.some(col => col.find)
   const [closed, close] = useState<ReadonlySet<string>>(new Set())
   const fold = (key: string) => close(now => { const next = new Set(now); if (!next.delete(key)) next.add(key); return next })
   // Row numbers count the group rows too, and folded rows keep theirs, so formulas can name real cells.
@@ -70,9 +79,10 @@ export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group
     watch.observe(table)
     return () => watch.disconnect()
   }, [])
-  return <div className="cells-wrap" ref={wrap}><table className="cells" aria-label={name}><thead><tr className="letters" aria-hidden><td />{cols.map((col, n) => <td key={col.key} data-type={col.type} data-on={sort?.key === col.key || undefined}>{letter(n)}</td>)}</tr>
+  return <div className="cells-wrap" ref={wrap}><table className="cells" aria-label={name} data-fixed={fixed || undefined}><thead><tr className="letters" aria-hidden><td />{cols.map((col, n) => <td key={col.key} data-type={col.type} data-on={sort?.key === col.key || undefined} style={col.width ? { width: col.width } : undefined}>{letter(n)}</td>)}</tr>
     <tr><td className="corner" />{cols.map(col => <th key={col.key} scope="col" {...(col.value && col.title ? fx(`${name}!${letter(cols.indexOf(col))}`, `${col.title}. Click to sort.`) : {})} data-type={col.type} data-num={col.value ? true : undefined} aria-sort={sort?.key === col.key ? (sort.up ? 'ascending' : 'descending') : undefined}>
-      {col.value ? <button type="button" title={col.title} aria-label={col.title} onClick={() => press(col)}>{col.head}</button> : col.head}</th>)}</tr></thead>
+      {col.value ? <button type="button" title={col.title} aria-label={col.title} onClick={() => press(col)}>{col.head}</button> : col.head}</th>)}</tr>
+    {filters && <tr className="find-row"><td className="corner" />{cols.map(col => <td key={col.key}>{col.find && <input aria-label={`Filter ${col.title ?? col.key}`} placeholder={col.value ? 'e.g. >8' : 'Filter'} value={wanted[col.key] ?? ''} onChange={event => want({ ...wanted, [col.key]: event.target.value })} onKeyDown={event => { if (event.key === 'Escape') want({ ...wanted, [col.key]: '' }) }} />}</td>)}</tr>}</thead>
     <tbody>{parts.map(({ key, list, at }) => <Fragment key={key ?? ''}>{key !== null && <tr className="group"><td className="row-number" aria-hidden>{at}</td>{cols.map((col, n) => {
       if (!n) return <td key={col.key}><button type="button" aria-expanded={!closed.has(key)} onClick={() => fold(key)}><ChevronDown />{group!.head(key)}<small>{list.length}</small></button></td>
       const values = col.average !== undefined ? list.flatMap(row => col.value!(row) ?? []) : []
@@ -82,7 +92,7 @@ export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group
       const value = col.value?.(row)
       return <td key={col.key} data-type={col.type} data-num={col.value ? true : undefined} data-bar={col.bar && value ? true : undefined} style={col.bar && value ? share(value / top[n]) : undefined}
         {...(col.fx && (!col.value || value !== undefined) ? spot(`${name}!${letter(n)}${at + r + (key === null ? 0 : 1)}`, col.fx(row)) : {})}>{col.cell(row)}</td>
-    })}</tr>)}</Fragment>)}{empty && !rows.length && <tr><td className="row-number" aria-hidden /><td className="dim" colSpan={cols.length}>{empty}</td></tr>}</tbody></table></div>
+    })}</tr>)}</Fragment>)}{rows.length > 0 && !list.length && filters && <tr><td className="row-number" aria-hidden /><td colSpan={cols.length}>No matches. <button type="button" className="quiet" onClick={() => want({})}>Clear filters</button></td></tr>}{empty && !rows.length && <tr><td className="row-number" aria-hidden /><td className="dim" colSpan={cols.length}>{empty}</td></tr>}</tbody></table></div>
 }
 
 /** Moves between cells with the arrow keys, like any spreadsheet. */
@@ -151,7 +161,7 @@ const Frame: Design['Frame'] = ({ page, path, children }) => {
       {now && <div className="formula"><b>{now.ref}</b><i aria-hidden>fx</i><span aria-live="polite">{now.fx}</span></div>}<SearchButton /></header></div>
     <main ref={main} onPointerOver={event => event.pointerType === 'mouse' && point(cellOf(event.target))} onPointerLeave={() => point(null)} onFocus={event => { const cell = cellOf(event.target); if (cell) { hold(cell); point(null) } }}
       onClick={event => { const cell = cellOf(event.target); if (cell) { hold(cell); if (!(event.target as Element).closest('a,button') && cell.tabIndex < 0) cell.focus({ preventScroll: true }) } }} onKeyDown={walk}>{children}</main>
-    <nav className="tabs" aria-label={group?.links.length ? `Pages in ${group.name}` : 'Sections'}><div ref={bar}>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group?.links.length && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div>{notices[path] && <a className="notice" href="/about/#rules">{notices[path]}</a>}<a href="/about/#credits">Game {version}, © Bocary</a>{legal.map(({ name, url }) => <a key={url} className="legal" href={url}>{name}</a>)}</nav>
+    <nav className="tabs" aria-label={group?.links.length ? `Pages in ${group.name}` : 'Sections'}><div ref={bar}>{tabs.map(tab => <a key={tab.path} href={tab.path} aria-current={tab.path === path || group?.links.length && path.startsWith(tab.path) && tab.path !== group.path ? 'page' : undefined}>{tab.name}</a>)}</div>{notices[path] && <a className="notice" href="/about/#rules">{notices[path]}</a>}<a className="credits" href="/about/">Game {version}, © Bocary</a>{legal.map(({ name, url }) => <a key={url} className="legal" href={url}>{name}</a>)}</nav>
   </>
 }
 
@@ -682,7 +692,7 @@ function Quirks() {
         fx: row => `= ${signed(Math.round(effects[row.id].with))} with the quirk - ${signed(Math.round(effects[row.id].without))} without it. Average HP lead of ${runs} simulated fights each, same seeds.` },
     ]} /></div></>
 }
-const credits = <span id="credits" className="inline-links">Site: <a href={repositoryUrl} target="_blank" rel="noreferrer">oakhall</a>. Data and simulator: <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>. Catalog contributions: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
+const credits = <span className="inline-links">Site: <a href={repositoryUrl} target="_blank" rel="noreferrer">oakhall</a>. Data and simulator: <a href={sourceUrl} target="_blank" rel="noreferrer">oakentower-rs</a>. Catalog contributions: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>. Game assets © Bocary.</span>
 const links = <span className="inline-links">{elsewhere.map(({ name, url, text, image }) => <Fragment key={url}><img src={image} alt="" /> <a href={url} target="_blank" rel="noreferrer">{name}</a>: {text}. </Fragment>)}Oakhall is an independent project.</span>
 const studio = <span className="inline-links studio">Bocary Studios makes Oaken Tower.{developer.map(({ name, url, image }) => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={image} alt="" />{name}</a>)}</span>
 const legalLinks = <span className="inline-links">{legal.map(({ name, url }, n) => <Fragment key={url}>{n > 0 && ', '}<a href={url}>{name}</a></Fragment>)} (in German)</span>
