@@ -437,8 +437,15 @@
 .sheet .cells td .with-icon {vertical-align:middle}
 .sheet .cells td>.quiet {color:var(--accent)}
 .sheet .player-bar .choice button {font-weight:400}
+.sheet .cells td[data-weak] {color:var(--dim);opacity:.75}
+.sheet .player-bar .pick-button {width:136px;min-height:34px;justify-content:space-between}
+.sheet .player-bar .pick-button b {font-weight:400}
+.sheet .player-bar .pick-label {display:none}
+.sheet .played small {display:block;font-size:14px;line-height:1.1;color:var(--dim)}
+.sheet .better {color:var(--accent)}
+.sheet .worse {color:var(--wrong)}
 .sheet .player-bar .quiet {color:var(--accent)}
-.sheet .player-bar b {color:var(--outside)}
+.sheet .player-bar>b {color:var(--outside)}
 .sheet .player-bar h2 {font-size:20px;margin-right:8px}
 .sheet .player {display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
 .sheet .player>div {min-width:0;background:var(--back)}

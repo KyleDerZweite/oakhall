@@ -34,6 +34,8 @@ export type Col<T> = {
   /** Numbers can be sorted and get a bar inside the cell. */
   value?: (row: T) => number | undefined; low?: boolean; bar?: boolean
   fx?: (row: T) => string; type?: string
+  /** Too little data for this number. It is dimmed and sorted last. */
+  weak?: (row: T) => boolean
   /** Group rows show the average of this column, with this unit. */
   average?: string
   /** What the filter of this column searches. Columns with it get a filter field. */
@@ -50,6 +52,7 @@ export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group
   const [wanted, want] = useState<Record<string, string>>({})
   const kept = useMemo(() => rows.filter(row => cols.every(col => !col.find || fits(col.find(row), wanted[col.key] ?? ''))), [rows, cols, wanted])
   const sorted = useMemo(() => !by?.value ? kept : [...kept].sort((a, b) => {
+    if (by.weak && by.weak(a) !== by.weak(b)) return by.weak(a) ? 1 : -1
     const [x, y] = [by.value!(a), by.value!(b)]
     return x === undefined ? (y === undefined ? 0 : 1) : y === undefined ? -1 : sort!.up ? x - y : y - x
   }), [kept, cols, sort])
@@ -90,7 +93,7 @@ export function Cells<T>({ name, cols, rows, id, mark, first = null, rare, group
       return <td key={col.key} data-type={col.type} data-num={col.value ? true : undefined} {...(values.length ? spot(`${name}!${letter(n)}${at}`, `= AVERAGE(${letter(n)}${at + 1}:${letter(n)}${at + list.length}) = ${number(mean, 2)}${col.average}`) : {})}>{values.length > 0 && (col.average === ' gold' ? <Gold value={mean} /> : <>{number(mean, 1)}{col.average}</>)}</td>
     })}</tr>}{(key === null || !closed.has(key)) && list.map((row, r) => <tr key={id(row)} data-mark={mark?.(row) || undefined} data-rarity={rare?.(row)}><td className="row-number" aria-hidden>{at + r + (key === null ? 0 : 1)}</td>{cols.map((col, n) => {
       const value = col.value?.(row)
-      return <td key={col.key} data-type={col.type} data-num={col.value ? true : undefined} data-bar={col.bar && value ? true : undefined} style={col.bar && value ? share(value / top[n]) : undefined}
+      return <td key={col.key} data-type={col.type} data-num={col.value ? true : undefined} data-weak={col.weak?.(row) || undefined} data-bar={col.bar && value ? true : undefined} style={col.bar && value ? share(value / top[n]) : undefined}
         {...(col.fx && (!col.value || value !== undefined) ? spot(`${name}!${letter(n)}${at + r + (key === null ? 0 : 1)}`, col.fx(row)) : {})}>{col.cell(row)}</td>
     })}</tr>)}</Fragment>)}{rows.length > 0 && !list.length && filters && <tr><td className="row-number" aria-hidden /><td colSpan={cols.length}>No matches. <button type="button" className="quiet" onClick={() => want({})}>Clear filters</button></td></tr>}{empty && !rows.length && <tr><td className="row-number" aria-hidden /><td className="dim" colSpan={cols.length}>{empty}</td></tr>}</tbody></table></div>
 }

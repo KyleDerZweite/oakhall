@@ -42,7 +42,11 @@ Exchange is a single page without a dropdown until it has more to offer. Its tex
 `core/plans.ts`. The Oakspire pages show player stats. `/oakspire/about/` says that it is an AI
 with permission from the developer. It plays the same way
 in Casual and Ranked, so items, packs and run days count both. Totals, progress and the run list tell them
-apart, because opponents differ. Until there are real
+apart, because opponents differ. Averages cover one scope, the newest game version by default,
+because patches and versions of the player change the results. Progress and the run list always cover everything.
+Every average shows its 95% range in the formula bar, and fewer than `fewRuns` runs never count as better or worse. Items in the
+final tower have no comparison, because only long runs can have strong items. Live and simulated runs (`source`) are
+never added up, and these pages show live runs only. Until there are real
 runs, the pages start with fake runs from `core/oakspire-mock.ts`. **Clear mock data** shows the empty tables
 and **Load mock data** brings the runs back. Each page and the formula bar call them mock data. Every other section has a start page that does something its dropdown cannot do. A
 dropdown holds links and one live element, such as the current build. Do not
@@ -94,7 +98,7 @@ the row number strip on the left, and dark gaps separate the blocks.
   or the menu on small screens, links to the legal pages from `legal` (`core/site.ts`).
 - Links to other sites about the game are in `elsewhere` in `core/site.ts`. The home page,
   the search, the mobile menu and `/about/` show them. Their logos are in `public/links/`:
-  oaken.gg and Bocary Studios from their own sites, the others from [Simple Icons](https://simpleicons.org).
+  oaken.gg, Oakdle and Bocary Studios from their own sites, the others from [Simple Icons](https://simpleicons.org).
 - Links to the studio behind the game are in `developer` in `core/site.ts`. `/about/` shows them.
 - `uiIcon` returns an icon from `data/ui` of oakentower-rs, or nothing while the catalog lacks it. The Oakspire
   pages use it for trophies, modes and the flag of the current rank, such as `rank_gold_flag`.
