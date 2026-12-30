@@ -91,7 +91,7 @@ the row number strip on the left, and dark gaps separate the blocks.
   oaken.gg and Bocary Studios from their own sites, the others from [Simple Icons](https://simpleicons.org).
 - Links to the studio behind the game are in `developer` in `core/site.ts`. `/about/` shows them.
 - `uiIcon` returns an icon from `data/ui` of oakentower-rs, or nothing while the catalog lacks it. The Oakspire
-  pages also ask for `trophy` and one flag per rank, such as `rank_gold`.
+  pages use it for trophies, modes and the flag of the current rank, such as `rank_gold_flag`.
 - Pages have no intro sentences or footnotes. Explain a number in the formula bar and an
   assumption in `core/run/rules.ts`. A short notice in the bottom bar links to those rules.
 - There is one search, `core/command.tsx`. Pages add filters, not a second search.

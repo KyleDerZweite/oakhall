@@ -1,7 +1,7 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { find, packs } from './data'
-import { allRuns } from './oakspire'
+import { find, packs, uiIcon } from './data'
+import { allRuns, rankIcon } from './oakspire'
 import { mockStats } from './oakspire-mock'
 
 const sum = (list: number[]) => list.reduce((total, value) => total + value, 0)
@@ -29,4 +29,9 @@ test('mock data adds up and uses real items', () => {
 test('no runs give zeros instead of broken averages', () => {
   const none = { runs: 0, wins: 0, trophies: 0, finalDay: 0 }
   assert.deepEqual(allRuns({ casual: none, ranked: none }), none)
+})
+
+test('the catalog has a flag for every rank and the other icons of the pages', () => {
+  const ranks = ['Bronze', 'Silver', 'Gold', 'Emerald', 'Diamond', 'Master', 'Grandmaster']
+  for (const icon of [...ranks.map(rankIcon), 'trophy', 'casual', 'ranked', 'melee_damage', 'cooldown', 'health', 'level', 'gold']) assert.ok(uiIcon(icon), icon)
 })

@@ -7,8 +7,8 @@ export const oakspire = {
   image: '/oakspire.webp',
   empty: 'No data',
 }
-/** Name of the flag of a rank in the catalog, such as `rank_gold`. */
-export const rankIcon = (rank: string) => 'rank_' + rank.toLowerCase()
+/** Name of the flag of a rank in the catalog, such as `rank_gold_flag`. */
+export const rankIcon = (rank: string) => `rank_${rank.toLowerCase()}_flag`
 
 export type RunMode = 'casual' | 'ranked'
 /** Runs that share something, such as an item, and how many of them were won. */

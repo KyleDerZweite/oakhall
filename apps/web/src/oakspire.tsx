@@ -50,7 +50,7 @@ function Profile() {
     <a href={oakspire.steam} target="_blank" rel="noreferrer"><img src="/links/steam.svg" alt="" />Steam profile <ExternalLink /></a></div></section>
 }
 
-type ModeRow = ModeTotals & { name: string }
+type ModeRow = ModeTotals & { mode: RunMode; name: string }
 const totalCols = (say: (text: string) => string): Col<ModeTotals>[] => [
   { key: 'runs', head: 'Runs', value: row => row.runs, cell: row => number(row.runs) },
   { key: 'trophies', head: <Named icon="trophy">Avg trophies</Named>, title: 'Average trophies per run', value: row => row.trophies, bar: true, cell: row => number(row.trophies, 1), fx: row => say(`Average over ${row.runs} ${row.runs === 1 ? 'run' : 'runs'}. A run is won at ${maxTrophies} trophies.`) },
@@ -62,7 +62,7 @@ export function Overview() {
   const { stats, runs, say } = useStats()
   const all = stats && allRuns(stats.totals)
   const total = (name: string, at: string, value: string | undefined, text: string, icon?: string) => ({ name, icon: icon && uiIcon(icon), at: `Player!${at}`, value: value ?? '-', say: value === undefined ? `${name}: ${empty}.` : say(text) })
-  const rows: ModeRow[] = stats ? modes.map(({ value, name }) => ({ name, ...stats.totals[value] })).filter(row => row.runs) : []
+  const rows: ModeRow[] = stats ? modes.map(({ value, name }) => ({ mode: value, name, ...stats.totals[value] })).filter(row => row.runs) : []
   return <div className="player"><Profile /><div><Bar title="Player stats" sub />
     <Totals list={[
       total('Runs', 'B1', all?.runs.toLocaleString('en'), `${stats?.totals.casual.runs} Casual + ${stats?.totals.ranked.runs} Ranked runs.`),
@@ -70,7 +70,7 @@ export function Overview() {
       total('Win rate', 'D1', all && percent(all.wins, runs), `= ${all?.wins} won / ${runs} runs in both modes.`, 'melee_damage'),
       total('Average final day', 'E1', all && number(all.finalDay, 1), `Average last day of ${runs} runs in both modes.`, 'cooldown'),
     ]} />
-    <h2 className="title">Casual and Ranked</h2><Cells name="Modes" empty={empty} rows={rows} id={row => row.name} cols={[{ key: 'mode', head: 'Mode', cell: row => row.name }, ...totalCols(say) as Col<ModeRow>[]]} />
+    <h2 className="title">Casual and Ranked</h2><Cells name="Modes" empty={empty} rows={rows} id={row => row.name} cols={[{ key: 'mode', head: 'Mode', cell: row => <Named icon={row.mode}>{row.name}</Named> }, ...totalCols(say) as Col<ModeRow>[]]} />
     <section><h2 className="title"><Named icon="trophy">Trophies per run</Named>{!stats && <small>{empty}</small>}</h2><Columns name="Trophies" unit="Trophies" list={Array.from({ length: maxTrophies + 1 }, (_, n) => {
       const value = stats?.trophies[n] ?? 0
       return { id: n, value, name: String(n), text: value ? String(value) : '', on: n === maxTrophies && value > 0, fx: stats ? say(`${value} of ${runs} runs ended with ${n} trophies.`) : `${n} trophies: ${empty}.` }
@@ -141,7 +141,7 @@ export function Runs() {
   const [mode, setMode] = useState<RunMode | 'all'>('all')
   return <><Bar title="Latest runs"><Choice label="Mode" value={mode} options={[{ value: 'all', name: 'All' }, ...modes]} onChange={setMode} /></Bar><Cells name="Builds" empty={empty} rows={stats?.runs.filter(run => mode === 'all' || run.mode === mode).slice(0, listed) ?? []} id={row => row.id} cols={[
       { key: 'ended', head: 'Date', cell: row => dates.format(row.ended) },
-      { key: 'mode', head: 'Mode', cell: row => modeName(row.mode) },
+      { key: 'mode', head: 'Mode', cell: row => <Named icon={row.mode}>{modeName(row.mode)}</Named> },
       { key: 'trophies', head: <Named icon="trophy">Trophies</Named>, value: row => row.trophies, bar: true, cell: row => row.trophies, fx: row => say(`${row.trophies} trophies, ${row.trophies === maxTrophies ? 'won' : 'lost'} on day ${row.day}.`) },
       { key: 'day', head: <Named icon="cooldown">Final day</Named>, value: row => row.day, cell: row => row.day },
       { key: 'hp', head: <Named icon="health">Max HP</Named>, value: row => row.hp, cell: row => number(row.hp) },
