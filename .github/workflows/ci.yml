@@ -68,6 +68,7 @@ jobs:
       - run: bun run sim
         if: steps.simulator.outputs.cache-hit != 'true'
       - run: bun run --filter @oakhall/web check
+      - run: bun run --filter @oakhall/api check
       - run: bun test
       - run: bun run --filter @oakhall/web build
       - name: Build and test the container image

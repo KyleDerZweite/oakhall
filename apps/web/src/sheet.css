@@ -152,6 +152,7 @@
 .sheet .columns b {white-space:nowrap}
 .sheet .columns small {position:absolute;top:100%;margin-top:4px;color:var(--dim);font-size:15px;white-space:nowrap}
 .sheet .columns :is([data-on],:hover)>i {background:var(--accent)}
+.sheet .columns>[data-sign]>i {background:color-mix(in srgb,var(--tone,#5b5e66) calc(25% + var(--heat)*.75),#3a3c42)}
 .sheet .stacked>* {gap:1px;align-self:flex-end}
 .sheet .two .stacked {height:154px}
 .sheet .stacked i {display:grid;place-items:center;font-style:normal;font-size:14px;line-height:1;color:var(--ink);background:color-mix(in srgb,var(--rare) 40%,var(--back))}
@@ -416,8 +417,8 @@
 .sheet .rank-head small {display:block;color:var(--dim);font-size:14px;line-height:1.1}
 .sheet .cells td:has(>.change) {padding:0}
 .sheet .change {display:grid;place-items:center end;height:39px;padding:0 12px;background:color-mix(in srgb,var(--tone,transparent) calc(var(--heat)*.45),transparent)}
-.sheet .change[data-sign="1"] {--tone:var(--accent)}
-.sheet .change[data-sign="-1"] {--tone:var(--wrong)}
+.sheet :is(.change,.columns>*)[data-sign="1"] {--tone:var(--accent)}
+.sheet :is(.change,.columns>*)[data-sign="-1"] {--tone:var(--wrong)}
 
 /* Every page is laid out like the home sheet: blocks run to the edges, titles are rows with the row number strip, dark gaps separate the blocks. */
 .sheet main {padding:0;max-width:none;background:var(--gap)}
@@ -438,7 +439,6 @@
 .sheet .cells td>.quiet {color:var(--accent)}
 .sheet .player-bar .choice button {font-weight:400}
 .sheet .cells td[data-weak] {color:var(--dim);opacity:.75}
-.sheet .player-bar>small {color:var(--dim);font-size:15px;margin-right:8px}
 .sheet .trend {position:relative;height:220px;padding:20px 16px 36px 32px;background:var(--back)}
 .sheet .trend>span {position:absolute;left:0;top:10px;width:24px;text-align:right;font-size:14px;color:var(--dim)}
 .sheet .trend>span+span {top:auto;bottom:26px}
@@ -470,6 +470,7 @@
 .sheet .profile dl div+div {border-left:1px solid var(--line)}
 .sheet .profile dt {font-size:15px;color:var(--dim)}
 .sheet .profile dd {display:flex;align-items:center;gap:8px;font-size:22px;line-height:1.3}
+.sheet .profile dd small {font-size:15px;white-space:nowrap}
 .sheet .profile dl:has(img) dd {min-height:48px}
 .sheet .profile dd img {width:38px;height:48px;object-fit:contain}
 .sheet .profile a img {width:20px;height:20px}
@@ -742,6 +743,10 @@
   .sheet .profile>img {height:100%;object-fit:cover}
   .sheet .profile>div {padding:12px}
   .sheet main .profile h1 {font-size:28px}
+  .sheet .profile dl div {padding:8px}
+  .sheet .profile dd {font-size:20px;gap:6px}
+  .sheet .profile dd:has(small) {flex-wrap:wrap;gap:0 6px}
+  .sheet .profile dd img {width:26px;height:34px}
   .sheet .loot {grid-template-columns:1fr}
   .sheet .loot .offer {grid-template-columns:56px 1fr;height:100px;padding:8px 12px}
   .sheet .loot .offer img {width:52px;height:52px}

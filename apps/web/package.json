@@ -2,6 +2,10 @@
   "name": "@oakhall/web",
   "private": true,
   "type": "module",
+  "exports": {
+    "./data": "./src/core/data.ts",
+    "./oakspire": "./src/core/oakspire.ts"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",

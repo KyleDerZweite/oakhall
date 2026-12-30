@@ -12,5 +12,5 @@ export default defineConfig({
   integrations: [react()],
   devToolbar: { enabled: false },
   redirects: { '/simulator': '/sim/combat' },
-  vite: { define: { ORDER_SEARCH_HASH: JSON.stringify(search.digest('hex')) }, plugins: [tailwind()], worker: { format: 'es' } },
+  vite: { define: { ORDER_SEARCH_HASH: JSON.stringify(search.digest('hex')) }, plugins: [tailwind()], server: { proxy: { '/api': 'http://127.0.0.1:4322' } }, worker: { format: 'es' } },
 })

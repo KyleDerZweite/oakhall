@@ -36,8 +36,10 @@ export const download = {
 /** Name of the flag of a rank in the catalog, such as `rank_gold_flag`. */
 export const rankIcon = (rank: string) => `rank_${rank.toLowerCase()}_flag`
 
-/** Rank of the account today. The profile shows it until there are real Ranked runs. */
-export const startRank = { name: 'Bronze', rating: 500 }
+/** Every 1000 points are a rank. */
+export const rankOf = (rating: number) => ['Bronze', 'Silver', 'Gold', 'Emerald', 'Diamond', 'Master', 'Grandmaster'][Math.min(6, Math.floor(rating / 1000))]
+/** Rank of the account today. The profile shows it until there are Ranked runs. */
+export const startRank = { name: rankOf(500), rating: 500, change: 0 }
 
 export type RunMode = 'casual' | 'ranked'
 /** Live runs were played in the game, simulated ones in oakentower-rs. The two are never added up. */
@@ -53,7 +55,7 @@ export type ModeTotals = Outcome & { /** Average. */ finalDay: number }
 /** The runs of one mode that ended on one calendar day (UTC). It shows how the player itself changes. */
 export type Progress = ModeTotals & { /** Unix time in ms. */ date: number; mode: RunMode; /** Rating after the last Ranked run. */ rating: number | null }
 /**
- * Everything the Oakspire pages show. The server is meant to answer in this shape, for one source.
+ * Everything the Oakspire pages show. `apps/api` answers in this shape, for one source.
  * It covers only the current game version, because other versions have other rules.
  * It plays the same way in both modes, so only totals, progress and single runs tell them apart.
  */
@@ -63,7 +65,7 @@ export type PlayerStats = {
   updated: number
   /** The game version of all runs. */
   game: string
-  rank: { name: string; rating: number }
+  rank: { name: string; rating: number; /** Over the last 7 days. */ change: number }
   totals: Record<RunMode, ModeTotals>
   /** The last Casual runs, at most `recentRuns`. */
   recent: ModeTotals
@@ -77,9 +79,11 @@ export type PlayerStats = {
   days: DayStats[]
   /** Oldest first. */
   progress: Progress[]
-  /** Latest first. */
+  /** Latest first, without the oldest if there are very many. */
   runs: EndBuild[]
 }
+/** The answer of `GET /api/oakspire`. `mock` marks fake runs, and `stats` is empty without runs in the current game version. */
+export type Answer = { mock: boolean; stats: PlayerStats | null }
 export const maxTrophies = 10
 export const recentRuns = 100
 /** Below this many runs, an average says little. The tables dim it. */

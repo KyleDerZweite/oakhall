@@ -5,6 +5,7 @@ Install the tools listed in the [README](../../README.md#run-locally). Then run
 
 | Command | Purpose |
 | --- | --- |
+| `bun run dev` | Generate, then start the site and the [Oakspire API](../internals/03_oakspire_api.md) on port 4322 |
 | `bun run generate` | Import the catalog and sprites, then build the WASM simulator, its catalog bundle and its rules, then import recorded fight totals and check starting HP |
 | `bun run check` | Generate, then check types |
 | `bun run test` | Generate, then test the catalog and check the accuracy totals |

@@ -47,7 +47,7 @@ misleading. Pages for older versions would be separate. The player can change se
 version filter. The line chart shows its development instead. Every average shows its 95% range in the formula bar, and fewer than `fewRuns` runs never count as better or worse. Items in the
 final tower have no comparison, because only long runs can have strong items. Live and simulated runs (`source`) are
 never added up, and these pages show live runs only. Until there are real
-runs, the pages start with fake runs from `core/oakspire-mock.ts`. **Clear mock data** shows the empty tables
+runs, the [API](03_oakspire_api.md) sends fake runs. **Clear mock data** shows the empty tables
 and **Load mock data** brings the runs back. Each page and the formula bar call them mock data. Every other section has a start page that does something its dropdown cannot do. A
 dropdown holds links and one live element, such as the current build. Do not
 repeat the page list there. Add new

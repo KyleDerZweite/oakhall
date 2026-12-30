@@ -1,38 +1,11 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { find, packs, uiIcon } from './data'
-import { allRuns, fewRuns, lastWeek, rankIcon, recentRuns, startRank, together, trophyRange, verdict, winRange, type Progress } from './oakspire'
-import { mockStats } from './oakspire-mock'
+import { uiIcon } from './data'
+import { ranks } from './faq'
+import { allRuns, fewRuns, lastWeek, rankIcon, rankOf, startRank, together, trophyRange, verdict, winRange, type Progress } from './oakspire'
 
 const sum = (list: number[]) => list.reduce((total, value) => total + value, 0)
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`)
-
-test('mock data adds up and uses real items', () => {
-  const stats = mockStats(), all = allRuns(stats.totals)
-  assert.deepEqual(stats, mockStats())
-  assert.ok(stats.source === 'live' && stats.runs.every(run => run.source === 'live' && run.game === stats.game))
-  assert.equal(stats.recent.runs, recentRuns)
-  near(stats.recent.trophies, sum(stats.runs.filter(run => run.mode === 'casual').slice(0, recentRuns).map(run => run.trophies)) / recentRuns)
-  assert.equal(sum(stats.days.map(({ endedWon }) => endedWon)), all.wins)
-  assert.equal(sum(stats.days.map(({ endedLost }) => endedLost)), all.runs - all.wins)
-  assert.equal(stats.runs.length, all.runs)
-  assert.equal(sum(stats.trophies), all.runs)
-  assert.equal(stats.trophies[10], all.wins)
-  near(all.trophies, sum(stats.runs.map(({ trophies }) => trophies)) / all.runs)
-  near(all.finalDay, sum(stats.runs.map(({ day }) => day)) / all.runs)
-  assert.equal(sum(stats.days.map(({ won }) => won)), sum(stats.runs.map(({ trophies }) => trophies)))
-  for (const mode of ['casual', 'ranked'] as const) {
-    const days = stats.progress.filter(day => day.mode === mode), total = stats.totals[mode]
-    assert.equal(stats.runs.filter(run => run.mode === mode).length, total.runs)
-    assert.equal(sum(days.map(({ runs }) => runs)), total.runs)
-    near(sum(days.map(({ runs, trophies }) => runs * trophies)) / total.runs, total.trophies)
-  }
-  const ratings = stats.progress.flatMap(day => day.rating ?? [])
-  assert.equal(ratings.at(-1), startRank.rating)
-  assert.ok(ratings.every(rating => rating >= 0), ratings.join(' '))
-  for (const { id, runs, wins } of [...stats.firstDay, ...stats.finalItems]) assert.ok(find(id)?.item && wins <= runs && runs <= all.runs, id)
-  for (const { id } of stats.packs) assert.ok(packs.some(pack => pack.id === id), id)
-})
 
 test('no runs give zeros instead of broken averages', () => {
   const none = { runs: 0, wins: 0, trophies: 0, squares: 0, finalDay: 0 }
@@ -40,8 +13,9 @@ test('no runs give zeros instead of broken averages', () => {
 })
 
 test('the catalog has a flag for every rank and the other icons of the pages', () => {
-  const ranks = ['Bronze', 'Silver', 'Gold', 'Emerald', 'Diamond', 'Master', 'Grandmaster']
-  for (const icon of [...ranks.map(rankIcon), 'trophy', 'casual', 'ranked', 'melee_damage', 'cooldown', 'health', 'level', 'gold']) assert.ok(uiIcon(icon), icon)
+  for (const icon of [...ranks.map(rank => rankIcon(rankOf(rank.from))), 'trophy', 'casual', 'ranked', 'melee_damage', 'cooldown', 'health', 'level', 'gold']) assert.ok(uiIcon(icon), icon)
+  assert.deepEqual(ranks.map(({ from }) => rankOf(from)), ranks.map(({ name }) => name))
+  assert.equal(startRank.name, 'Bronze')
 })
 
 const group = (values: number[]) => ({ runs: values.length, wins: values.filter(value => value === 10).length, trophies: sum(values) / values.length, squares: sum(values.map(value => value ** 2)) / values.length, finalDay: 10 })

@@ -192,11 +192,11 @@ const Bars = ({ list, name }: { list: Bar[]; name: string }) => {
   const top = Math.max(...list.map(bar => bar.value))
   return <ol className="bars">{list.map((bar, n) => <li key={bar.id} style={share(bar.value / top)} {...fx(`${name}!B${n + 1}`, bar.fx)}><a href={bar.href}>{bar.image && <img src={bar.image} alt="" loading="lazy" />}<span>{bar.name}</span>{bar.mark}</a><i /><b>{bar.text}</b></li>)}</ol>
 }
-type Column = { id: number; value: number; name: string; text?: string; fx: string; on?: boolean }
+type Column = { /** Colors the column by a gain or loss from -100 to 100. */ change?: number; id: number; value: number; name: string; text?: string; fx: string; on?: boolean }
 export const Columns = ({ list, name, onPick, unit: what }: { list: Column[]; name: string; onPick?: (id: number) => void; unit: string }) => {
   const top = Math.max(...list.map(each => each.value)) || 1
   return <div className="columns" style={{ '--n': list.length } as CSSProperties} data-many={list.length > 20 || undefined}>{list.map((each, n) => {
-    const own = { style: share(each.value / top), 'data-on': each.on || undefined, ...fx(`${name}!B${n + 1}`, each.fx) }
+    const own = { style: each.change === undefined ? share(each.value / top) : { ...share(each.value / top), '--heat': Math.abs(each.change) + '%' } as CSSProperties, 'data-sign': each.change === undefined ? undefined : Math.sign(each.change), 'data-on': each.on || undefined, ...fx(`${name}!B${n + 1}`, each.fx) }
     const body = <><b>{each.text}</b><i /><small>{each.name}</small></>
     return onPick ? <button type="button" key={each.id} aria-pressed={!!each.on} aria-label={`${what} ${each.id}: ${each.text || chance(each.value)}`} onClick={() => onPick(each.id)} {...own}>{body}</button> : <div key={each.id} {...own}>{body}</div>
   })}</div>

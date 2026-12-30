@@ -4,6 +4,7 @@ import { actions, combatSnapshot } from './core/combat'
 import { find, number, packs, pathOf, stars, uiIcon } from './core/data'
 import { clearMock, loadMock, useOakspire } from './core/oakspire-store'
 import { allRuns, download, fewRuns, lastWeek, maxTrophies, oakspire, project, rankIcon, startRank, recentRuns, trophyRange, verdict, winRange, type EndBuild, type ModeTotals, type Outcome, type Progress, type RunMode, type Share } from './core/oakspire'
+import { ranks } from './core/faq'
 import { toast } from './core/toast'
 import { Choice, Hint, Tag } from './core/ui'
 import { Cells, Columns, fx, Head, type Col } from './sheet'
@@ -24,7 +25,6 @@ function open({ day, hp, level, items }: EndBuild) {
   toast('Your tower was replaced. Perks, slots and Shield from the run are not included.', () => actions.restore(before))
 }
 
-const { empty } = oakspire
 /** A name with its icon from the game. Icons that the catalog does not have are left out. */
 const Named = ({ icon, children }: { icon: string; children: ReactNode }) => { const image = uiIcon(icon); return <span className="with-icon">{image && <img src={image} alt="" />}{children}</span> }
 /** The formula bar is read on its own, so it repeats that the numbers are fake. */
@@ -42,18 +42,18 @@ const sureWin = (group: Outcome) => { const [low, high] = winRange(group)!; retu
 
 /** Title and settings that all Oakspire pages share. */
 function Bar({ title, sub, children }: { title: string; /** The page has a larger title of its own. */ sub?: boolean; children?: ReactNode }) {
-  const { mock, stats } = useOakspire()
-  return <div className="toolbar player-bar">{sub ? <h2>{title}</h2> : <h1>{title}</h1>}{stats && <small>Game {stats.game}</small>}{children}
-    <button type="button" className="quiet" onClick={mock ? clearMock : loadMock}>{mock ? 'Clear mock data' : 'Load mock data'}</button><b role="status">{mock && 'Mock data. These runs are fake.'}</b></div>
+  const { mock, fake, failed } = useOakspire()
+  return <div className="toolbar player-bar">{sub ? <h2>{title}</h2> : <h1>{title}</h1>}{children}
+    {fake && <button type="button" className="quiet" onClick={mock ? clearMock : loadMock}>{mock ? 'Clear mock data' : 'Load mock data'}</button>}<b role="status">{mock ? 'Mock data. These runs are fake.' : failed && 'The runs could not be loaded.'}</b></div>
 }
 
 function Profile() {
-  const { stats } = useStats()
+  const { stats, say } = useStats()
   const rank = stats?.rank ?? startRank, flag = uiIcon(rankIcon(rank.name))
   return <section className="profile"><img src={oakspire.image} alt="" width="1254" height="1254" /><div>
     <div className="profile-name"><h1>{oakspire.name}</h1><Hint label={project.title} href={project.path}><b>{oakspire.tagline}</b><p>{oakspire.about}</p><small>Contact: {oakspire.contact}</small><a className="open" href={project.path}>{project.link} <ArrowRight /></a></Hint></div>
     <dl><div {...fx('Player!A1', `${rank.name} with a rating of ${number(rank.rating)}.`)}><dt>Rank</dt><dd>{flag && <img src={flag} alt="" />}{rank.name}</dd></div>
-      <div><dt>Rating</dt><dd>{number(rank.rating)}</dd></div></dl>
+      <div {...fx('Player!B1', say(`Rating: ${number(rank.rating)}. ${rank.change ? `${rank.change > 0 ? 'Up' : 'Down'} ${number(Math.abs(rank.change))}` : 'No change'} in the last 7 days.`))}><dt>Rating</dt><dd>{number(rank.rating)}<small className={rank.change > 0 ? 'better' : rank.change < 0 ? 'worse' : 'dim'}>{rank.change > 0 ? '+' : rank.change < 0 ? '-' : '±'}{number(Math.abs(rank.change))} in 7 days</small></dd></div></dl>
     <a href={oakspire.steam} target="_blank" rel="noreferrer"><img src="/links/steam.svg" alt="" />Steam profile <ExternalLink /></a>
     <a href={download.path}><Download />{download.title}</a></div></section>
 }
@@ -72,7 +72,7 @@ export const Project = () => <><Head title={project.title}><a href="/oakspire/">
 
 /** Average trophies over time. Few runs a day jump a lot, so the line covers seven calendar days. Dots are single days. */
 function Trend({ mode, children }: { mode: RunMode; children?: ReactNode }) {
-  const { stats, say } = useStats()
+  const { stats, say, empty } = useStats()
   const list = stats?.progress.filter(day => day.mode === mode) ?? []
   const smooth = lastWeek(list), ranges = smooth.map(week => trophyRange(week) ?? [week.trophies, week.trophies] as const)
   const low = Math.floor(Math.min(maxTrophies - 2, ...ranges.map(([from]) => from), ...list.map(({ trophies }) => trophies)))
@@ -82,7 +82,7 @@ function Trend({ mode, children }: { mode: RunMode; children?: ReactNode }) {
   if (!list.length) return <section>{title}<p className="dim">{empty}</p></section>
   return <section>{title}<div className="trend"><span aria-hidden>{maxTrophies}</span><span aria-hidden>{low}</span><div>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><polygon points={[...path(ranges.map(([, to]) => to)), ...path(ranges.map(([from]) => from)).reverse()].join(' ')} /><polyline points={path(smooth.map(({ trophies }) => trophies)).join(' ')} /></svg>
-    <ol>{list.map((day, n) => <li key={day.date} style={{ '--day': y(day.trophies) + '%', '--week': y(smooth[n].trophies) + '%' } as React.CSSProperties} {...fx(`Trend!B${n + 1}`, say(`${dates.format(day.date)}: ${number(day.trophies, 1)} on this day, ${number(smooth[n].trophies, 1)} on average across ${smooth[n].runs} run${smooth[n].runs === 1 ? '' : 's'} in the 7 days up to then. ${sure(smooth[n])}`))}><i /><b />{n % 7 === 0 && <small>{dates.format(day.date)}</small>}</li>)}</ol></div></div></section>
+    <ol>{list.map((day, n) => <li key={day.date} style={{ '--day': y(day.trophies) + '%', '--week': y(smooth[n].trophies) + '%' } as React.CSSProperties} {...fx(`Trend!B${n + 1}`, say(`${dates.format(day.date)}: ${number(day.trophies, 1)} on this day, ${number(smooth[n].trophies, 1)} on average across ${smooth[n].runs} run${smooth[n].runs === 1 ? '' : 's'} in the 7 days ending then. ${sure(smooth[n])}`))}><i /><b />{n % 7 === 0 && <small>{dates.format(day.date)}</small>}</li>)}</ol></div></div></section>
 }
 
 type ModeRow = ModeTotals & { mode: RunMode; name: string }
@@ -94,10 +94,12 @@ const totalCols = (say: (text: string) => string): Col<ModeTotals>[] => [
 ]
 
 export function Overview() {
-  const { stats, runs, say } = useStats()
+  const { stats, runs, say, empty } = useStats()
   const all = stats && allRuns(stats.totals)
   const total = (name: string, at: string, value: string | undefined, text: string, icon?: string) => ({ name, icon: icon && uiIcon(icon), at: `Player!${at}`, value: value ?? '-', say: value === undefined ? `${name}: ${empty}.` : say(text) })
   const recent = stats?.recent.runs ? stats.recent : undefined
+  // The colors are those of the Ranked rating table, for the current rank.
+  const rank = ranks.find(({ name }) => name === (stats?.rank ?? startRank).name) ?? ranks[0]
   const rows: ModeRow[] = stats ? modes.map(({ value, name }) => ({ mode: value, name, ...stats.totals[value] })).filter(row => row.runs) : []
   return <div className="player"><Profile /><div><Bar title="Player stats" sub />
     <Totals list={[
@@ -109,8 +111,8 @@ export function Overview() {
     <h2 className="title">Casual and Ranked</h2><Cells name="Modes" empty={empty} rows={rows} id={row => row.name} cols={[{ key: 'mode', head: 'Mode', cell: row => <Named icon={row.mode}>{row.name}</Named> }, ...totalCols(say) as Col<ModeRow>[]]} />
     <Trend mode="casual"><a href="/oakspire/progress/">Progress <ArrowRight /></a></Trend>
     <section><h2 className="title"><Named icon="trophy">Trophies per run</Named>{!stats && <small>{empty}</small>}</h2><Columns name="Trophies" unit="Trophies" list={Array.from({ length: maxTrophies + 1 }, (_, n) => {
-      const value = stats?.trophies[n] ?? 0
-      return { id: n, value, name: String(n), text: value ? String(value) : '', on: n === maxTrophies && value > 0, fx: stats ? say(`${value} of ${runs} runs ended with ${n} trophies.`) : `${n} trophies: ${empty}.` }
+      const value = stats?.trophies[n] ?? 0, change = rank.change[n]
+      return { id: n, value, name: String(n), text: value ? String(value) : '', change, fx: (stats ? say(`${value} of ${runs} runs ended with ${n} trophies.`) : `${n} trophies: ${empty}.`) + ` In ${rank.name}, a Ranked run like this changes the rating by ${signed(change)}.` }
     })} /></section></div></div>
 }
 
@@ -134,21 +136,21 @@ const packCol: Col<Share> = { key: 'pack', head: 'Pack', cell: ({ id }) => <Tag 
 const moments = [{ value: 'firstDay', name: 'Bought on day 1' }, { value: 'finalItems', name: 'In the final tower' }] as const
 
 export function PickedItems() {
-  const { stats } = useStats()
+  const { stats, empty } = useStats()
   const [when, setWhen] = useState<typeof moments[number]['value']>('firstDay')
   const shares = useShares('item', when === 'finalItems')
   return <><Bar title="Picked items"><Choice label="When" value={when} options={[...moments]} onChange={setWhen} /></Bar><Cells name="Picks" empty={empty} rows={stats?.[when] ?? []} id={row => row.id} cols={[itemCol, ...shares]} /></>
 }
 
 export function PickedPacks() {
-  const { stats } = useStats()
+  const { stats, empty } = useStats()
   const shares = useShares('pack')
   return <><Bar title="Picked packs" /><Cells name="Packs" empty={empty} rows={stats?.packs ?? []} id={row => row.id} cols={[packCol, ...shares]} /></>
 }
 
 /** How the player itself changes over time. */
 export function ProgressPage() {
-  const { stats, say } = useStats()
+  const { stats, say, empty } = useStats()
   const [mode, setMode] = useState<RunMode>('casual')
   return <><Bar title="Progress"><Choice label="Mode" value={mode} options={[...modes]} onChange={setMode} /></Bar><Trend mode={mode} />
     <Cells name="Progress" empty={empty} rows={stats?.progress.filter(day => day.mode === mode).reverse() ?? []} id={row => String(row.date)} cols={[
@@ -160,7 +162,7 @@ export function ProgressPage() {
 }
 
 export function Days() {
-  const { stats, runs, say } = useStats()
+  const { stats, runs, say, empty } = useStats()
   return <><Bar title="Averages by run day" /><Cells name="Days" empty={empty} rows={stats?.days ?? []} id={row => String(row.day)} cols={[
       { key: 'day', head: 'Day', cell: row => row.day },
       { key: 'runs', head: 'Runs', title: 'Runs that reached this day', value: row => row.runs, cell: row => row.runs, fx: row => { const before = stats!.days.filter(({ day }) => day < row.day), sum = (key: 'endedWon' | 'endedLost') => before.reduce((all, day) => all + day[key], 0); return say(`${row.runs} of ${runs} runs reached day ${row.day}. Before that, ${sum('endedWon')} were won and ${sum('endedLost')} lost, so late days show only the runs that were left.`) } },
@@ -176,7 +178,7 @@ export function Days() {
 }
 
 export function Runs() {
-  const { stats, say } = useStats()
+  const { stats, say, empty } = useStats()
   const [mode, setMode] = useState<RunMode | 'all'>('all')
   return <><Bar title="Latest runs"><Choice label="Mode" value={mode} options={[{ value: 'all', name: 'All' }, ...modes]} onChange={setMode} /></Bar><Cells name="Builds" empty={empty} rows={stats?.runs.filter(run => mode === 'all' || run.mode === mode) ?? []} limit={listed} id={row => row.id} cols={[
       { key: 'ended', head: 'Date', title: 'Date', width: 80, find: row => dates.format(row.ended), cell: row => dates.format(row.ended) },
