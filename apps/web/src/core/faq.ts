@@ -1,7 +1,7 @@
 import { entries, type Entry } from './data'
 
-/** The game version the answers are for. Change it only after going through them again. */
-export const writtenFor = 'v0.6.5.6'
+/** The game version the answers were checked for. Change it only after another check. */
+export const checked = 'v0.6.5.6'
 
 /** `[Ink]` links to the wiki entry with that name, and a backtick pair marks a key. */
 export type Part = string | { key: string } | { entry: Entry }

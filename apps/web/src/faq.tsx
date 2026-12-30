@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { find, number, pathOf, uiIcon } from './core/data'
-import { controls, details, modifiers, parts, plain, problems, questions, ranks, statuses, topics, typeBuffs, writtenFor, type Note, type Question } from './core/faq'
+import { controls, details, modifiers, parts, plain, problems, questions, ranks, statuses, topics, typeBuffs, checked, type Note, type Question } from './core/faq'
 import { fits } from './core/filter'
 import { Field } from './core/parts'
 import { Choice, Face, Tag } from './core/ui'
@@ -11,7 +11,7 @@ const Rich = ({ text }: { text: string }) => <>{parts(text).map((part, n) => typ
   : 'key' in part ? <kbd key={n}>{part.key}</kbd>
   : <a key={n} className="mention" href={pathOf(part.entry)}><Face entry={part.entry} />{part.entry.name}</a>)}</>
 const Icon = ({ name }: { name: string }) => { const image = uiIcon(name); return image ? <img src={image} alt="" /> : null }
-const Title = ({ children, title }: { title: string; children?: ReactNode }) => <Head title={title} text={`For game ${writtenFor}`}>{children}</Head>
+const Title = ({ children, title }: { title: string; children?: ReactNode }) => <Head title={title} text={`Checked for game ${checked}`}>{children}</Head>
 
 const searched = ({ question, answer, list = [], also = '' }: Question) => plain([question, answer, ...list, also].join(' '))
 export function Questions() {
@@ -19,7 +19,7 @@ export function Questions() {
   const [topic, setTopic] = useState('All')
   const list = questions.filter(row => (topic === 'All' || row.topic === topic) && fits(searched(row), text))
   return <><div className="toolbar faq-bar"><h1>FAQ</h1><Choice label="Topic" value={topic} options={['All', ...topics].map(value => ({ value, name: value }))} onChange={setTopic} />
-      <Field value={text} onChange={setText} placeholder="Filter questions" /><small>For game {writtenFor}</small></div>
+      <Field value={text} onChange={setText} placeholder="Filter questions" /><small>Checked for game {checked}</small></div>
     {topics.map(name => ({ name, rows: list.filter(row => row.topic === name) })).filter(({ rows }) => rows.length).map(({ name, rows }) => <section className="faq" key={name}><h2 className="title">{name}</h2>
       <dl>{rows.map(({ id, question, answer, list }, n) => <div key={id} id={id}><dt><i aria-hidden>{n + 1}</i><a href={'#' + id}>{question}</a></dt>
         <dd><p><Rich text={answer} /></p>{list && <ul>{list.map(point => <li key={point}><Rich text={point} /></li>)}</ul>}</dd></div>)}</dl></section>)}
