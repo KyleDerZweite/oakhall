@@ -647,10 +647,11 @@ function Packs() {
 function Rewards() {
   const { rows, picker } = useRewards()
   const { value: halves, error } = useHalves()
-  const cols = useMemo((): Col<LootRow>[] => [...lootCols.map(col => ['offers', 'size'].includes(col.key) ? { ...col, type: 'extra' } : col), // Small screens leave these two out, so that the prices fit.
+  const cols = useMemo((): Col<LootRow>[] => [...lootCols.slice(0, -1).map(col => ['offers', 'size'].includes(col.key) ? { ...col, type: 'extra' } : col), // Small screens leave these two out, so that the prices fit.
     { key: 'price', head: 'Price', low: true, value: row => row.entry.cost, cell: row => row.entry.cost === undefined ? '' : <Gold value={row.entry.cost} />, fx: row => `${row.entry.name} costs ${row.entry.cost} gold in the shop.` },
     { key: 'half', head: 'Avg half price', title: 'Average of half the price of each reward', value: row => halves?.get(row.entry.id), cell: row => { const value = halves?.get(row.entry.id); return value === undefined ? '' : <Gold value={value} /> },
       fx: row => `= AVERAGE(price / 2) = ${number(halves?.get(row.entry.id) ?? 0, 1)} gold per reward in ${row.entry.name}, weighted by estimated chance. Items sell for half their price, rounded up. Potions and candies cannot be sold, but count the same way.` },
+    lootCols.at(-1)!,
   ], [halves])
   return <><div className="toolbar"><h1>Rewards</h1>{picker}{error && <p role="alert">The average half prices could not be loaded: {error.message}</p>}</div><Cells name="Rewards" cols={cols} rows={rows} id={row => row.entry.id} first="each" /></>
 }
