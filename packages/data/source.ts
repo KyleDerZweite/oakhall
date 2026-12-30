@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 
 /** The commit of oakentower-rs that the simulator, its rules and the catalog come from. */
-export const revision = 'c4226f610dcc41da10a9e2f8e9d45ca3c171c708'
+export const revision = '5ef2175450879a2421db989274e1222a6d136c1c'
 export const checkout = resolve(process.env.OAKENTOWER_RS ?? join(import.meta.dirname, '../../../oakentower-rs'))
 
 /** Unpacks files of a commit into a directory. Ignores edits in the working tree. */
