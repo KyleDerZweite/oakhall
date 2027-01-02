@@ -37,7 +37,8 @@ test('abilities outside of the simulator are named', () => {
   assert.equal(support(item('midas_goblet'), 1), 'simulated')
   assert.equal(support(item('moon_knife'), 3), 'simulated')
   assert.equal(support(item('moon_knife'), 0), 'outside')
-  assert.equal(slotSupport('frog'), 'missing')
+  assert.equal(slotSupport('frog'), 'simulated')
+  assert.equal(slotSupport('hex'), 'outside')
   assert.equal(slotSupport('normal'), 'simulated')
 })
 

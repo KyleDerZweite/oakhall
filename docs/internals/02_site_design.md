@@ -58,13 +58,15 @@ pages to `core/site.ts`, so menus and tabs pick them up.
 Shops, chests, presents, health and fights come from oakentower-rs. `core/run/` only holds what the
 pages add: formulas for waiting times in `chances.ts`, names and pictures of rewards in `loot.ts`
 and the hooks that call the simulator in `use.ts`. Do not add game rules here.
-The level plan needs gold and XP by day, which no request returns, so `leveling.ts` in
-`packages/simulator` repeats those rules. A test plays the same plans in the run simulator. `/about/#rules` shows the
+The level plan needs gold and XP by day, so `leveling.ts` in
+`packages/simulator` implements those rules and a test checks the same plans against the
+`progression` economy API. `/about/#rules` shows the
 rules of the simulator with their status, plus the entries in `rules.ts` for what the site
 assumes or leaves out.
 
-One Lucky Shop sells items the player owns. Without any, the simulator answers `empty_pool`, and the
-same shop fails again. Keep the visit, ask for an owned item and go on from there.
+One Lucky Shop sells items the player owns. Without any, the simulator keeps that Lucky Shop
+variant, spends the same credits and fills free slots with ordinary offers. **You own** stays
+optional: choosing an item or buying one updates the owned pool without resetting the visit.
 
 A seed and the same clicks always give the same result.
 

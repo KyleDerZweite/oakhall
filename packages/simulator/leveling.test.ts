@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { initSync, Simulator } from './generated/oakentower_wasm.js'
+import { toError } from './client'
 import { levelPlan, planTotals } from './leveling'
 
 const read = (name: string) => readFileSync(join(import.meta.dirname, 'generated', name))
@@ -10,27 +11,31 @@ initSync({ module: read('oakentower_wasm_bg.wasm') })
 const simulator = new Simulator(read('bundle.json').toString())
 const call = (entry: string, request: unknown) => JSON.parse(simulator.call(entry, JSON.stringify(request)))
 
-test('a plan has the same gold, XP, level and max HP as the run simulator', () => {
-  const packs = ['arcane', 'crystal', 'flame', 'elven', 'holy']
+test('a plan has the same gold, XP, level and max HP as the progression economy', () => {
   for (const [stop, won] of [[1, () => false], [4, day => day % 2 === 0], [12, day => day < 8]] as [number, (day: number) => boolean][]) {
-    let { saved } = call('run.start', { packs, random: { from: 'seed', seed: 3 } })
-    const apply = (action: object) => { saved = call('run.apply', { saved, action }).saved }
-    for (const day of levelPlan({ days: 5, stop, items: 0, won })) {
-      // Encounters can block the shop. Take the first option each time and undo what it did to the numbers of the plan.
-      const { gold, xp, level, max_hp, income } = saved.state.player
-      for (let n = 0; n < 20; n++) {
-        const { actions } = call('run.legal_actions', { saved })
-        const open = actions.find(({ type }: { type: string }) => type === 'open_shop')
-        apply(open ?? actions[0])
-        if (open) break
+    let { state } = call('progression.start', {})
+    const apply = (action: object) => {
+      const result = call('progression.apply', { state, action })
+      state = result.state
+      return result.report
+    }
+    for (const day of levelPlan({ days: 15, stop, items: 0, won })) {
+      const before = state.gold
+      let spent = 0
+      while (state.level < stop) {
+        try {
+          spent += apply({ type: 'buy_level' }).gold_spent
+        } catch (error) {
+          assert.equal(toError(error).code, 'not_enough_gold')
+          break
+        }
       }
-      Object.assign(saved.state.player, { gold, xp, level, max_hp, income })
-      const before = saved.state.player.gold
-      while (saved.state.player.level < stop) { try { apply({ type: 'buy_level' }) } catch { break } }
-      const { player } = saved.state
-      assert.deepEqual({ day: player.day, level: player.level, xp: player.xp, hp: player.max_hp, gold: player.gold, bought: before - player.gold }, { day: day.day, level: day.level, xp: day.xp, hp: day.hp, gold: day.gold, bought: day.bought })
-      apply({ type: 'leave_shop' })
-      apply({ type: 'settle_fight', result: { won: won(day.day) } })
+      assert.equal(before - state.gold, spent)
+      assert.deepEqual(
+        { day: state.day, level: state.level, xp: state.xp, hp: state.max_hp, gold: state.gold, bought: spent },
+        { day: day.day, level: day.level, xp: day.xp, hp: day.hp, gold: day.gold, bought: day.bought },
+      )
+      apply({ type: 'next_day', won: won(day.day) })
     }
   }
 })
