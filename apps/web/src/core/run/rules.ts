@@ -19,5 +19,5 @@ export const rules: Rule[] = [
   { page: 'Item rolls', path: '/stats/rolls/', name: 'Chance of one item', status: 'assumed', text: '7 items per shop, every pack in play and equal odds within a rarity. The rarity odds come from the game.' },
   { ...combat, name: 'Perks', status: 'checked', text: 'Only Chosen, Turtle and Electric change the fight itself. All others give you gold, items or slots before it, so add those to your tower. Electric raises Shock damage, so enter the higher value.' },
   { ...combat, name: 'Encounters', status: 'missing', text: 'They do not change your tower. Enter what they gave you, such as HP, Shield or item stats. Packing Lesson lets the search for the best order turn items.' },
-  { ...combat, name: 'Abilities', status: 'missing', text: `Not simulated: ${left.join(', ')}. The Combat page says so when a tower uses one.` },
+  ...left.length ? [{ ...combat, name: 'Abilities', status: 'missing' as const, text: `Not simulated: ${left.join(', ')}. The Combat page says so when a tower uses one.` }] : [],
 ]

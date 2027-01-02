@@ -108,8 +108,6 @@ const parts = [.25, .5, .75, .9]
 const credit = [['free', 'Free', 'They are used first and do not raise the price.'], ['half_price', 'Half price', 'Each one makes a reroll cost half, rounded down.'], ['lucky', 'Lucky', 'Each one gives a Lucky Shop for sure.']] as const
 const PriceTag = ({ price }: { price: number }) => price === 0 ? <>Free</> : <Gold value={price} />
 const extraOf = ({ copies, bonus, on_sale }: Goods) => [...copies > 1 ? [`${copies} copies`] : [], ...bonus ? [`+${bonus.amount} ${label(bonus.stat)}`] : [], ...on_sale ? ['On sale'] : []].join(', ')
-/** One Lucky Shop sells what the player owns, so the simulator cannot go on without an item. */
-const needsItem = (error?: SimulatorError | null) => error?.code === 'empty_pool'
 
 export function Shop() {
   const [setup, putSetup] = useKept<Setup>('shop', () => ({ level: 4, day: 1, stock: false, license: false, off: [], luck: 0, credits: { free: 0, half_price: 0, lucky: 0 }, perDay: cheapRerolls, seed: newSeed(), want: 'fire_orb', copies: 3, own: null }))
@@ -119,7 +117,7 @@ export function Shop() {
   const change = (part: Partial<Setup>) => putSetup({ ...setup, ...part })
   const { want, copies, credits, perDay, seed, own } = setup
   const rules = rulesOf(setup)
-  // Everything that changes the odds or the price starts the visit again. The owned item does not, so it can help out in the middle of one.
+  // Everything that changes the odds or the price starts the visit again. The owned item can change during a visit.
   const key = JSON.stringify([{ ...rules, owned: [] }, seed])
   const latest = useRef(key)
   latest.current = key
@@ -189,7 +187,6 @@ export function Shop() {
   const first = setup.license ? 2 : 3
   const left = visit?.saved.state.setup.credits ?? credits
   const price = visit?.price ?? first
-  const askItem = <p role="alert">With Luck, a reroll can open a Lucky Shop that sells items you own. Pick one under <b>You own</b> to go on.</p>
   const rarityCols: Col<number>[] = [
     { key: 'rarity', head: 'Rarity', cell: n => <span className="rare" data-rarity={shopRarities[n]}>{shopRarities[n]}</span> },
     { key: 'pool', head: 'Items in the pool', value: n => chances.value && pool[n].length, cell: n => chances.value ? number(pool[n].length) : '', fx: n => `${pool[n].length} different ${shopRarities[n]} items can show up with these packs.` },
@@ -209,23 +206,22 @@ export function Shop() {
   ]
   const shown = visit ?? { rerolls: 0, luckies: 0, spent: 0, items: 0 }
   const changed = [setup.day !== 1, Object.values(credits).some(Boolean), setup.luck > 0, own, setup.off.length].filter(Boolean).length
-  const open = more || needsItem(problem) || needsItem(searchError)
   return <><div className="rolls sim"><section className="inputs"><h1 className="title">Shop</h1><Inputs>
       <Input name="Shop level"><Choice label="Shop level" value={setup.level} options={shopOdds.map((_, n) => ({ value: n + 1, name: n + 1, title: `Shop level ${n + 1}` }))} onChange={level => change({ level })} /></Input>
       <Input name="Stock perk"><Choice label="Stock perk" value={setup.stock ? 1 : 0} options={[{ value: 0, name: 'No' }, { value: 1, name: `Yes, ${shopSize + 1} items` }]} onChange={value => change({ stock: !!value })} /></Input>
       <Input name="Reroll"><Choice label="First reroll price" value={setup.license ? 1 : 0} options={[{ value: 0, name: '3 gold' }, { value: 1, name: '2 with License', title: '2 gold with Discount License' }]} onChange={value => change({ license: !!value })} /></Input></Inputs>
-      <button type="button" className="more-settings" aria-expanded={open} aria-controls="more-settings" onClick={() => expand(!open)}><ChevronDown /><b>More settings</b><small>{changed ? `${changed} changed` : 'Day, Luck, packs and seed'}</small></button>
-      <Inputs id="more-settings" closed={!open}>
+      <button type="button" className="more-settings" aria-expanded={more} aria-controls="more-settings" onClick={() => expand(!more)}><ChevronDown /><b>More settings</b><small>{changed ? `${changed} changed` : 'Day, Luck, packs and seed'}</small></button>
+      <Inputs id="more-settings" closed={!more}>
       <Input name="First day" say="Some Lucky Shops only open before day 8, others only later."><Stepper label="Day" value={setup.day} min={1} max={99} onChange={day => change({ day })} /></Input>
       <Input name="Rerolls left" say="Free ones are used first. Half price rounds down. Lucky ones always give a Lucky Shop."><div className="stack">{credit.map(([key, name]) => <Stepper key={key} label={name} value={credits[key]} max={99} onChange={value => change({ credits: { ...credits, [key]: value } })} />)}</div></Input>
       <Input name="Luck" say={`Chance that a reroll gives a Lucky Shop. In the game: ${luckByDay.map(({ day, luck }) => `${luck}% from day ${day}`).join(', ')}.`}><Stepper label="Luck" unit="%" value={setup.luck} max={maxLuck} onChange={luck => change({ luck })} /></Input>
-      <Input name="You own" say="One Lucky Shop sells items you own. Items you buy count as well. An owned item also makes its packs more likely."><Picker label="Item you own" none="Nothing" value={own} options={wantable} onChange={possess} /></Input>
+      <Input name="You own" say="One Lucky Shop sells items you own, or ordinary offers if you own nothing. Items you buy count as well. An owned item also makes its packs more likely."><Picker label="Item you own" none="Nothing" value={own} options={wantable} onChange={possess} /></Input>
       <Input name="Packs"><div className="packs">{choosable.map(pack => { const on = !setup.off.includes(pack.id); return <button type="button" key={pack.id} aria-pressed={on} onClick={() => change({ off: on ? [...setup.off, pack.id] : setup.off.filter(each => each !== pack.id) })}><Tag pack={pack.display_name} /></button> })}</div></Input>
       <Input name="Seed"><SeedBox value={seed} onChange={seed => change({ seed })} /></Input></Inputs></section>
       <section>{visit || !problem ? <><h2 className="title">Day {number(visit?.saved.state.setup.day ?? setup.day)}<small>{visit ? `Shop ${number(visit.shops)}` : 'Opening the first shop'}</small>{visit?.lucky && <b className="lucky">Lucky Shop: {visit.lucky.display_name}</b>}<button type="button" className="quiet" disabled={!visit} onClick={startOver}>Start over</button></h2>
         <div className="offers" style={{ '--count': size } as React.CSSProperties}>{!visit ? Array.from({ length: size }, (_, n) => <Bone key={n} />) : visit.offers.map(offer => <Offer key={offer.index} verb="Buy" product={offer.product} star={offer.star} extra={extraOf(offer)} at={`Shop!${String.fromCharCode(65 + offer.index)}${visit.shops}`} note={<PriceTag price={offer.price} />} mark={offer.product.kind === 'item' && offer.product.id === want} state={visit.bought.includes(offer.index) ? 'Bought' : undefined} act={() => act(() => buy(visit, offer.index))} />)}</div>
         {visit?.lucky && !visit.lucky.confirmed && <p className="dim">No recorded shop shows this Lucky Shop yet, so its offers are assumed.</p>}
-        {problem && (needsItem(problem) ? askItem : <p role="alert">{failed(problem)}</p>)}
+        {problem && <p role="alert">{failed(problem)}</p>}
         <div className="act"><button type="button" className="run" aria-keyshortcuts="r" disabled={!visit} onClick={again}>Reroll{price ? <><span>{price}</span><GoldIcon /></> : <span>for free</span>}<kbd aria-hidden>R</kbd></button><button type="button" className="run" disabled={!visit || !possible} onClick={seek}>Reroll until {wanted.display_name}</button><button type="button" className="run" disabled={!visit} onClick={() => visit && act(() => go(visit, 'next_day'))}>Next day</button></div>
         <Totals list={[
           { name: 'Rerolls', value: number(shown.rerolls), at: 'Shop!Rerolls', say: `${count(shown.rerolls, 'reroll')}, ${number(visit?.saved.state.shop.paid_rerolls ?? 0)} paid today. The next one ${price ? `costs ${price} gold` : 'is free'}.` },
@@ -237,7 +233,7 @@ export function Shop() {
         {visit && visit.bag.length > 0 && <><h2 className="title">Bought</h2><Taken products={visit.bag} /></>}</> : <p role="alert">{failed(problem)}</p>}
         <h2 className="title">Shops to find {wanted.display_name}{possible && <small>{searchError ? 'Not simulated yet' : halfText({ sorted: slow ? null : sorted }, 'shop')}</small>}<span className="unseen" role="status">{slow ? 'Simulating.' : sorted && !old ? 'Simulation finished.' : ''}</span></h2>
         <div className="search-for"><Picker label="Item" value={want} options={wantable} onChange={want => want && change({ want })} /><Choice label="Copies" value={copies} options={goals} onChange={copies => change({ copies })} /><small>{copies === 1 ? 'copy, for 0 stars' : `copies, for ${stars(goalStar[copies])}`}</small><Stepper label="Rerolls a day" value={perDay} max={200} onChange={perDay => change({ perDay })} /></div>
-        {searchError ? needsItem(searchError) ? problem ? null : askItem : <p role="alert">{failed(searchError)}</p> : possible ? <Spread name="Searches" sorted={sorted} old={old} done={slow ? done : undefined} step="shop" /> : <p>{inPool ? `${wanted.rarity} items do not show up at shop level ${setup.level}.` : `${wanted.display_name} belongs to a pack you switched off.`}</p>}</section></div>
+        {searchError ? <p role="alert">{failed(searchError)}</p> : possible ? <Spread name="Searches" sorted={sorted} old={old} done={slow ? done : undefined} step="shop" /> : <p>{inPool ? `${wanted.rarity} items do not show up at shop level ${setup.level}.` : `${wanted.display_name} belongs to a pack you switched off.`}</p>}</section></div>
     <div className="two"><section><h2 className="title">Days and gold for {wanted.display_name}<small>plus <Gold value={copies * cost} /> for the {copies === 1 ? 'copy' : 'copies'}</small></h2>{possible ? sorted ? <div className="wait">{slow && <Working done={done} />}<div data-old={old || undefined}><Cells name="Gold" cols={partCols} rows={partRows} id={each => String(each.part)} /></div></div> : searchError ? <p className="dim">Waiting for the search above.</p> : <div className="wait" data-empty>{slow && <Working done={done} />}</div> : <p>Not possible with these settings.</p>}</section>
       <section><h2 className="title">Odds and what you saw</h2><Cells name="Rarities" cols={rarityCols} rows={shopRarities.map((_, n) => n)} id={String} /></section></div></>
 }

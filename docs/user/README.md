@@ -63,8 +63,9 @@ below the result names it.
   copies to see how many days and how much gold they take. **Next day** gives a free
   shop and resets the reroll price. Changing the item, the copies or the rerolls per day
   only affects the search. Everything else resets the visit, except **You own**.
-  Luck is the chance that a reroll gives a Lucky Shop. One of them sells items you own, so
-  the simulator asks you to pick one under **You own** when it needs it. Free rerolls are used first,
+  Luck is the chance that a reroll gives a Lucky Shop. One of them sells items you own;
+  if you own nothing, the simulator fills it with ordinary offers instead. **You own** stays
+  optional for testing owned-item offers and pack weighting, and items you buy count too. Free rerolls are used first,
   and half-price ones lower the cost of the next reroll. The chart shows how many
   shops 1,000 simulated searches took.
 - **Chest** and **Present** open one, or 100 at once. The table compares

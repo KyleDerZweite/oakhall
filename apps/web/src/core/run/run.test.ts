@@ -31,23 +31,47 @@ test('the reroll price rises after 15 paid rerolls, as the page says', async () 
   assert.equal((await plan(17, { ...none, free: 2 })).gold, 45)
 })
 
-test('Luck without an owned item stops with empty_pool, and an owned item lets the same shop go on', async () => {
+test('the owned-items Lucky Shop uses ordinary offers when empty and offers the owned item when set', async () => {
+  const plain = setup()
   const lucky = setup({ luck: 25 })
   const search = { product: orb, copies: 1, rerolls_per_day: 15, limit: 2000, block: { seed: 1, offset: 0, count: 5 } }
-  await assert.rejects(call('shop.search', { setup: lucky, ...search }), { code: 'empty_pool' })
-  assert.equal((await call('shop.search', { setup: { ...lucky, owned: [{ item: 'hook' }] }, ...search })).shops.length, 5)
+  const plainChances = await call('shop.chances', { setup: plain })
+  const luckyChances = await call('shop.chances', { setup: lucky })
+  assert.equal(plainChances.needs_owned_item, false)
+  assert.equal(luckyChances.needs_owned_item, false)
+  assert.equal((await call('shop.search', { setup: plain, ...search })).shops.length, 5)
+  assert.equal((await call('shop.search', { setup: lucky, ...search })).shops.length, 5)
 
-  // Guaranteed Lucky Shops reach the one that sells owned items sooner or later.
-  let { saved } = await enter(setup({ credits: { ...none, lucky: 5000 } }))
-  const reroll = () => call('shop.apply', { saved, action: { type: 'reroll' } })
-  let failed: unknown
-  for (let n = 0; n < 5000 && !failed; n++) try { saved = (await reroll()).saved } catch (error) { failed = error }
-  assert.equal((failed as { code: string }).code, 'empty_pool')
-  await assert.rejects(reroll(), { code: 'empty_pool' })
-  saved = { ...saved, state: { ...saved.state, setup: { ...saved.state.setup, owned: [{ item: 'hook' }] } } }
-  const { event, saved: after } = await reroll()
-  assert.equal(event.type, 'rerolled')
-  assert.ok(after.state.shop.offers.every(({ product }) => product.id === 'hook'))
+  // Seed 31 reaches roll2 ("Shop only contains items you own") on the first reroll.
+  const start = await call('shop.start', { setup: setup({ credits: { ...none, lucky: 2 } }), random: { from: 'seed', seed: 31 } })
+  const emptyStep = await call('shop.apply', { saved: start.saved, action: { type: 'reroll' } })
+  assert.equal(emptyStep.event.type, 'rerolled')
+  assert.equal(emptyStep.event.lucky_shop?.id, 'roll2')
+  assert.equal(emptyStep.saved.state.setup.credits.lucky, 1)
+  const ordinary = new Set(plainChances.offers.map(({ product }) => keyOf(product)))
+  const offers = emptyStep.saved.state.shop.offers
+  assert.equal(offers.length, 7)
+  assert.ok(offers.every(({ product, star, copies }) => ordinary.has(keyOf(product)) && star === 0 && copies === 1))
+
+  // Usable next actions succeed after the fallback Lucky Shop.
+  const bought = await call('shop.apply', { saved: emptyStep.saved, action: { type: 'buy', index: offers[0].index } })
+  assert.equal(bought.event.type, 'bought')
+  assert.equal(bought.saved.state.setup.owned[0]?.item, offers[0].product.id)
+  const rerolled = await call('shop.apply', { saved: emptyStep.saved, action: { type: 'reroll' } })
+  assert.equal(rerolled.event.type, 'rerolled')
+  assert.equal(rerolled.saved.state.setup.credits.lucky, 0)
+  const nextDay = await call('shop.apply', { saved: emptyStep.saved, action: { type: 'next_day' } })
+  assert.equal(nextDay.event.type, 'day_opened')
+  assert.equal(nextDay.saved.state.setup.day, 10)
+
+  // With one owned item, the same roll2 variant offers only that item.
+  const withOwned = { ...start.saved, state: { ...start.saved.state, setup: { ...start.saved.state.setup, owned: [{ item: 'hook' }] } } }
+  const ownedStep = await call('shop.apply', { saved: withOwned, action: { type: 'reroll' } })
+  assert.equal(ownedStep.event.type, 'rerolled')
+  assert.equal(ownedStep.event.lucky_shop?.id, 'roll2')
+  assert.equal(ownedStep.saved.state.setup.credits.lucky, 1)
+  assert.equal(ownedStep.saved.state.shop.offers.length, 7)
+  assert.ok(ownedStep.saved.state.shop.offers.every(({ product }) => product.kind === 'item' && product.id === 'hook'))
 })
 
 test('a bought item is owned and leaves the shop, and a new day has the first price', async () => {
