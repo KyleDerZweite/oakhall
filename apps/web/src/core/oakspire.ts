@@ -105,9 +105,9 @@ export function trophyRange({ runs, trophies, squares }: Outcome): [number, numb
   return [Math.max(0, trophies - off), Math.min(maxTrophies, trophies + off)]
 }
 /** The same for the win rate, from 0 to 1 (Wilson score interval). */
-export function winRange({ runs, wins }: Outcome): [number, number] | undefined {
-  if (!runs) return
-  const z = 1.96, rate = wins / runs, whole = 1 + z * z / runs
+export function winRange({ runs, wins }: Pick<Outcome, 'runs' | 'wins'>): [number, number] | undefined {
+  if (runs <= 0) return
+  const z = 1.96, rate = Math.max(0, Math.min(1, wins / runs)), whole = 1 + z * z / runs
   const middle = (rate + z * z / (2 * runs)) / whole, off = z / whole * Math.sqrt(rate * (1 - rate) / runs + z * z / (4 * runs * runs))
   return [Math.max(0, middle - off), Math.min(1, middle + off)]
 }
@@ -115,6 +115,25 @@ export function winRange({ runs, wins }: Outcome): [number, number] | undefined 
 export function verdict(group: Outcome, average: number) {
   const range = trophyRange(group)
   return !range || group.runs < fewRuns ? 0 : range[0] > average ? 1 : range[1] < average ? -1 : 0
+}
+
+const fmt = (value: number, digits = 0) => value.toLocaleString('en', { maximumFractionDigits: digits })
+/** Marks formula-bar text when the numbers come from fake runs. */
+export const mockText = (mock: boolean, text: string) => (mock ? 'Mock data. ' : '') + text
+/** Short caveat for small samples where an average can easily be chance. */
+export const sampleNote = (runs: number) => runs <= 0 ? '' : runs === 1 ? 'One run says very little.' : runs < fewRuns ? 'Only a few runs, so this can be chance.' : ''
+/** What an average trophy count can be worth, for the formula bar. */
+export const trophyNote = (group: Outcome) => {
+  const range = trophyRange(group)
+  if (!range) return sampleNote(group.runs)
+  return `${group.runs < fewRuns ? 'Only a few runs, so this can be chance. ' : ''}The true average is probably between ${fmt(range[0], 1)} and ${fmt(range[1], 1)}.`
+}
+/** What a win rate can be worth, for the formula bar. */
+export const winNote = (group: Pick<Outcome, 'runs' | 'wins'>) => {
+  const range = winRange(group)
+  if (!range) return ''
+  const note = sampleNote(group.runs)
+  return `${note ? `${note} ` : ''}The true rate is probably between ${fmt(range[0] * 100)}% and ${fmt(range[1] * 100)}%.`
 }
 
 const week = 7 * 86400_000

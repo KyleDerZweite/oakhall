@@ -194,11 +194,26 @@ const Bars = ({ list, name }: { list: Bar[]; name: string }) => {
 }
 type Column = { /** Colors the column by a gain or loss from -100 to 100. */ change?: number; id: number; value: number; name: string; text?: string; fx: string; on?: boolean }
 export const Columns = ({ list, name, onPick, unit: what }: { list: Column[]; name: string; onPick?: (id: number) => void; unit: string }) => {
+  const [active, setActive] = useState(0)
+  const safe = list.length ? Math.min(active, list.length - 1) : 0
   const top = Math.max(...list.map(each => each.value)) || 1
-  return <div className="columns" style={{ '--n': list.length } as CSSProperties} data-many={list.length > 20 || undefined}>{list.map((each, n) => {
+  const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (onPick || !list.length) return
+    const next = event.key === 'ArrowRight' ? Math.min(list.length - 1, safe + 1)
+      : event.key === 'ArrowLeft' ? Math.max(0, safe - 1)
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? list.length - 1
+      : null
+    if (next === null) return
+    event.preventDefault()
+    setActive(next)
+    ;(event.currentTarget.children[next] as HTMLElement | undefined)?.focus()
+  }
+  return <div className="columns" role={onPick ? undefined : 'group'} aria-label={onPick ? undefined : name} style={{ '--n': list.length } as CSSProperties} data-many={list.length > 20 || undefined} onKeyDown={move}>{list.map((each, n) => {
     const own = { style: each.change === undefined ? share(each.value / top) : { ...share(each.value / top), '--heat': Math.abs(each.change) + '%' } as CSSProperties, 'data-sign': each.change === undefined ? undefined : Math.sign(each.change), 'data-on': each.on || undefined, ...fx(`${name}!B${n + 1}`, each.fx) }
     const body = <><b>{each.text}</b><i /><small>{each.name}</small></>
-    return onPick ? <button type="button" key={each.id} aria-pressed={!!each.on} aria-label={`${what} ${each.id}: ${each.text || chance(each.value)}`} onClick={() => onPick(each.id)} {...own}>{body}</button> : <div key={each.id} {...own}>{body}</div>
+    return onPick ? <button type="button" key={each.id} aria-pressed={!!each.on} aria-label={`${what} ${each.id}: ${each.text || chance(each.value)}`} onClick={() => onPick(each.id)} {...own}>{body}</button>
+      : <div key={each.id} tabIndex={n === safe ? 0 : -1} onFocus={() => setActive(n)} {...own}>{body}</div>
   })}</div>
 }
 /** Rarities per shop level, one stacked column each. It has the same axis as the odds of one item, so both fit side by side. */
