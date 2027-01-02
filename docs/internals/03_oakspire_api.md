@@ -30,10 +30,12 @@ current game version, so simulated runs are never added to them.
 
 ## Uploads are off
 
-Uploads answer `503`, and the web container forwards only `GET` requests to the API. Turning them on needs:
+Uploads answer `503`, and the web container forwards only `GET` requests to the API. `apps/api/otrr.ts` provides an
+offline-tested `Decode` adapter backed by `oakentower-wasm` (`decodeOtrr` and `validateOtrr` via
+`@oakhall/simulator/records`), enforcing complete, live, `standard`-cohort Casual/Ranked eligibility, but
+`apps/api/server.ts` does not wire it in yet. Turning production uploads on is tracked in `#79` and needs:
 
-- a `Decode` function. Only oakentower-rs can read OTRR, and its JavaScript bindings have no entry point for it yet.
-  The rules for which runs count, such as only complete runs of the `standard` cohort, belong there too.
+- wiring `decodeOtrrRun` into `apps/api/server.ts`
 - `OAKSPIRE_TOKEN` in the environment of the server
 - a route for the upload in `apps/web/Caddyfile`
 

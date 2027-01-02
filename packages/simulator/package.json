@@ -6,6 +6,7 @@
     ".": "./client.ts",
     "./health": "./health.ts",
     "./leveling": "./leveling.ts",
+    "./records": "./records.ts",
     "./accuracy": "./generated/accuracy.json",
     "./rules": "./generated/rules.json"
   },
