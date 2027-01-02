@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { maxTrophies } from '@oakhall/web/oakspire'
 import { add, load, open, type Run } from './db'
 import { playerStats } from './stats'
 
@@ -10,6 +11,35 @@ type Options = { directory: string; game: string; /** Without a token, nobody ca
 
 const hash = (text: string) => createHash('sha256').update(text).digest()
 const fail = (status: number, error: string) => Response.json({ error }, { status })
+const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value.length > 0
+const int = (value: unknown, min = -Infinity, max = Infinity): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max
+
+function validateRun(run: Run): string | null {
+  if (!run || typeof run !== 'object') return 'The run summary is missing.'
+  // The ID becomes a file name.
+  if (typeof run.id !== 'string' || !/^[\w-]{1,100}$/.test(run.id)) return 'The run has no valid ID.'
+  if (run.source !== 'live') return 'Only live runs can be uploaded.'
+  if (!nonEmpty(run.game)) return 'The run has no game version.'
+  if (run.mode !== 'casual' && run.mode !== 'ranked') return 'The run has no valid mode.'
+  if (!int(run.ended, 0)) return 'The run has no valid end time.'
+  if (!int(run.trophies, 0, maxTrophies)) return 'The run has an invalid trophy count.'
+  if (!int(run.day, 1)) return 'The run has an invalid final day.'
+  if (!int(run.level, 0)) return 'The run has an invalid level.'
+  if (!int(run.hp)) return 'The run has an invalid HP value.'
+  if (!Array.isArray(run.packs) || !run.packs.every(nonEmpty) || new Set(run.packs).size !== run.packs.length) return 'The run has invalid packs.'
+  if (!Array.isArray(run.first) || !run.first.every(nonEmpty)) return 'The run has invalid day-1 items.'
+  if (!Array.isArray(run.items) || run.items.length > 6 || !run.items.every(item => item === null || (typeof item === 'object' && nonEmpty(item.id)))) return 'The run has invalid tower items.'
+  if (!Array.isArray(run.days)) return 'The run has invalid day rows.'
+  const seenDays = new Set<number>()
+  for (const row of run.days) {
+    if (!row || typeof row !== 'object' || !int(row.day, 1) || seenDays.has(row.day) || typeof row.won !== 'boolean' || !int(row.level, 0) || !int(row.hp) || !int(row.spent, 0) || !int(row.rerolls, 0) || !int(row.bought, 0)) {
+      return 'The run has invalid day rows.'
+    }
+    seenDays.add(row.day)
+  }
+  return null
+}
 
 export function api({ directory, game, token, decode }: Options) {
   let { db, mock } = load(directory)
@@ -24,8 +54,8 @@ export function api({ directory, game, token, decode }: Options) {
     let run: Run
     try { run = { ...decode(bytes), version: player, rating: rating === null ? null : Number(rating) } }
     catch (error) { return fail(422, `The file is not a usable run: ${error instanceof Error ? error.message : error}`) }
-    // The ID becomes a file name.
-    if (!/^[\w-]{1,100}$/.test(run.id)) return fail(422, 'The run has no valid ID.')
+    const invalid = validateRun(run)
+    if (invalid) return fail(422, invalid)
     if ((run.mode === 'ranked') !== (run.rating !== null)) return fail(400, 'Ranked runs need a rating, and Casual runs have none.')
 
     const file = join(originals, run.id + '.otrr')
