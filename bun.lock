@@ -8,6 +8,7 @@
     "apps/api": {
       "name": "@oakhall/api",
       "dependencies": {
+        "@oakhall/simulator": "workspace:*",
         "@oakhall/web": "workspace:*",
       },
       "devDependencies": {

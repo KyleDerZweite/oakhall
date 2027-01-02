@@ -8,6 +8,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@oakhall/simulator": "workspace:*",
     "@oakhall/web": "workspace:*"
   },
   "devDependencies": {
