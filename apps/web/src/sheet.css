@@ -457,7 +457,11 @@
 .sheet .better {color:var(--accent)}
 .sheet .worse {color:var(--wrong)}
 .sheet .player-bar .quiet {color:var(--accent)}
+.sheet main .player-bar[data-mock] {box-shadow:inset 0 -2px var(--outside)}
 .sheet .player-bar>b {color:var(--outside)}
+.sheet .player-bar>b[data-state=mock] {padding:2px 8px;border:1px solid var(--outside);background:color-mix(in srgb,var(--outside) 14%,var(--back));color:var(--outside);font-size:15px}
+.sheet .player-bar>b[data-state=error] {color:var(--wrong)}
+.sheet .player-bar>b[data-state=hidden] {color:var(--dim);font-weight:400;font-size:15px}
 .sheet .player-bar h2 {font-size:20px;margin-right:8px}
 .sheet .player {display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
 .sheet .player>div {min-width:0;background:var(--back)}
@@ -466,9 +470,12 @@
 .sheet .profile>div {padding:16px}
 .sheet .profile-name {display:flex;align-items:center;gap:12px}
 .sheet main .profile h1 {font-size:36px;line-height:1}
+.sheet .profile .mock-banner {margin:16px 0 0;padding:4px 12px;border:1px solid var(--outside);border-bottom:0;background:color-mix(in srgb,var(--outside) 14%,var(--back));color:var(--outside);font-size:14px;font-weight:700}
 .sheet .profile dl {display:grid;grid-template-columns:1fr 1fr;margin:16px 0;border:1px solid var(--line)}
-.sheet .profile dl div {padding:8px 12px}
+.sheet .profile[data-mock] dl {margin-top:0;border-color:var(--outside)}
+.sheet .profile dl div {position:relative;padding:8px 12px}
 .sheet .profile dl div+div {border-left:1px solid var(--line)}
+.sheet .profile[data-mock] dl div+div {border-left-color:var(--outside)}
 .sheet .profile dt {font-size:15px;color:var(--dim)}
 .sheet .profile dd {display:flex;align-items:center;gap:8px;font-size:22px;line-height:1.3}
 .sheet .profile dd small {font-size:15px;white-space:nowrap}
@@ -609,6 +616,7 @@
 .sheet .totals div:first-child {border-left:1px solid var(--line)}
 .sheet .totals dt {font-size:15px;line-height:1.2;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet .totals dd {font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums}
+.sheet .totals div[data-weak] dd {color:var(--dim);opacity:.75}
 .sheet .taken {display:flex;flex-wrap:wrap;gap:4px 16px}
 .sheet .taken :is(a,span) {display:flex;align-items:center;gap:8px;color:var(--rare,var(--ink))}
 .sheet .taken li {display:flex;align-items:center;gap:4px}
@@ -685,7 +693,7 @@
 .sheet .choice [aria-checked=true]:focus-visible {outline-color:var(--on);outline-offset:-4px}
 .sheet :is(.field,.stepper):focus-within {border-color:var(--line)}
 .sheet :is(.field,.stepper):has(input:focus),.sheet .seed input[inputmode]:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
-.sheet :is(td,.block,li,.columns>*,.hp,.answer,.totals div,.offer,.fit,.missing strong)[data-active],.sheet .cells td[data-fx]:hover,.sheet .block[data-fx]:hover {outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
+.sheet :is(td,.block,li,.columns>*,.hp,.answer,.totals div,.profile dl div,.offer,.fit,.missing strong)[data-active],.sheet .cells td[data-fx]:hover,.sheet .block[data-fx]:hover {outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
 .sheet :is(td,.block)[data-active]:after {content:"";position:absolute;right:-3px;bottom:-3px;width:7px;height:7px;background:var(--accent);border:1px solid var(--back)}
 
 @media (min-width:901px) and (max-width:1100px) {.sheet .logo span {display:none}}
@@ -754,6 +762,7 @@
   .sheet .profile>img {height:100%;object-fit:cover}
   .sheet .profile>div {padding:12px}
   .sheet main .profile h1 {font-size:28px}
+  .sheet .profile .mock-banner {margin-top:12px;padding:4px 8px}
   .sheet .profile dl div {padding:8px}
   .sheet .profile dd {font-size:20px;gap:6px}
   .sheet .profile dd:has(small) {flex-wrap:wrap;gap:0 6px}
