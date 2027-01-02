@@ -38,5 +38,6 @@ game version. Keep recorded values distinct from simulated ones.
 
 Combat links store the build in the URL fragment (`#build=`) so the browser leaves
 it out of HTTP requests. The editor also reads older `?build=` links and browser
-saves. A recording ID is optional. Keep the towers when a recording disappears.
+saves. `core/order-cache.ts` caches completed placement search results in IndexedDB
+and validates hits by revision, code hash and setup. A recording ID is optional. Keep the towers when a recording disappears.
 Use distinct IDs for replacement recordings so old links cannot point to unrelated fights.

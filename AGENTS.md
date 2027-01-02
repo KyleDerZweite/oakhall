@@ -52,14 +52,6 @@ the index and keep temporary plans out of permanent docs.
 | `oakhall` | Web application | Wiki, simulator UI, statistics, static site build |
 | `oakentower-cloud` | Private operations | Hosting and deployment |
 
-Use this directory to identify the owner of a change. If a local architecture
-MCP is available, use it to trace consumers and verify the result against
-the relevant checkout. Work from local contracts when it is unavailable.
+Use this directory to identify the owner of a change.
 Keep private findings, paths and diagrams out of shared changes. The names
 and roles of private repositories are cleared for this table only.
-
-## Keep docs/architecture.c4 up to date
-
-Update [docs/architecture.c4](docs/architecture.c4) whenever a change alters
-pages, routes, worker boundaries, data sources, static build steps or
-external integrations, and run `likec4 validate docs` from the repository root.
