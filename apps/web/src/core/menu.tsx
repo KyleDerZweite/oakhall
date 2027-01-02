@@ -37,7 +37,7 @@ function StatsExtra() {
 function OakspireExtra() {
   const { mock, stats, empty } = useOakspire()
   const all = stats && allRuns(stats.totals)
-  return <div className="menu-find"><h3>{mock ? 'All runs, mock data' : 'All live runs'}</h3><p>{stats && all?.runs ? `${number(all.trophies, 1)} trophies on average in ${number(all.runs)} ${mock ? 'fake ' : ''}runs (game ${stats.game}).${all.runs < fewRuns ? ' Only a few runs.' : ''}` : `${empty}.`}</p></div>
+  return <div className="menu-find"><h3>{mock ? 'All runs, mock data' : stats ? 'All live runs' : 'All runs'}</h3><p>{stats && all?.runs ? `${number(all.trophies, 1)} trophies on average in ${number(all.runs)} ${mock ? 'fake ' : ''}runs (game ${stats.game}).${all.runs < fewRuns ? ' Only a few runs.' : ''}` : `${empty}.`}</p></div>
 }
 const asked = ['ink', 'multicast', 'soc', '3-star']
 const FaqExtra = () => <div className="menu-find"><h3>Asked often</h3><ul>{questions.filter(({ id }) => asked.includes(id)).map(({ id, question }) => <li key={id}><a href={`/faq/#${id}`}>{question}</a></li>)}</ul></div>

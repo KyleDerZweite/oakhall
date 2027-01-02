@@ -100,7 +100,7 @@ export function Hint({ label, href, children }: { label: string; href: string; c
   }, [open])
   return <div className="hint-box" onPointerEnter={event => event.pointerType === 'mouse' && show(true)} onPointerLeave={() => show(false)}
     onFocus={event => event.target.matches(':focus-visible') && show(true)} onBlur={event => !event.currentTarget.contains(event.relatedTarget) && show(false)}>
-    <a className="hint-button" href={href} aria-label={label} aria-expanded={open} aria-describedby={open ? id : undefined}>?</a>
+    <a className="hint-button" href={href} aria-label={label} data-open={open || undefined} aria-describedby={open ? id : undefined}>?</a>
     <div className="hint-panel">{open && <div id={id} className="hint-card">{children}</div>}</div></div>
 }
 

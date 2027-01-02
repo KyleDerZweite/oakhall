@@ -446,12 +446,16 @@
 .sheet .trend>div {position:relative;height:100%;border-block:1px solid var(--line)}
 .sheet .trend svg {position:absolute;inset:0;width:100%;height:100%}
 .sheet .trend polygon {fill:var(--accent);opacity:.16}
-.sheet .trend polyline {fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.sheet .trend[data-weak] polygon {fill:var(--dim)}
+.sheet .trend :is(polyline,line) {fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.sheet .trend line[data-weak] {stroke:var(--dim);stroke-dasharray:4 4;opacity:.75}
 .sheet .trend ol {position:absolute;inset:0;display:flex;margin:0;padding:0;list-style:none}
 .sheet .trend li {position:relative;flex:1;min-width:0}
 .sheet .trend :is(i,b) {position:absolute;left:50%;border-radius:50%;translate:-50% -50%}
 .sheet .trend i {top:var(--day);width:5px;height:5px;background:var(--dim)}
+.sheet .trend li[data-weak] i {opacity:.45}
 .sheet .trend b {top:var(--week);width:9px;height:9px;background:var(--accent);opacity:0}
+.sheet .trend li[data-weak] b {background:var(--dim)}
 .sheet .trend li:is(:hover,[data-active]) b {opacity:1}
 .sheet .trend small {position:absolute;top:100%;left:50%;padding-top:4px;translate:-50% 0;white-space:nowrap;font-size:14px;color:var(--dim)}
 .sheet .better {color:var(--accent)}
@@ -470,12 +474,9 @@
 .sheet .profile>div {padding:16px}
 .sheet .profile-name {display:flex;align-items:center;gap:12px}
 .sheet main .profile h1 {font-size:36px;line-height:1}
-.sheet .profile .mock-banner {margin:16px 0 0;padding:4px 12px;border:1px solid var(--outside);border-bottom:0;background:color-mix(in srgb,var(--outside) 14%,var(--back));color:var(--outside);font-size:14px;font-weight:700}
 .sheet .profile dl {display:grid;grid-template-columns:1fr 1fr;margin:16px 0;border:1px solid var(--line)}
-.sheet .profile[data-mock] dl {margin-top:0;border-color:var(--outside)}
 .sheet .profile dl div {position:relative;padding:8px 12px}
 .sheet .profile dl div+div {border-left:1px solid var(--line)}
-.sheet .profile[data-mock] dl div+div {border-left-color:var(--outside)}
 .sheet .profile dt {font-size:15px;color:var(--dim)}
 .sheet .profile dd {display:flex;align-items:center;gap:8px;font-size:22px;line-height:1.3}
 .sheet .profile dd small {font-size:15px;white-space:nowrap}
@@ -497,7 +498,7 @@
 .sheet .cells .open svg {width:15px;height:15px}
 .sheet .hint-box {position:relative;display:flex}
 .sheet .hint-button {display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--line);background:var(--back);color:var(--dim);font:700 15px/1 var(--body)}
-.sheet .hint-button:is(:hover,[aria-expanded=true]) {background:var(--hover);color:var(--ink)}
+.sheet .hint-button:is(:hover,[data-open]) {background:var(--hover);color:var(--ink)}
 .sheet .hint-panel {position:absolute;z-index:40;left:0;top:100%;padding-top:4px}
 .sheet .hint-panel:empty {display:none}
 .sheet .hint-card {display:grid;gap:8px;width:300px;padding:12px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);line-height:1.4;box-shadow:0 18px 50px #000a}
@@ -762,7 +763,6 @@
   .sheet .profile>img {height:100%;object-fit:cover}
   .sheet .profile>div {padding:12px}
   .sheet main .profile h1 {font-size:28px}
-  .sheet .profile .mock-banner {margin-top:12px;padding:4px 8px}
   .sheet .profile dl div {padding:8px}
   .sheet .profile dd {font-size:20px;gap:6px}
   .sheet .profile dd:has(small) {flex-wrap:wrap;gap:0 6px}

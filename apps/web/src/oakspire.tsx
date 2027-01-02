@@ -37,7 +37,7 @@ function useStats() {
 /** Title and settings that all Oakspire pages share. */
 function Bar({ title, sub, children }: { title: string; /** The page has a larger title of its own. */ sub?: boolean; children?: ReactNode }) {
   const { stats, mock, fake, failed } = useOakspire()
-  const scope = stats ? (mock ? `Game ${stats.game}` : `Live runs · Game ${stats.game}`) : `Live runs · Game ${version}`
+  const scope = stats && !mock ? `Live runs · Game ${stats.game}` : `Game ${stats?.game ?? version}`
   const status = mock ? 'Mock data. These runs are fake.' : failed ? 'The runs could not be loaded.' : fake ? 'Mock data hidden.' : ''
   return <div className="toolbar player-bar" data-mock={mock || undefined}>{sub ? <h2>{title}</h2> : <h1>{title}</h1>}{children}
     {fake && <button type="button" className="quiet" onClick={mock ? clearMock : loadMock}>{mock ? 'Clear mock data' : 'Load mock data'}</button>}
@@ -46,15 +46,24 @@ function Bar({ title, sub, children }: { title: string; /** The page has a large
 }
 
 function Profile() {
-  const { stats, mock, empty, say } = useStats()
+  const { stats, mock, failed, empty } = useStats()
   const rank = stats?.rank ?? startRank, flag = uiIcon(rankIcon(rank.name))
-  const rankFx = stats ? say(`${rank.name} with a rating of ${number(rank.rating)}.`) : `${rank.name} (${number(rank.rating)}). ${empty === oakspire.empty ? 'Starting rank until there are Ranked runs.' : `${empty}.`}`
-  const ratingFx = stats ? say(`Rating: ${number(rank.rating)}. ${rank.change ? `${rank.change > 0 ? 'Up' : 'Down'} ${number(Math.abs(rank.change))}` : 'No change'} in the last 7 days.`) : `Rating: ${number(rank.rating)}. ${empty === oakspire.empty ? 'No Ranked runs loaded.' : `${empty}.`}`
-  return <section className="profile" data-mock={mock || undefined}><img src={oakspire.image} alt="" width="1254" height="1254" /><div>
+  const hasRanked = !!stats && stats.totals.ranked.runs > 0
+  const change = `${rank.change ? `${rank.change > 0 ? 'Up' : 'Down'} ${number(Math.abs(rank.change))}` : 'No change'} in the last 7 days.`
+  const rankFx = failed ? `${rank.name} (${number(rank.rating)}). The runs could not be loaded.`
+    : !stats ? `${rank.name} (${number(rank.rating)}). ${empty === oakspire.empty ? 'Starting rank until there are Ranked runs.' : `${empty}.`}`
+    : mock ? `${rank.name} with a rating of ${number(rank.rating)}. Starting rank; mock runs end at this rating.`
+    : hasRanked ? `${rank.name} with a rating of ${number(rank.rating)}.`
+    : `${rank.name} (${number(rank.rating)}). Starting rank until there are Ranked runs.`
+  const ratingFx = failed ? `Rating: ${number(rank.rating)}. The runs could not be loaded.`
+    : !stats ? `Rating: ${number(rank.rating)}. ${empty === oakspire.empty ? 'No Ranked runs loaded.' : `${empty}.`}`
+    : mock ? `Rating: ${number(rank.rating)}. Mock data: ${change}`
+    : hasRanked ? `Rating: ${number(rank.rating)}. ${change}`
+    : `Rating: ${number(rank.rating)}. Starting rating until there are Ranked runs.`
+  return <section className="profile"><img src={oakspire.image} alt="" width="1254" height="1254" /><div>
     <div className="profile-name"><h1>{oakspire.name}</h1><Hint label={project.title} href={project.path}><b>{oakspire.tagline}</b><p>{oakspire.about}</p><small>Contact: {oakspire.contact}</small><a className="open" href={project.path}>{project.link} <ArrowRight /></a></Hint></div>
-    {mock && <p className="mock-banner">Mock data · fake rank &amp; rating</p>}
     <dl><div tabIndex={0} {...fx('Player!A1', rankFx)}><dt>Rank</dt><dd>{flag && <img src={flag} alt="" />}{rank.name}</dd></div>
-      <div tabIndex={0} {...fx('Player!B1', ratingFx)}><dt>Rating</dt><dd>{number(rank.rating)}<small className={rank.change > 0 ? 'better' : rank.change < 0 ? 'worse' : 'dim'}>{rank.change > 0 ? '+' : rank.change < 0 ? '-' : '±'}{number(Math.abs(rank.change))} in 7 days</small></dd></div></dl>
+      <div tabIndex={0} {...fx('Player!B1', ratingFx)}><dt>Rating</dt><dd>{number(rank.rating)}<small className={mock ? 'dim' : rank.change > 0 ? 'better' : rank.change < 0 ? 'worse' : 'dim'}>{rank.change > 0 ? '+' : rank.change < 0 ? '-' : '±'}{number(Math.abs(rank.change))} in 7 days{mock ? ' (mock)' : ''}</small></dd></div></dl>
     <a href={oakspire.steam} target="_blank" rel="noreferrer"><img src="/links/steam.svg" alt="" />Steam profile <ExternalLink /></a>
     <a href={download.path}><Download />{download.title}</a></div></section>
 }
@@ -95,8 +104,9 @@ function Trend({ mode, children }: { mode: RunMode; children?: ReactNode }) {
   }
   const title = <h2 className="title"><Named icon="trophy">Average trophies in {modeName(mode)}, 7 days</Named>{!stats && <small>{empty}</small>}{children}</h2>
   if (!list.length) return <section>{title}<p className="dim">{empty}</p></section>
-  return <section>{title}<div className="trend"><span aria-hidden>{maxTrophies}</span><span aria-hidden>{low}</span><div>
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><polygon points={[...path(ranges.map(([, to]) => to)), ...path(ranges.map(([from]) => from)).reverse()].join(' ')} /><polyline points={path(smooth.map(({ trophies }) => trophies)).join(' ')} /></svg>
+  const allWeak = smooth.every(week => week.runs < fewRuns)
+  return <section>{title}<div className="trend" data-weak={allWeak || undefined}><span aria-hidden>{maxTrophies}</span><span aria-hidden>{low}</span><div>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><polygon points={[...path(ranges.map(([, to]) => to)), ...path(ranges.map(([from]) => from)).reverse()].join(' ')} />{smooth.length > 1 && smooth.slice(1).map((week, n) => <line key={list[n + 1].date} x1={x(n)} y1={y(smooth[n].trophies)} x2={x(n + 1)} y2={y(week.trophies)} data-weak={smooth[n].runs < fewRuns || week.runs < fewRuns || undefined} />)}</svg>
     <ol aria-label={`Average trophies in ${modeName(mode)}, 7 days`} onKeyDown={move}>{list.map((day, n) => <li key={day.date} tabIndex={n === safe ? 0 : -1} data-weak={smooth[n].runs < fewRuns || undefined} onFocus={() => setActive(n)} style={{ '--day': y(day.trophies) + '%', '--week': y(smooth[n].trophies) + '%' } as React.CSSProperties} {...fx(`Trend!B${n + 1}`, say(`${dates.format(day.date)}: ${number(day.trophies, 1)} across ${day.runs} ${day.runs === 1 ? 'run' : 'runs'} on this day, ${number(smooth[n].trophies, 1)} on average across ${smooth[n].runs} ${smooth[n].runs === 1 ? 'run' : 'runs'} in the 7 days ending then. ${trophyNote(smooth[n])}`))}><i /><b />{n % 7 === 0 && <small>{dates.format(day.date)}</small>}</li>)}</ol></div></div></section>
 }
 
